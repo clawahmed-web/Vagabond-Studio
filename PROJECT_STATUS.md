@@ -23,7 +23,8 @@
 - [x] Documented portability risks and third-party artwork/font/music restrictions.
 - [x] Android Gradle project skeleton with Kotlin, Jetpack Compose and CMake/NDK.
 - [x] Initial app entry screen with honest placeholder status.
-- [x] JNI bridge library and native scene-graph validation module.
+- [x] JNI bridge library, native scene-graph validation module and backend-neutral renderer contract.
+- [x] Bounded deterministic CPU particle simulation with a hard allocation ceiling.
 - [x] Versioned Kotlin scene document with bounds, transform, parent-reference and cycle validation.
 - [x] Unit tests for basic scene validation and hierarchy validation.
 - [x] Initial pure Kotlin quality-selection policy and unit tests.
