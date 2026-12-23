@@ -74,6 +74,7 @@ private class FlowerPreviewRenderer(
     private var pointCloudBuffer: FloatBuffer? = null
     private var pointCloudBuffers: Map<Int, FloatBuffer> = emptyMap()
     private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
+    private var particleSnapshotBuffer: FloatBuffer? = null
     private var startNanos = 0L
     private var lastFrameNanos = 0L
     private val nativeParticleBridge = NativeParticleBridge()
@@ -130,6 +131,7 @@ private class FlowerPreviewRenderer(
         petalBuffer = directFloatBuffer(createPetalGeometry())
         particleData = createParticleGeometry()
         particleBuffer = directFloatBuffer(particleData)
+        particleSnapshotBuffer = directFloatBuffer(FloatArray(PARTICLE_COUNT * PARTICLE_SNAPSHOT_STRIDE))
         waterBuffer = directFloatBuffer(createWaterGeometry())
         iceBuffer = directFloatBuffer(createIceGeometry())
         iceBuffers = (4..16).associateWith { facets -> directFloatBuffer(SceneGeometry.ice(facets)) }
@@ -347,20 +349,32 @@ private class FlowerPreviewRenderer(
      * Advances the bounded native simulation on the GL thread and packs its
      * snapshot into the renderer's interleaved position/RGBA buffer.
      */
+    /**
+     * Advances the bounded native simulation and writes directly into a reusable
+     * direct FloatBuffer. The native side emits x/y/opacity triples.
+     */
     private fun updateParticles(deltaSeconds: Float, elapsed: Float) {
         if (nativeParticleAvailable) {
-            val snapshot = nativeParticleBridge.update(nativeParticleHandle, deltaSeconds)
-            val count = (snapshot.size / PARTICLE_SNAPSHOT_STRIDE).coerceAtMost(PARTICLE_COUNT)
-            activeParticleCount = count
-            for (index in 0 until count) {
-                val source = index * PARTICLE_SNAPSHOT_STRIDE
-                val target = index * FLOATS_PER_VERTEX
-                particleData[target] = snapshot[source]
-                particleData[target + 1] = snapshot[source + 1]
-                particleData[target + 2] = (snapshot[source + 2] / 2.5f).coerceIn(0.25f, 2f)
-                particleData[target + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
-                particleData[target + 4] = 0.85f
-                particleData[target + 5] = snapshot[source + 3].coerceIn(0f, 1f)
+            val snapshot = particleSnapshotBuffer
+            if (snapshot != null) {
+                snapshot.position(0)
+                activeParticleCount = nativeParticleBridge.updateInto(
+                    nativeParticleHandle,
+                    deltaSeconds,
+                    snapshot
+                ).coerceIn(0, PARTICLE_COUNT)
+                for (index in 0 until activeParticleCount) {
+                    val source = index * PARTICLE_SNAPSHOT_STRIDE
+                    val target = index * FLOATS_PER_VERTEX
+                    particleData[target] = snapshot.get(source)
+                    particleData[target + 1] = snapshot.get(source + 1)
+                    particleData[target + 2] = 0.8f
+                    particleData[target + 3] = 0.8f
+                    particleData[target + 4] = 1f
+                    particleData[target + 5] = snapshot.get(source + 2).coerceIn(0f, 1f)
+                }
+            } else {
+                activeParticleCount = 0
             }
         } else {
             activeParticleCount = PARTICLE_COUNT
@@ -371,10 +385,10 @@ private class FlowerPreviewRenderer(
                 val radius = 0.48f + 0.10f * sin(seed * 1.71f)
                 particleData[offset] = cos(angle) * radius
                 particleData[offset + 1] = sin(angle) * radius
-                particleData[offset + 2] = 1f
-                particleData[offset + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
-                particleData[offset + 4] = 0.85f
-                particleData[offset + 5] = 0.75f
+                particleData[offset + 2] = 0.8f
+                particleData[offset + 3] = 0.8f
+                particleData[offset + 4] = 1f
+                particleData[offset + 5] = 0.8f
             }
         }
         particleBuffer?.apply {
@@ -515,7 +529,7 @@ private class FlowerPreviewRenderer(
         private const val POINT_CLOUD_COUNT = SceneGeometry.POINT_CLOUD_COUNT
         private const val PETAL_VERTEX_COUNT = SceneGeometry.PETAL_VERTEX_COUNT
         private const val PARTICLE_COUNT = SceneGeometry.PARTICLE_COUNT
-        private const val PARTICLE_SNAPSHOT_STRIDE = 4
+        private const val PARTICLE_SNAPSHOT_STRIDE = 3
         private const val PARTICLE_MAX_DELTA_SECONDS = 0.05f
         private const val FLOATS_PER_VERTEX = SceneGeometry.FLOATS_PER_VERTEX
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES
@@ -545,7 +559,7 @@ private class FlowerPreviewRenderer(
                 }
                 gl_Position = uTransform * vec4(p, 0.0, 1.0);
                 float pulse = 0.5 + 0.5 * sin(uTime * max(uEffectSpeed, 0.1) + aPosition.x * 9.0);
-                gl_PointSize = (uEffectType > 1.5 ? 3.0 + uEffectIntensity * 8.0 + pulse * 2.0 : 5.0 + 2.0 * pulse) * max(aColor.r, 0.25);
+                gl_PointSize = uEffectType > 1.5 ? 3.0 + uEffectIntensity * 8.0 + pulse * 2.0 : 5.0 + 2.0 * pulse;
                 vColor = vec4(aColor.rgb * uTint, aColor.a * uOpacity);
             }
         """
