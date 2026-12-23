@@ -253,6 +253,25 @@ class SceneProjectStoreTest {
         SceneProjectStore(directory).save(oversized)
     }
 
+    @Test
+    fun savingOverCorruptProjectIsRejectedAndOriginalBytesArePreserved() {
+        val store = SceneProjectStore(directory)
+        val original = SceneDocument(id = "protected", name = "Original", width = 64, height = 64)
+        store.save(original)
+        val file = directory.listFiles()?.singleOrNull()
+            ?: throw AssertionError("Expected exactly one stored project")
+        val corrupted = file.readBytes().also { bytes ->
+            bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0x01).toByte()
+        }
+        file.writeBytes(corrupted)
+
+        val replacement = original.copy(name = "Replacement")
+        val failure = runCatching { store.save(replacement) }.exceptionOrNull()
+
+        assertTrue("Corrupt project replacement must fail", failure is IOException)
+        assertTrue("Corrupt source bytes must remain untouched", file.readBytes().contentEquals(corrupted))
+    }
+
     @Test(expected = IOException::class)
     fun checksumMismatchIsRejected() {
         val store = SceneProjectStore(directory)

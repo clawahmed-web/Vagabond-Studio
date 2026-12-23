@@ -46,6 +46,11 @@ class SceneProjectStore(private val directory: File) {
 
         val checksum = CRC32().apply { update(payload) }.value
         val destination = fileFor(scene.id)
+        // Never replace an existing project unless its current contents are readable and valid.
+        // This protects a recoverable/corrupt file from accidental overwrite by a later save call.
+        if (destination.exists()) {
+            load(scene.id) ?: throw IOException("Existing project disappeared before replacement")
+        }
         val temporary = File.createTempFile(destination.name, ".pending", directory)
 
         try {
