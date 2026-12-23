@@ -56,6 +56,12 @@ jobs:
             "cmake;3.22.1" \
             "ndk;27.2.12479018"
 
+      - name: Build and test native engine core
+        run: |
+          cmake -S engine/native -B build/native-tests -DVAGABOND_BUILD_NATIVE_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build/native-tests --parallel 2
+          ctest --test-dir build/native-tests --output-on-failure
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
