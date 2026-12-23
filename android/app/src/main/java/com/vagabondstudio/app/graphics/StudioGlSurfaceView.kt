@@ -136,6 +136,13 @@ private class FlowerPreviewRenderer(
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
 
+        val capabilities = runCatching { GlRuntimeProbe.capture() }.getOrNull()
+        val rendererSelection = RendererBackendSelector.select(capabilities)
+        if (rendererSelection.backend == ActiveRendererBackend.NONE) {
+            postStatus(rendererSelection.explanation)
+            return
+        }
+
         program = 0 // A recreated EGL context no longer owns the previous program.
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
         if (program == 0) {
@@ -177,14 +184,15 @@ private class FlowerPreviewRenderer(
         startNanos = System.nanoTime()
         lastFrameNanos = startNanos
 
-        val capabilities = runCatching { GlRuntimeProbe.capture() }.getOrNull()
-        if (capabilities == null) {
-            postStatus("OpenGL ES context active · capability query unavailable")
+        val observedCapabilities = capabilities
+        if (observedCapabilities == null) {
+            postStatus("OpenGL ES 2.0 active · capability query unavailable")
         } else {
             postStatus(
-                "${capabilities.diagnosticSummary()} · " +
-                    "${capabilities.maxVertexAttributes} vertex attributes · " +
-                    "${capabilities.maxCombinedTextureUnits} texture units"
+                "${rendererSelection.explanation} " +
+                    "${observedCapabilities.diagnosticSummary()} · " +
+                    "${observedCapabilities.maxVertexAttributes} vertex attributes · " +
+                    "${observedCapabilities.maxCombinedTextureUnits} texture units"
             )
         }
     }
