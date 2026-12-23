@@ -50,9 +50,9 @@ class SceneEditorStateTest {
     fun removingParentAlsoRemovesDescendants() {
         val scene = emptyScene().copy(
             nodes = listOf(
-                SceneNode("root", SceneNodeType.FLOWER),
-                SceneNode("child", SceneNodeType.POINT_CLOUD, parentId = "root"),
                 SceneNode("grandchild", SceneNodeType.IMAGE_GLYPH_FIELD, parentId = "child"),
+                SceneNode("child", SceneNodeType.POINT_CLOUD, parentId = "root"),
+                SceneNode("root", SceneNodeType.FLOWER),
                 SceneNode("unrelated", SceneNodeType.WATER_SURFACE)
             )
         )
