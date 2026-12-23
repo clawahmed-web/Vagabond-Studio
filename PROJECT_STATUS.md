@@ -3,8 +3,8 @@
 **Current milestone:** Android editor foundation with local multi-project persistence, backup/restore, autosave, last-project recovery, six procedural GLES node types, hierarchical transforms and a JNI particle preview.
 **Working branch:** `feature/project-persistence`
 **Pull request:** [#3 — Add safe local project save and recovery](https://github.com/clawahmed-web/Vagabond-Studio/pull/3)
-**Latest verified source before the current regression-test update:** `c7a6c8e754a60ff109d7f5ede0fe33011a476c0f`.
-**Latest fully verified APK baseline:** [CI #243](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51344440380), commit `c7a6c8e754a60ff109d7f5ede0fe33011a476c0f`; 16,371,291 bytes; SHA-256 `2fbff9efb416931a258cff746df5eac11eeda1a64369fbacf0909d62c8b70980`. Native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload all passed. This is a debug build, not a release-signed APK.
+**Latest fully verified source:** `0cec0ec34b0357e30b3352d0119c764886ffa8f8`.
+**Latest fully verified APK:** [CI #244](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51346050080), commit `0cec0ec`; artifact size 16,371,291 bytes; uploaded artifact archive SHA-256 `ff7b1f0b53a14876e30a3f01a895fb5b769107e73a616b305b433bea43f85079`. Native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload all passed. This is a debug build, not a release-signed APK.
 **Physical-device validation:** Not yet performed.
 
 ## Repository and review state
@@ -29,8 +29,9 @@
 
 ## Validation evidence
 
-- [CI #243](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51344440380): native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed for commit `c7a6c8e`.
-- The current regression-test update adds native coverage for capacity saturation, fractional emission reset and particle expiry/replacement. Its CI result is pending until the new commit finishes.
+- [CI #244](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51346050080): native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed for commit `0cec0ec`.
+- Native particle regression coverage includes capacity saturation, fractional emission reset and particle expiry/replacement.
+- Current unverified change: JNI handle rollover, invalid-handle rejection and allocation exception containment; a new CI run is required.
 
 ## Known limitations
 
@@ -43,7 +44,7 @@
 
 ## Next milestones
 
-1. Confirm CI #241 APK assembly and artifact upload; investigate any failure before proceeding.
+1. Verify the current JNI safety hardening with native and Android CI.
 2. Add automated lifecycle/recovery coverage where feasible, then validate on physical Android devices.
 3. Expand the renderer to independent multi-emitter support and improve resource/lifecycle management.
 4. Implement telemetry-driven quality adaptation and capability-gated graphics backends.

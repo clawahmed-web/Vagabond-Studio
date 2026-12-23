@@ -14,7 +14,18 @@ namespace {
 std::mutex gParticleMutex;
 std::unordered_map<jlong, std::unique_ptr<vagabond::ParticleSystem>> gParticleSystems;
 jlong gNextParticleHandle = 1;
+
+// Keep handles positive and avoid replacing a live entry when the counter wraps.
+jlong allocateParticleHandleLocked() noexcept {
+    const jlong maximum = std::numeric_limits<jlong>::max();
+    for (std::size_t attempt = 0; attempt <= gParticleSystems.size(); ++attempt) {
+        const jlong candidate = gNextParticleHandle > 0 ? gNextParticleHandle : 1;
+        gNextParticleHandle = candidate == maximum ? 1 : candidate + 1;
+        if (gParticleSystems.find(candidate) == gParticleSystems.end()) return candidate;
+    }
+    return 0;
 }
+
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_vagabondstudio_app_MainActivityKt_nativeEngineStatus(JNIEnv* env, jclass) {
@@ -27,29 +38,35 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_create(
     jfloat lifetimeMin, jfloat lifetimeMax, jfloat speedMin,
     jfloat speedMax, jfloat particleSize, jint randomSeed,
     jfloat directionRadians, jfloat spreadRadians) {
-    vagabond::ParticleEmitterConfig config;
-    config.maxParticles = static_cast<std::size_t>(std::clamp(maxParticles, 1, 2'000));
-    config.emissionRate = emissionRate;
-    config.lifetimeMin = lifetimeMin;
-    config.lifetimeMax = lifetimeMax;
-    config.speedMin = speedMin;
-    config.speedMax = speedMax;
-    config.particleSize = particleSize;
-    config.directionRadians = directionRadians;
-    config.spreadRadians = spreadRadians;
-    config.randomSeed = static_cast<std::uint32_t>(randomSeed);
+    try {
+        vagabond::ParticleEmitterConfig config;
+        config.maxParticles = static_cast<std::size_t>(std::clamp(maxParticles, 1, 2'000));
+        config.emissionRate = emissionRate;
+        config.lifetimeMin = lifetimeMin;
+        config.lifetimeMax = lifetimeMax;
+        config.speedMin = speedMin;
+        config.speedMax = speedMax;
+        config.particleSize = particleSize;
+        config.directionRadians = directionRadians;
+        config.spreadRadians = spreadRadians;
+        config.randomSeed = static_cast<std::uint32_t>(randomSeed);
 
-    auto system = std::make_unique<vagabond::ParticleSystem>(config);
-    std::lock_guard<std::mutex> lock(gParticleMutex);
-    const jlong handle = gNextParticleHandle++;
-    gParticleSystems.emplace(handle, std::move(system));
-    return handle;
+        auto system = std::make_unique<vagabond::ParticleSystem>(config);
+        std::lock_guard<std::mutex> lock(gParticleMutex);
+        const jlong handle = allocateParticleHandleLocked();
+        if (handle == 0) return 0;
+        const auto [entry, inserted] = gParticleSystems.emplace(handle, std::move(system));
+        return inserted ? entry->first : 0;
+    } catch (...) {
+        // Never allow a C++ allocation exception to unwind across the JNI ABI.
+        return 0;
+    }
 }
 
 extern "C" JNIEXPORT jint JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_updateInto(
     JNIEnv* env, jobject, jlong handle, jfloat deltaSeconds, jobject snapshotBuffer) {
-    if (snapshotBuffer == nullptr) return 0;
+    if (handle <= 0 || snapshotBuffer == nullptr) return 0;
     auto* output = static_cast<jfloat*>(env->GetDirectBufferAddress(snapshotBuffer));
     const jlong capacity = env->GetDirectBufferCapacity(snapshotBuffer);
     if (output == nullptr || capacity < 3) return 0;
@@ -74,6 +91,7 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_updateInto(
 extern "C" JNIEXPORT void JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_destroy(
     JNIEnv*, jobject, jlong handle) {
+    if (handle <= 0) return;
     std::lock_guard<std::mutex> lock(gParticleMutex);
     gParticleSystems.erase(handle);
 }

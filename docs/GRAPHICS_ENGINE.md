@@ -79,3 +79,8 @@ Native tests assert that a zero-spread emitter follows its configured direction,
 ## Particle simulation regression coverage
 
 The native test suite also exercises full-capacity behavior (including the absence of an accumulated emission backlog), fractional emission remainder reset on `clear()`, and removal of expired particles before replacement emission. These tests protect the bounded simulation lifecycle independently of Android rendering.
+
+
+## JNI handle and buffer safety
+
+Particle handles are positive opaque IDs. Allocation wraps safely at the signed JNI handle limit and skips IDs that are still live, so a counter rollover cannot silently replace another emitter. A failed native allocation returns handle zero; C++ exceptions are contained at the JNI boundary. Update rejects non-positive/stale handles and non-direct or undersized buffers before writing, while destroy treats invalid handles as a no-op. The registry remains mutex-protected because lifecycle calls and renderer updates cross the JNI boundary.
