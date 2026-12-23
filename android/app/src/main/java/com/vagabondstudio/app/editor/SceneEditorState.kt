@@ -28,11 +28,13 @@ data class SceneEditorState(
         if (scene.nodes.none { it.id == nodeId }) {
             return SceneEditOutcome.Rejected(listOf("Node does not exist"))
         }
-        val updated = scene.nodes.map { node ->
-            if (node.id == nodeId) transform(node) else node
-        }
-        if (updated.first { it.id == nodeId }.id != nodeId) {
+        val original = scene.nodes.first { it.id == nodeId }
+        val transformed = transform(original)
+        if (transformed.id != original.id) {
             return SceneEditOutcome.Rejected(listOf("Node ids are immutable"))
+        }
+        val updated = scene.nodes.map { node ->
+            if (node.id == nodeId) transformed else node
         }
         return applyCandidate(scene.copy(nodes = updated))
     }
