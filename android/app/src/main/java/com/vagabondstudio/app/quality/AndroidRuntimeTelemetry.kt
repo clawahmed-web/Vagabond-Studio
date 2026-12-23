@@ -42,7 +42,7 @@ class AndroidRuntimeTelemetry(context: Context) {
     }
 
     private fun readThermalPressure(): ThermalPressure {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return ThermalPressure.NONE
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return ThermalPressure.UNKNOWN
         return runCatching {
             when (powerManager.currentThermalStatus) {
                 PowerManager.THERMAL_STATUS_LIGHT -> ThermalPressure.LIGHT
@@ -53,7 +53,7 @@ class AndroidRuntimeTelemetry(context: Context) {
                 PowerManager.THERMAL_STATUS_SHUTDOWN -> ThermalPressure.SEVERE
                 else -> ThermalPressure.NONE
             }
-        }.getOrDefault(ThermalPressure.NONE)
+        }.getOrDefault(ThermalPressure.UNKNOWN)
     }
 }
 
