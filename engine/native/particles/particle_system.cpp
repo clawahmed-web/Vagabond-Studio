@@ -85,10 +85,9 @@ void ParticleSystem::update(float deltaSeconds) {
     for (std::size_t i = 0; i < count; ++i) emitOne();
 }
 
-void ParticleSystem::setCapacityLimit(std::size_t maxParticles) noexcept {
+void ParticleSystem::setCapacityLimit(std::size_t maxParticles) {
     config_.maxParticles = std::clamp<std::size_t>(maxParticles, 1, kHardParticleLimit);
     if (particles_.size() > config_.maxParticles) particles_.resize(config_.maxParticles);
-    if (particles_.capacity() < config_.maxParticles) particles_.reserve(config_.maxParticles);
 }
 
 void ParticleSystem::clear() noexcept {

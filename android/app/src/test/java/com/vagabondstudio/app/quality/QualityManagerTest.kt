@@ -1,6 +1,7 @@
 package com.vagabondstudio.app.quality
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QualityManagerTest {
@@ -60,9 +61,9 @@ class QualityManagerTest {
         assertEquals(30, low.simulationUpdatesPerSecond)
         assertEquals(45, QualityProfile.BALANCED.budget().simulationUpdatesPerSecond)
         assertEquals(60, ultra.simulationUpdatesPerSecond)
-        assert(low.maxParticles < QualityProfile.BALANCED.budget().maxParticles)
-        assert(QualityProfile.BALANCED.budget().maxParticles < QualityProfile.HIGH.budget().maxParticles)
-        assert(QualityProfile.HIGH.budget().maxParticles < ultra.maxParticles)
+        assertTrue(low.maxParticles < QualityProfile.BALANCED.budget().maxParticles)
+        assertTrue(QualityProfile.BALANCED.budget().maxParticles < QualityProfile.HIGH.budget().maxParticles)
+        assertTrue(QualityProfile.HIGH.budget().maxParticles < ultra.maxParticles)
         assertEquals(30, low.targetFramesPerSecond)
         assertEquals(60, ultra.targetFramesPerSecond)
     }
