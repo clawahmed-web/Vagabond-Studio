@@ -4,6 +4,7 @@ project(vagabond_engine LANGUAGES CXX)
 add_library(vagabond_engine SHARED
     core/native_bridge.cpp
     core/scene_graph.cpp
+    particles/particle_system.cpp
 )
 
 target_compile_features(vagabond_engine PRIVATE cxx_std_20)
