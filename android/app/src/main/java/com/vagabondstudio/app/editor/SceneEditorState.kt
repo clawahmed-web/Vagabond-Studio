@@ -31,6 +31,9 @@ data class SceneEditorState(
         val updated = scene.nodes.map { node ->
             if (node.id == nodeId) transform(node) else node
         }
+        if (updated.first { it.id == nodeId }.id != nodeId) {
+            return SceneEditOutcome.Rejected(listOf("Node ids are immutable"))
+        }
         return applyCandidate(scene.copy(nodes = updated))
     }
 
@@ -42,7 +45,9 @@ data class SceneEditorState(
             return SceneEditOutcome.Rejected(listOf("Node does not exist"))
         }
 
-        val childrenByParent = scene.nodes.filter { it.parentId != null }.groupBy { it.parentId!! }
+        val childrenByParent = scene.nodes
+            .mapNotNull { node -> node.parentId?.let { parentId -> parentId to node } }
+            .groupBy({ it.first }, { it.second })
         val removedIds = mutableSetOf(nodeId)
         val pending = ArrayDeque<String>()
         pending.addLast(nodeId)
@@ -104,6 +109,6 @@ data class SceneEditorState(
     }
 
     companion object {
-        const val MAX_HISTORY = 100
+        const val MAX_HISTORY = 50
     }
 }
