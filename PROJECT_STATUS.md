@@ -3,7 +3,7 @@
 **Current milestone:** Android foundation + first live OpenGL ES preview  
 **Working branch:** `setup/android-foundation`  
 **Pull request:** [#1 — Set up Android foundation and upstream source audit](https://github.com/clawahmed-web/Vagabond-Studio/pull/1)  
-**Latest known branch commit:** `93f78eb298f5d926aaa8011ed415b845eddbb294`  
+**Latest known branch commit:** `2089db69398f39fdd43e18a0e34d7759caeb0a6c`  
 **Latest-source APK:** Not yet build-verified  
 **Physical-device validation:** Not started
 
@@ -26,9 +26,10 @@
 - [x] Backend-neutral renderer lifecycle contract.
 - [x] Pure Kotlin quality policy and provisional profile budgets.
 - [x] Unit tests for quality policy and scene validation.
+- [x] Host-native CMake/CTest suite for scene graph validation and deterministic bounded particles.
 - [x] Real OpenGL ES 2.0 preview using GLSurfaceView, app-shipped shaders, a procedural six-petal test scene and 96 animated points.
 - [x] Preview status reports GL version/renderer; UI exposes initial Auto/Manual quality selection.
-- [x] GitHub Actions workflow configured for tests, debug APK assembly and artifact upload.
+- [x] GitHub Actions workflow configured for Kotlin tests, host-native CTest, Android debug APK assembly and artifact upload.
 
 ## Build evidence
 
