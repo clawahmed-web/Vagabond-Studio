@@ -15,6 +15,8 @@ data class SceneDocument(
         const val CURRENT_SCHEMA_VERSION = 1
         const val MAX_NODES = 10_000
         const val MAX_DIMENSION = 8_192
+        private const val VISITING: Byte = 1
+        private const val VISITED: Byte = 2
     }
 
     fun validate(): List<String> = buildList {
@@ -46,18 +48,30 @@ data class SceneDocument(
             }
         }
 
+        // Each node has at most one parent. A tri-state walk visits every node at most
+        // twice, avoiding the previous O(n²) repeated-parent-chain scan on deep scenes.
+        val visitState = HashMap<String, Byte>(nodeById.size)
         nodes.forEach { start ->
-            val visited = mutableSetOf<String>()
+            if (visitState[start.id] == VISITED) return@forEach
+            val path = ArrayList<String>()
             var current: SceneNode? = start
-            while (true) {
-                val node = current ?: break
-                val parentId = node.parentId ?: break
-                if (!visited.add(node.id)) {
-                    add("Scene hierarchy contains a cycle")
-                    break
+            var cycleFound = false
+            while (current != null) {
+                when (visitState[current.id]) {
+                    VISITING -> {
+                        cycleFound = true
+                        break
+                    }
+                    VISITED -> break
+                    else -> {
+                        visitState[current.id] = VISITING
+                        path += current.id
+                        current = current.parentId?.let(nodeById::get)
+                    }
                 }
-                current = nodeById[parentId]
             }
+            path.forEach { visitState[it] = VISITED }
+            if (cycleFound) add("Scene hierarchy contains a cycle")
         }
     }
 }

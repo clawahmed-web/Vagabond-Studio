@@ -63,6 +63,22 @@ class SceneDocumentTest {
     }
 
     @Test
+    fun validatesMaximumDepthHierarchyWithoutRecursiveTraversal() {
+        val nodes = (0 until SceneDocument.MAX_NODES).map { index ->
+            SceneNode(
+                id = "node-$index",
+                type = SceneNodeType.FLOWER,
+                parentId = if (index == 0) null else "node-${index - 1}"
+            )
+        }
+        val scene = SceneDocument(
+            id = "deep-scene", name = "Deep hierarchy",
+            width = 1080, height = 1920, nodes = nodes
+        )
+        assertTrue(scene.validate().isEmpty())
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaAndOversizedDimensions() {
         val scene = SceneDocument(
             schemaVersion = 99,

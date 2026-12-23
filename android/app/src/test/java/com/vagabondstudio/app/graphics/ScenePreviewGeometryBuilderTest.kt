@@ -69,6 +69,21 @@ class ScenePreviewGeometryBuilderTest {
     }
 
     @Test
+    fun largeSceneGeometryRespectsPerBufferVertexBudget() {
+        val document = scene(
+            (0 until SceneDocument.MAX_NODES).map { index ->
+                SceneNode("flower-$index", SceneNodeType.FLOWER)
+            }
+        )
+        val geometry = ScenePreviewGeometryBuilder.build(document)
+        assertEquals(
+            ScenePreviewGeometryBuilder.MAX_VERTICES_PER_BUFFER,
+            geometry.triangles.size / 6
+        )
+        assertTrue(geometry.points.isEmpty())
+    }
+
+    @Test
     fun invalidSceneIsRejectedBeforeGeometryGeneration() {
         val invalid = scene(listOf(SceneNode("bad", SceneNodeType.FLOWER, red = 2f)))
         assertFalse(runCatching { ScenePreviewGeometryBuilder.build(invalid) }.isSuccess)

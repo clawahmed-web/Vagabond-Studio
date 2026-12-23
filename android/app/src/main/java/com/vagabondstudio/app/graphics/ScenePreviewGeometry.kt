@@ -15,6 +15,8 @@ data class ScenePreviewGeometry(
 
 object ScenePreviewGeometryBuilder {
     private const val STRIDE = 6
+    /** Keep each direct GL buffer near 2.4 MB, even for maximum-size imported scenes. */
+    const val MAX_VERTICES_PER_BUFFER = 50_001
 
     fun build(scene: SceneDocument): ScenePreviewGeometry {
         require(scene.validate().isEmpty()) { "Cannot render an invalid scene" }
@@ -110,6 +112,7 @@ object ScenePreviewGeometryBuilder {
     private fun appendVertex(
         target: MutableList<Float>, node: SceneNode, scene: SceneDocument, localX: Float, localY: Float
     ) {
+        if (target.size + STRIDE > MAX_VERTICES_PER_BUFFER * STRIDE) return
         val cosine = cos(node.rotationRadians)
         val sine = sin(node.rotationRadians)
         val rotatedX = (localX * cosine - localY * sine) * node.scale
