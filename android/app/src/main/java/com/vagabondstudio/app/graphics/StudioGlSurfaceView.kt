@@ -114,8 +114,10 @@ private class FlowerPreviewRenderer(
             scenePointsBuffer?.let { if (scenePointCount > 0) drawGeometry(it, scenePointCount, GLES20.GL_POINTS, true) }
         }
 
-        updateParticles(elapsed)
-        drawGeometry(particleBuffer ?: return, PARTICLE_COUNT, GLES20.GL_POINTS, true)
+        if (currentScene.nodes.isEmpty()) {
+            updateParticles(elapsed)
+            drawGeometry(particleBuffer ?: return, PARTICLE_COUNT, GLES20.GL_POINTS, true)
+        }
 
         GLES20.glUseProgram(0)
     }
