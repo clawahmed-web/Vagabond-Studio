@@ -264,6 +264,9 @@ private fun StudioHome(
         }
     }
     val budget = effectiveProfile.budget()
+    LaunchedEffect(activePreview, budget.maxParticles, budget.simulationUpdatesPerSecond) {
+        activePreview?.updateQualityBudget(budget.maxParticles, budget.simulationUpdatesPerSecond)
+    }
 
     fun openProject(projectId: String) {
         runCatching { projectStore.load(projectId) }

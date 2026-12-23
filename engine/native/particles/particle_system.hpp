@@ -46,6 +46,7 @@ public:
 
     explicit ParticleSystem(ParticleEmitterConfig config = {});
     void update(float deltaSeconds);
+    void setCapacityLimit(std::size_t maxParticles) noexcept;
     void clear() noexcept;
 
     [[nodiscard]] const std::vector<Particle>& particles() const noexcept;

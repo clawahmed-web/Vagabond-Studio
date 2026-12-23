@@ -82,25 +82,25 @@ data class QualityBudget(
  */
 fun QualityProfile.budget(): QualityBudget = when (this) {
     QualityProfile.LOW -> QualityBudget(
-        maxParticles = 2_000,
+        maxParticles = 96,
         renderScale = 0.65f,
         targetFramesPerSecond = 30,
         simulationUpdatesPerSecond = 30
     )
     QualityProfile.BALANCED -> QualityBudget(
-        maxParticles = 8_000,
+        maxParticles = 256,
         renderScale = 0.80f,
         targetFramesPerSecond = 45,
         simulationUpdatesPerSecond = 45
     )
     QualityProfile.HIGH -> QualityBudget(
-        maxParticles = 20_000,
+        maxParticles = 768,
         renderScale = 1.0f,
         targetFramesPerSecond = 60,
         simulationUpdatesPerSecond = 60
     )
     QualityProfile.ULTRA -> QualityBudget(
-        maxParticles = 40_000,
+        maxParticles = 2_000,
         renderScale = 1.0f,
         targetFramesPerSecond = 60,
         simulationUpdatesPerSecond = 60
