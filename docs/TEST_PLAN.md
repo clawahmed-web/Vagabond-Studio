@@ -3,6 +3,7 @@
 ## 1. Test layers
 
 - Unit: domain models, serialization, validators, quality policy and math.
+- Native host: CMake/CTest checks for scene graph validation, hierarchy cycles, invalid values, particle bounds, deterministic seeds and invalid delta-time handling.
 - Integration: repositories, database migrations, file storage and JNI boundary.
 - Graphics: backend initialization, shader variants, surface lifecycle and readback. Add physical-device checks for GLSurfaceView context creation, shader compile/link, pause/resume and context recreation.
 - UI: navigation, editor controls, accessibility and state restoration.
