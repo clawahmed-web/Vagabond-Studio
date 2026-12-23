@@ -68,6 +68,31 @@ class SceneProjectStoreTest {
     }
 
     @Test
+    fun codecRejectsUnsupportedFormatVersionAndInvalidPayloadLength() {
+        val versionBytes = SceneBinaryCodec.encode(scene())
+        versionBytes[5] = 2
+        assertFalse(runCatching { SceneBinaryCodec.decode(versionBytes) }.isSuccess)
+
+        val lengthBytes = SceneBinaryCodec.encode(scene())
+        lengthBytes[9] = (lengthBytes[9].toInt() + 1).toByte()
+        assertFalse(runCatching { SceneBinaryCodec.decode(lengthBytes) }.isSuccess)
+    }
+
+    @Test
+    fun codecRejectsOversizedTextAndInvalidHierarchy() {
+        val oversized = scene().copy(id = "x".repeat(4_097))
+        assertFalse(runCatching { SceneBinaryCodec.encode(oversized) }.isSuccess)
+
+        val cyclic = scene().copy(
+            nodes = listOf(
+                SceneNode("a", SceneNodeType.FLOWER, parentId = "b"),
+                SceneNode("b", SceneNodeType.POINT_CLOUD, parentId = "a")
+            )
+        )
+        assertFalse(runCatching { SceneBinaryCodec.encode(cyclic) }.isSuccess)
+    }
+
+    @Test
     fun codecRejectsInvalidSceneBeforeWriting() {
         val invalid = scene().copy(width = 0)
         assertFalse(runCatching { SceneBinaryCodec.encode(invalid) }.isSuccess)
