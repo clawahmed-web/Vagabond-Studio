@@ -131,7 +131,7 @@ private class FlowerPreviewRenderer(
         } else {
             updateParticles(elapsed)
             activeScene.nodes.asSequence().filter { it.visible }.forEach { node ->
-                val transform = nodeTransform(activeScene, node)
+                val transform = SceneTransform.worldMatrix(activeScene, node) ?: return@forEach
                 when (node.type) {
                     SceneNodeType.FLOWER -> drawGeometry(
                         buffer = petalBuffer ?: return,
@@ -188,19 +188,6 @@ private class FlowerPreviewRenderer(
         GLES20.glDisableVertexAttribArray(colorHandle)
     }
 
-    private fun nodeTransform(scene: SceneDocument, node: SceneNode): FloatArray {
-        val scale = node.scale.coerceIn(0.01f, 20f)
-        val cosine = cos(node.rotationRadians)
-        val sine = sin(node.rotationRadians)
-        val translateX = (node.x / (scene.width / 2f)).coerceIn(-2f, 2f)
-        val translateY = (node.y / (scene.height / 2f)).coerceIn(-2f, 2f)
-        return floatArrayOf(
-            cosine * scale, sine * scale, 0f, 0f,
-            -sine * scale, cosine * scale, 0f, 0f,
-            0f, 0f, 1f, 0f,
-            translateX, translateY, 0f, 1f
-        )
-    }
 
     private fun updateParticles(elapsed: Float) {
         for (index in 0 until PARTICLE_COUNT) {
