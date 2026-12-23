@@ -1,5 +1,6 @@
 package com.vagabondstudio.app.storage
 
+import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
@@ -47,7 +48,8 @@ class SceneProjectStoreTest {
                     visible = false,
                     tintRed = 0.25f,
                     tintGreen = 0.5f,
-                    tintBlue = 0.9f
+                    tintBlue = 0.9f,
+                    blendMode = SceneBlendMode.MULTIPLY
                 )
             )
         )
@@ -109,6 +111,51 @@ class SceneProjectStoreTest {
         assertEquals(1f, node.tintGreen)
         assertEquals(1f, node.tintBlue)
         assertEquals(12f, node.x)
+        assertEquals(SceneBlendMode.NORMAL, node.blendMode)
+    }
+
+    @Test
+    fun legacyFormatV2LoadsTintAndDefaultsBlendModeToNormal() {
+        val sceneId = "legacy-v2"
+        val payloadBytes = ByteArrayOutputStream()
+        DataOutputStream(payloadBytes).use { output ->
+            output.writeUTF(sceneId)
+            output.writeUTF("Tinted legacy project")
+            output.writeInt(320)
+            output.writeInt(480)
+            output.writeInt(1)
+            output.writeUTF("legacy-node")
+            output.writeInt(SceneNodeType.FLOWER.ordinal)
+            output.writeBoolean(false)
+            output.writeFloat(12f)
+            output.writeFloat(-8f)
+            output.writeFloat(1.25f)
+            output.writeFloat(0.5f)
+            output.writeFloat(0.8f)
+            output.writeBoolean(true)
+            output.writeFloat(0.2f)
+            output.writeFloat(0.4f)
+            output.writeFloat(0.8f)
+        }
+        val payload = payloadBytes.toByteArray()
+        val checksum = CRC32().apply { update(payload) }.value
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(sceneId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val legacyFile = java.io.File(directory, "$digest.vgs")
+        DataOutputStream(legacyFile.outputStream()).use { output ->
+            output.writeInt(0x56475343)
+            output.writeInt(2)
+            output.writeInt(payload.size)
+            output.writeLong(checksum)
+            output.write(payload)
+        }
+
+        val node = SceneProjectStore(directory).load(sceneId)!!.nodes.single()
+        assertEquals(0.2f, node.tintRed)
+        assertEquals(0.4f, node.tintGreen)
+        assertEquals(0.8f, node.tintBlue)
+        assertEquals(SceneBlendMode.NORMAL, node.blendMode)
     }
 
     @Test(expected = IllegalArgumentException::class)
