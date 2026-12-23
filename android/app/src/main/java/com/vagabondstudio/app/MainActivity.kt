@@ -348,7 +348,7 @@ private fun StudioHome(
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 0.05f).coerceAtLeast(0f)) } }) { Text("−") }
                                         TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity + 0.05f).coerceAtMost(1f)) } }) { Text("+") }
-                                        Text("Motion speed: ${"%.1f".format(selected.effectSpeed)}", modifier = Modifier.weight(1f))
+                                        Text("Pulse speed: ${"%.1f".format(selected.effectSpeed)}", modifier = Modifier.weight(1f))
                                         TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed - 0.25f).coerceAtLeast(0f)) } }) { Text("−") }
                                         TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed + 0.25f).coerceAtMost(4f)) } }) { Text("+") }
                                     }
