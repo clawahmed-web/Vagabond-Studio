@@ -181,6 +181,24 @@ void testParticleSystemClampsHardLimitAndSanitizesConfig() {
 }
 
 
+void testParticleSystemCanChangeCapacityWithoutResettingExistingParticles() {
+    vagabond::ParticleEmitterConfig config;
+    config.emissionRate = 1'000.0F;
+    config.lifetimeMin = 10.0F;
+    config.lifetimeMax = 10.0F;
+    config.maxParticles = 8;
+    vagabond::ParticleSystem particles(config);
+    particles.update(0.05F);
+    require(particles.particles().size() == 8, "initial capacity should fill");
+    particles.setCapacityLimit(3);
+    require(particles.capacityLimit() == 3, "capacity should update to the requested limit");
+    require(particles.particles().size() == 3, "lowering capacity should trim excess particles");
+    particles.setCapacityLimit(6);
+    require(particles.capacityLimit() == 6, "capacity should increase without recreating the emitter");
+    particles.update(0.05F);
+    require(particles.particles().size() == 6, "emission should resume up to the increased capacity");
+}
+
 void testParticleSystemCapsEmissionWithoutBacklog() {
     vagabond::ParticleEmitterConfig config;
     config.emissionRate = 1'000.0F;
@@ -248,6 +266,7 @@ int main() {
         testParticleSystemIgnoresInvalidDelta();
         testParticleSystemClampsHardLimitAndSanitizesConfig();
         testParticleSystemCapsEmissionWithoutBacklog();
+        testParticleSystemCanChangeCapacityWithoutResettingExistingParticles();
         testParticleSystemClearResetsEmissionRemainder();
         testParticleSystemExpiresParticlesBeforeEmittingReplacement();
         std::cout << "All native engine tests passed.\n";
