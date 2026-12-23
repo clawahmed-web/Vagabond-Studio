@@ -50,6 +50,16 @@ class QualityManagerTest {
     }
 
     @Test
+    fun qualityBudgetsScaleParticleAndRenderCost() {
+        val low = QualityProfile.LOW.budget()
+        val ultra = QualityProfile.ULTRA.budget()
+        assertEquals(2_000, low.maxParticles)
+        assertEquals(40_000, ultra.maxParticles)
+        assertEquals(30, low.targetFramesPerSecond)
+        assertEquals(60, ultra.targetFramesPerSecond)
+    }
+
+    @Test
     fun lowMemoryCapsQuality() {
         val result = QualityManager.recommend(
             QualityRequest.Manual(QualityProfile.ULTRA),
