@@ -3,6 +3,8 @@ package com.vagabondstudio.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vagabondstudio.app.editor.SceneEditOutcome
@@ -125,6 +128,61 @@ private fun StudioHome(
     var nameDialogTarget by remember { mutableStateOf<Pair<SceneDocument, String>?>(null) }
     var nameDialogValue by remember { mutableStateOf("") }
     var deleteDialogTarget by remember { mutableStateOf<SceneDocument?>(null) }
+    var pendingExportBytes by remember { mutableStateOf<ByteArray?>(null) }
+    val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val bytes = pendingExportBytes ?: throw IllegalStateException("No project archive is ready")
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(bytes)
+                    output.flush()
+                } ?: throw IllegalStateException("Unable to open the selected backup destination")
+            }.onSuccess {
+                catalogMessage = "Project backup exported successfully."
+            }.onFailure {
+                catalogMessage = "Export failed: ${it.message}"
+            }
+        }
+        pendingExportBytes = null
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > 4 * 1024 * 1024 + 20) {
+                            throw IllegalArgumentException("Backup file exceeds the 4 MiB limit")
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                } ?: throw IllegalStateException("Unable to read the selected backup")
+                projectStore.importProject(
+                    archive = bytes,
+                    newId = UUID.randomUUID().toString()
+                )
+            }.onSuccess { imported ->
+                editorState = SceneEditorState(imported)
+                selectedNodeId = null
+                storageMessage = "Imported and opened ${imported.name}."
+                catalogMessage = "Backup restored as a new independent project."
+                refreshProjectCatalog()
+            }.onFailure {
+                catalogMessage = "Import failed: ${it.message}"
+            }
+        }
+    }
     val budget = selectedProfile.budget()
 
     fun refreshProjectCatalog() {
@@ -235,6 +293,29 @@ private fun StudioHome(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            runCatching {
+                                projectStore.save(editorState.scene)
+                                pendingExportBytes = projectStore.exportProject(editorState.scene.id)
+                                val safeName = editorState.scene.name
+                                    .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                                    .trim('_')
+                                    .ifBlank { "vagabond-project" }
+                                exportLauncher.launch("$safeName.vgs")
+                            }.onFailure {
+                                catalogMessage = "Export could not start: ${it.message}"
+                                pendingExportBytes = null
+                            }
+                        }
+                    ) { Text("Export backup") }
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { importLauncher.launch(arrayOf("application/octet-stream", "*/*")) }
+                    ) { Text("Import backup") }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         modifier = Modifier.weight(1f),
