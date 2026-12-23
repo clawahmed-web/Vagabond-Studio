@@ -43,34 +43,29 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_create(
     return handle;
 }
 
-extern "C" JNIEXPORT jfloatArray JNICALL
-Java_com_vagabondstudio_app_graphics_NativeParticleBridge_update(
-    JNIEnv* env, jobject, jlong handle, jfloat deltaSeconds) {
-    std::vector<jfloat> snapshot;
-    {
-        std::lock_guard<std::mutex> lock(gParticleMutex);
-        const auto found = gParticleSystems.find(handle);
-        if (found == gParticleSystems.end()) return env->NewFloatArray(0);
+extern "C" JNIEXPORT jint JNICALL
+Java_com_vagabondstudio_app_graphics_NativeParticleBridge_updateInto(
+    JNIEnv* env, jobject, jlong handle, jfloat deltaSeconds, jobject snapshotBuffer) {
+    if (snapshotBuffer == nullptr) return 0;
+    auto* output = static_cast<jfloat*>(env->GetDirectBufferAddress(snapshotBuffer));
+    const jlong capacity = env->GetDirectBufferCapacity(snapshotBuffer);
+    if (output == nullptr || capacity < 3) return 0;
 
-        found->second->update(deltaSeconds);
-        const auto& particles = found->second->particles();
-        snapshot.reserve(particles.size() * 4U);
-        for (const auto& particle : particles) {
-            snapshot.push_back(particle.position.x);
-            snapshot.push_back(particle.position.y);
-            snapshot.push_back(particle.size);
-            snapshot.push_back(particle.opacity);
-        }
-    }
+    std::lock_guard<std::mutex> lock(gParticleMutex);
+    const auto found = gParticleSystems.find(handle);
+    if (found == gParticleSystems.end()) return 0;
 
-    if (snapshot.size() > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) {
-        return env->NewFloatArray(0);
+    found->second->update(deltaSeconds);
+    const auto& particles = found->second->particles();
+    const auto maxCount = static_cast<std::size_t>(capacity / 3);
+    const auto count = std::min(particles.size(), maxCount);
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto offset = index * 3U;
+        output[offset] = particles[index].position.x;
+        output[offset + 1U] = particles[index].position.y;
+        output[offset + 2U] = particles[index].opacity;
     }
-    const auto length = static_cast<jsize>(snapshot.size());
-    jfloatArray result = env->NewFloatArray(length);
-    if (result == nullptr || length == 0) return result;
-    env->SetFloatArrayRegion(result, 0, length, snapshot.data());
-    return result;
+    return static_cast<jint>(count);
 }
 
 extern "C" JNIEXPORT void JNICALL
