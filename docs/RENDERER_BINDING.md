@@ -18,7 +18,7 @@ The following node types remain editable in the scene document but are not yet r
 - `IMAGE_GLYPH_FIELD`
 - `POINT_CLOUD`
 
-Parent-child transforms are not yet composed. Color, blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
+Parent-child transforms are now composed in root-to-child order, including inherited translation, scale and rotation. A hidden node or hidden ancestor suppresses that node in the preview. Color, blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
 
 ## Threading and lifecycle
 
@@ -30,4 +30,4 @@ Parent-child transforms are not yet composed. Color, blend mode, material, textu
 
 ## Validation status
 
-The renderer binding and basic transform/opacity inspector are source-implemented. CI build/test verification for the latest commit is pending, and physical-device rendering/context-loss testing has not yet been performed.
+The renderer binding, basic transform/opacity inspector and hierarchical transform resolver are source-implemented. Unit tests cover parent scale/translation composition, inherited rotation and ancestor visibility. CI verification for this follow-up commit is pending, and physical-device rendering/context-loss testing has not yet been performed.
