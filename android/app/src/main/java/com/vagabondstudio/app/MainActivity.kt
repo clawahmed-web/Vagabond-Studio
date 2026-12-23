@@ -85,6 +85,7 @@ private external fun nativeEngineStatus(): String
 @Composable
 private fun StudioHome(
     engineStatus: String,
+    projectStore: SceneProjectStore,
     onPreviewCreated: (StudioGlSurfaceView) -> Unit
 ) {
     var automaticQuality by remember { mutableStateOf(true) }
