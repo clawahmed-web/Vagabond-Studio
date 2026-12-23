@@ -180,6 +180,61 @@ void testParticleSystemClampsHardLimitAndSanitizesConfig() {
     require(particles.particles().empty(), "invalid emission rate should be sanitized to zero");
 }
 
+
+void testParticleSystemCapsEmissionWithoutBacklog() {
+    vagabond::ParticleEmitterConfig config;
+    config.emissionRate = 1'000.0F;
+    config.lifetimeMin = 10.0F;
+    config.lifetimeMax = 10.0F;
+    config.maxParticles = 3;
+
+    vagabond::ParticleSystem particles(config);
+    particles.update(0.05F);
+    require(particles.particles().size() == 3,
+            "emission must stop at the configured capacity");
+    particles.update(0.05F);
+    require(particles.particles().size() == 3,
+            "a full emitter must not accumulate an unbounded emission backlog");
+}
+
+void testParticleSystemClearResetsEmissionRemainder() {
+    vagabond::ParticleEmitterConfig config;
+    config.emissionRate = 20.0F;
+    config.lifetimeMin = 5.0F;
+    config.lifetimeMax = 5.0F;
+    config.maxParticles = 10;
+
+    vagabond::ParticleSystem particles(config);
+    particles.update(0.025F);
+    require(particles.particles().empty(),
+            "fractional emission should wait until a complete particle is due");
+    particles.clear();
+    require(particles.particles().empty(), "clear should remove all active particles");
+    particles.update(0.025F);
+    require(particles.particles().empty(),
+            "clear should also reset fractional emission accumulated before clearing");
+    particles.update(0.025F);
+    require(particles.particles().size() == 1,
+            "a fresh emitter should emit after a complete post-clear interval");
+}
+
+void testParticleSystemExpiresParticlesBeforeEmittingReplacement() {
+    vagabond::ParticleEmitterConfig config;
+    config.emissionRate = 20.0F;
+    config.lifetimeMin = 0.05F;
+    config.lifetimeMax = 0.05F;
+    config.maxParticles = 4;
+
+    vagabond::ParticleSystem particles(config);
+    particles.update(0.05F);
+    require(particles.particles().size() == 1, "first interval should emit one particle");
+    particles.update(0.05F);
+    require(particles.particles().size() == 1,
+            "expired particles should be removed before replacement emission");
+    require(particles.particles().front().ageSeconds < 0.001F,
+            "the remaining particle should be the newly emitted replacement");
+}
+
 } // namespace
 
 int main() {
@@ -192,6 +247,9 @@ int main() {
         testParticleEmitterHonorsDirectionSpreadAndSpeedRange();
         testParticleSystemIgnoresInvalidDelta();
         testParticleSystemClampsHardLimitAndSanitizesConfig();
+        testParticleSystemCapsEmissionWithoutBacklog();
+        testParticleSystemClearResetsEmissionRemainder();
+        testParticleSystemExpiresParticlesBeforeEmittingReplacement();
         std::cout << "All native engine tests passed.\n";
         return 0;
     } catch (const std::exception& error) {

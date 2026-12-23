@@ -74,3 +74,8 @@ The scene format v5 stores rate, lifetime range, speed range, direction and angu
 ## Native emitter configuration regression coverage
 
 Native tests assert that a zero-spread emitter follows its configured direction, a finite spread keeps particle velocities inside the configured angular cone, and particle speed remains within the configured minimum/maximum. The Android preview uses one active native emitter per scene for this milestone.
+
+
+## Particle simulation regression coverage
+
+The native test suite also exercises full-capacity behavior (including the absence of an accumulated emission backlog), fractional emission remainder reset on `clear()`, and removal of expired particles before replacement emission. These tests protect the bounded simulation lifecycle independently of Android rendering.

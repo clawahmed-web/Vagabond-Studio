@@ -3,9 +3,8 @@
 **Current milestone:** Android editor foundation with local multi-project persistence, backup/restore, autosave, last-project recovery, six procedural GLES node types, hierarchical transforms and a JNI particle preview.
 **Working branch:** `feature/project-persistence`
 **Pull request:** [#3 — Add safe local project save and recovery](https://github.com/clawahmed-web/Vagabond-Studio/pull/3)
-**Current source head before this documentation update:** `50be98a2d2a7e56fa197344935596fdd2c99e927`
-**Current-head CI:** [Run #241](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51340412382) — native C++ tests and Kotlin unit tests passed; Android debug APK assembly was still running at last check. No artifact is confirmed yet.
-**Latest fully verified APK:** [CI #230](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51329475044), commit `f84c8f275cd0e804d4a1769c39bb8a092e0debd5`; 16,323,126 bytes; SHA-256 `845bcb44a029f4eb2e6762f4dac32f31acf87a11271ca77ecb3d94396e37f2be`. This is an older debug build, not a release-signed APK.
+**Latest verified source before the current regression-test update:** `c7a6c8e754a60ff109d7f5ede0fe33011a476c0f`.
+**Latest fully verified APK baseline:** [CI #243](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51344440380), commit `c7a6c8e754a60ff109d7f5ede0fe33011a476c0f`; 16,371,291 bytes; SHA-256 `2fbff9efb416931a258cff746df5eac11eeda1a64369fbacf0909d62c8b70980`. Native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload all passed. This is a debug build, not a release-signed APK.
 **Physical-device validation:** Not yet performed.
 
 ## Repository and review state
@@ -30,9 +29,8 @@
 
 ## Validation evidence
 
-- [CI #230](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51329475044): native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload passed.
-- [CI #241](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51340412382): native tests and Kotlin unit tests passed; APK assembly was still in progress at last inspection. Check the exact run before claiming a new APK.
-- CI runs #231–#240 were superseded/cancelled or failed during iterative integration; they did not produce a verified APK for their respective latest commits.
+- [CI #243](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51344440380): native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed for commit `c7a6c8e`.
+- The current regression-test update adds native coverage for capacity saturation, fractional emission reset and particle expiry/replacement. Its CI result is pending until the new commit finishes.
 
 ## Known limitations
 
