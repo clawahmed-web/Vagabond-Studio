@@ -37,7 +37,6 @@ import com.vagabondstudio.app.quality.QualityProfile
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
 import com.vagabondstudio.app.quality.budget
-import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private var previewView: StudioGlSurfaceView? = null
@@ -213,6 +212,7 @@ private fun StudioHome(
 
                 Button(
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = storedSceneResult.isSuccess,
                     onClick = {
                         try {
                             projectStore.save(editorState.scene)
