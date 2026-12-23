@@ -47,6 +47,17 @@ class SceneEditorStateTest {
     }
 
     @Test
+    fun nodeIdsCannotBeChangedByUpdate() {
+        val initial = (SceneEditorState(emptyScene()).addNode(
+            SceneNode("stable-id", SceneNodeType.FLOWER)
+        ) as SceneEditOutcome.Applied).state
+
+        val result = initial.updateNode("stable-id") { it.copy(id = "new-id") }
+        assertTrue(result is SceneEditOutcome.Rejected)
+        assertEquals("stable-id", initial.scene.nodes.single().id)
+    }
+
+    @Test
     fun removingParentAlsoRemovesDescendants() {
         val scene = emptyScene().copy(
             nodes = listOf(
