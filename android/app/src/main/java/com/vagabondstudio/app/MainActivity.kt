@@ -264,7 +264,7 @@ private fun StudioHome(
         }
     }
     val budget = effectiveProfile.budget()
-    LaunchedEffect(activePreview, budget.maxParticles, budget.simulationUpdatesPerSecond) {
+    LaunchedEffect(activePreview, budget.maxParticles, budget.simulationUpdatesPerSecond, budget.renderScale) {
         activePreview?.updateQualityBudget(budget.maxParticles, budget.simulationUpdatesPerSecond, budget.renderScale)
     }
 

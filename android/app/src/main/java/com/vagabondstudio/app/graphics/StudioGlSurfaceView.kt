@@ -174,6 +174,8 @@ private class FlowerPreviewRenderer(
             nativeParticleBridge.destroy(nativeParticleHandle)
             nativeParticleHandle = 0L
         }
+        releaseRenderTarget()
+        if (blitProgram != 0) { GLES20.glDeleteProgram(blitProgram); blitProgram = 0 }
         nativeParticleAvailable = false
         activeParticleCount = 0
         activeEmitterNodeId = null
@@ -493,6 +495,7 @@ private class FlowerPreviewRenderer(
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
         GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glUseProgram(blitProgram)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture)
         GLES20.glUniform1i(blitSamplerHandle, 0)
@@ -502,6 +505,7 @@ private class FlowerPreviewRenderer(
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         GLES20.glDisableVertexAttribArray(blitPositionHandle)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0); GLES20.glUseProgram(0)
+        GLES20.glEnable(GLES20.GL_BLEND)
     }
 
     private fun releaseRenderTarget() {
