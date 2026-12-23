@@ -1,5 +1,6 @@
 #include <jni.h>
 #if defined(__ANDROID__)
+#define VK_USE_PLATFORM_ANDROID_KHR
 #include <vulkan/vulkan.h>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
@@ -295,6 +296,7 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                     }
                                 }
                                 if (!hasSwapchain) continue;
+                                values[5] = 1;
                                 std::uint32_t queueCount = 0;
                                 vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, nullptr);
                                 std::vector<VkQueueFamilyProperties> queues(queueCount);
@@ -309,10 +311,9 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                         present = true;
                                     }
                                 }
-                                if (!graphics || !present) continue;
                                 values[3] = graphics ? 1 : 0;
                                 values[4] = present ? 1 : 0;
-                                values[5] = 1;
+                                if (!graphics || !present) continue;
                                 VkSurfaceCapabilitiesKHR capabilities{};
                                 if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &capabilities) == VK_SUCCESS) {
                                     values[10] = capabilities.maxImageCount;

@@ -9,30 +9,30 @@ internal class VulkanSurfaceLifecycle {
     var generation: Long = 0
         private set
 
-    fun onCreated(): Long {
+    @Synchronized fun onCreated(): Long {
         generation += 1
         state = State.AVAILABLE
         return generation
     }
 
-    fun beginProbe(expectedGeneration: Long): Boolean {
+    @Synchronized fun beginProbe(expectedGeneration: Long): Boolean {
         if (expectedGeneration != generation || state != State.AVAILABLE) return false
         state = State.PROBING
         return true
     }
 
-    fun completeProbe(expectedGeneration: Long): Boolean {
+    @Synchronized fun completeProbe(expectedGeneration: Long): Boolean {
         if (expectedGeneration != generation || state != State.PROBING) return false
         state = State.RESULT_READY
         return true
     }
 
-    fun onDestroyed() {
+    @Synchronized fun onDestroyed() {
         generation += 1
         state = State.DESTROYED
     }
 
-    fun detach() {
+    @Synchronized fun detach() {
         generation += 1
         state = State.DETACHED
     }

@@ -2,6 +2,8 @@ package com.vagabondstudio.app.graphics
 
 import android.content.Context
 import android.util.AttributeSet
+import android.os.Handler
+import android.os.Looper
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -37,7 +39,7 @@ class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
                 VulkanSurfaceCapabilities.fromNativeSnapshot(bridge.probeVulkanSurface(surface))
             }.getOrNull()
             if (lifecycle.completeProbe(generation) && !closed.get()) {
-                onResult(result, result?.summary() ?: "Vulkan surface probe returned an invalid snapshot")
+                Handler(Looper.getMainLooper()).post { if (!closed.get()) onResult(result, result?.summary() ?: "Vulkan surface probe returned an invalid snapshot") }
             }
         }
     }
