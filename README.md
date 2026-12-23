@@ -46,6 +46,7 @@ Build instructions will be added with the first compilable Android Gradle projec
 - [Architecture](docs/ARCHITECTURE.md)
 - [Graphics engine](docs/GRAPHICS_ENGINE.md)
 - [Adaptive quality](docs/QUALITY_SYSTEM.md)
+- [Initial performance budgets](docs/PERFORMANCE_BUDGETS.md)
 - [Template format and safety](docs/TEMPLATE_FORMAT.md)
 - [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
 - [Test plan](docs/TEST_PLAN.md)
