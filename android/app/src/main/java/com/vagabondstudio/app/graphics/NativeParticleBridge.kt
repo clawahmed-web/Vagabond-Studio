@@ -1,8 +1,10 @@
 package com.vagabondstudio.app.graphics
 
+import java.nio.FloatBuffer
+
 /**
  * Thin JNI facade for the bounded native CPU particle simulation.
- * The renderer invokes it from its dedicated GL thread.
+ * A caller-owned direct FloatBuffer avoids allocating a Java array every frame.
  */
 internal class NativeParticleBridge {
     val isAvailable: Boolean
@@ -29,7 +31,8 @@ internal class NativeParticleBridge {
         randomSeed: Int
     ): Long
 
-    external fun update(handle: Long, deltaSeconds: Float): FloatArray
+    /** Writes x/y/opacity triples into [snapshot] and returns the number of particles written. */
+    external fun updateInto(handle: Long, deltaSeconds: Float, snapshot: FloatBuffer): Int
 
     external fun destroy(handle: Long)
 }
