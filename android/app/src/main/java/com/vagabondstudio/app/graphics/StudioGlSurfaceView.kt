@@ -3,6 +3,8 @@ package com.vagabondstudio.app.graphics
 import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -51,7 +53,7 @@ private class FlowerPreviewRenderer(
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
 
-        releaseProgram()
+        program = 0 // A recreated EGL context no longer owns the previous program.
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
         if (program == 0) {
             postStatus("OpenGL ES active; shader setup failed")
@@ -249,13 +251,8 @@ private class FlowerPreviewRenderer(
         return shader
     }
 
-    private fun releaseProgram() {
-        if (program != 0) GLES20.glDeleteProgram(program)
-        program = 0
-    }
-
     private fun postStatus(message: String) {
-        post { onStatusChanged(message) }
+        Handler(Looper.getMainLooper()).post { onStatusChanged(message) }
     }
 
     companion object {
