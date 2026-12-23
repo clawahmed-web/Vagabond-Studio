@@ -18,6 +18,14 @@ The layer panel now supports selecting a node and adjusting X/Y position, scale,
 
 Parent-child transforms are now composed in root-to-child order, including inherited translation, scale and rotation. A hidden node or hidden ancestor suppresses that node in the preview. Color, blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The current glyph field is procedural geometry, not an imported image or font renderer. The water and ice shapes are first-pass primitives, not physically simulated effects. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
 
+## Geometry validation
+
+Procedural mesh generation is isolated in the pure Kotlin `SceneGeometry` module, separate from Android and GLES APIs. JVM tests assert exact vertex counts, finite vertex components, normalized color channels, deterministic point-cloud output and preview-bound point positions. These tests validate geometry data contracts; they do not replace GPU/device rendering tests.
+
+## Validation status
+
+The current CI run must validate the extracted geometry module and its unit tests. Physical-device rendering/context-loss testing has not yet been performed.
+
 ## Threading and lifecycle
 
 - Scene snapshots are passed to the GL thread through `GLSurfaceView.queueEvent`.
