@@ -6,6 +6,9 @@ import android.opengl.GLSurfaceView
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.vagabondstudio.app.model.SceneDocument
+import com.vagabondstudio.app.model.SceneNode
+import com.vagabondstudio.app.model.SceneNodeType
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -25,10 +28,16 @@ class StudioGlSurfaceView(
     private val onStatusChanged: (String) -> Unit = {}
 ) : GLSurfaceView(context) {
 
+    private val renderer = FlowerPreviewRenderer(onStatusChanged)
+
+    fun updateScene(scene: SceneDocument) {
+        queueEvent { renderer.updateScene(scene) }
+    }
+
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
-        setRenderer(FlowerPreviewRenderer(onStatusChanged))
+        setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 }
@@ -38,14 +47,20 @@ private class FlowerPreviewRenderer(
 ) : GLSurfaceView.Renderer {
 
     private var program = 0
+    private var scene: SceneDocument? = null
     private var positionHandle = -1
     private var colorHandle = -1
     private var timeHandle = -1
     private var roundPointsHandle = -1
+    private var transformHandle = -1
     private var petalBuffer: FloatBuffer? = null
     private var particleBuffer: FloatBuffer? = null
     private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
     private var startNanos = 0L
+
+    fun updateScene(value: SceneDocument) {
+        scene = value
+    }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.025f, 0.035f, 0.085f, 1f)
@@ -64,7 +79,8 @@ private class FlowerPreviewRenderer(
         colorHandle = GLES20.glGetAttribLocation(program, "aColor")
         timeHandle = GLES20.glGetUniformLocation(program, "uTime")
         roundPointsHandle = GLES20.glGetUniformLocation(program, "uRoundPoints")
-        if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0) {
+        transformHandle = GLES20.glGetUniformLocation(program, "uTransform")
+        if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0 || transformHandle < 0) {
             GLES20.glDeleteProgram(program)
             program = 0
             postStatus("OpenGL ES active; required shader inputs unavailable")
@@ -93,20 +109,50 @@ private class FlowerPreviewRenderer(
         GLES20.glUseProgram(program)
         GLES20.glUniform1f(timeHandle, elapsed)
 
-        drawGeometry(
-            buffer = petalBuffer ?: return,
-            vertexCount = PETAL_VERTEX_COUNT,
-            mode = GLES20.GL_TRIANGLES,
-            roundPoints = false
-        )
-
-        updateParticles(elapsed)
-        drawGeometry(
-            buffer = particleBuffer ?: return,
-            vertexCount = PARTICLE_COUNT,
-            mode = GLES20.GL_POINTS,
-            roundPoints = true
-        )
+        val activeScene = scene
+        if (activeScene == null || activeScene.nodes.isEmpty()) {
+            drawGeometry(
+                buffer = petalBuffer ?: return,
+                vertexCount = PETAL_VERTEX_COUNT,
+                mode = GLES20.GL_TRIANGLES,
+                roundPoints = false
+            )
+            updateParticles(elapsed)
+            drawGeometry(
+                buffer = particleBuffer ?: return,
+                vertexCount = PARTICLE_COUNT,
+                mode = GLES20.GL_POINTS,
+                roundPoints = true
+            )
+        } else {
+            updateParticles(elapsed)
+            activeScene.nodes.asSequence().filter { it.visible }.forEach { node ->
+                val transform = nodeTransform(activeScene, node)
+                when (node.type) {
+                    SceneNodeType.FLOWER -> drawGeometry(
+                        buffer = petalBuffer ?: return,
+                        vertexCount = PETAL_VERTEX_COUNT,
+                        mode = GLES20.GL_TRIANGLES,
+                        roundPoints = false,
+                        transform = transform
+                    )
+                    SceneNodeType.PARTICLE_EMITTER -> drawGeometry(
+                        buffer = particleBuffer ?: return,
+                        vertexCount = PARTICLE_COUNT,
+                        mode = GLES20.GL_POINTS,
+                        roundPoints = true,
+                        transform = transform
+                    )
+                    else -> drawGeometry(
+                        buffer = petalBuffer ?: return,
+                        vertexCount = PETAL_VERTEX_COUNT,
+                        mode = GLES20.GL_TRIANGLES,
+                        roundPoints = false,
+                        transform = transform
+                    )
+                }
+            }
+        }
 
         GLES20.glUseProgram(0)
     }
@@ -115,10 +161,12 @@ private class FlowerPreviewRenderer(
         buffer: FloatBuffer,
         vertexCount: Int,
         mode: Int,
-        roundPoints: Boolean
+        roundPoints: Boolean,
+        transform: FloatArray = IDENTITY_TRANSFORM
     ) {
         buffer.position(0)
         GLES20.glUniform1f(roundPointsHandle, if (roundPoints) 1f else 0f)
+        GLES20.glUniformMatrix4fv(transformHandle, 1, false, transform, 0)
 
         val positions = buffer.duplicate().apply { position(0) }
         val colors = buffer.duplicate().apply { position(2) }
@@ -134,6 +182,20 @@ private class FlowerPreviewRenderer(
         GLES20.glDrawArrays(mode, 0, vertexCount)
         GLES20.glDisableVertexAttribArray(positionHandle)
         GLES20.glDisableVertexAttribArray(colorHandle)
+    }
+
+    private fun nodeTransform(scene: SceneDocument, node: SceneNode): FloatArray {
+        val scale = node.scale.coerceIn(0.01f, 20f)
+        val cosine = cos(node.rotationRadians)
+        val sine = sin(node.rotationRadians)
+        val translateX = (node.x / (scene.width / 2f)).coerceIn(-2f, 2f)
+        val translateY = (node.y / (scene.height / 2f)).coerceIn(-2f, 2f)
+        return floatArrayOf(
+            cosine * scale, sine * scale, 0f, 0f,
+            -sine * scale, cosine * scale, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            translateX, translateY, 0f, 1f
+        )
     }
 
     private fun updateParticles(elapsed: Float) {
@@ -269,15 +331,22 @@ private class FlowerPreviewRenderer(
         private const val FLOATS_PER_VERTEX = 6
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES
         private const val PI_F = 3.14159265f
+        private val IDENTITY_TRANSFORM = floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f
+        )
 
         private const val VERTEX_SHADER = """
             attribute vec2 aPosition;
             attribute vec4 aColor;
             uniform float uTime;
+            uniform mat4 uTransform;
             varying vec4 vColor;
             void main() {
                 vec2 p = aPosition;
-                gl_Position = vec4(p, 0.0, 1.0);
+                gl_Position = uTransform * vec4(p, 0.0, 1.0);
                 gl_PointSize = 5.0 + 2.0 * (0.5 + 0.5 * sin(uTime * 2.0 + aPosition.x * 9.0));
                 vColor = aColor;
             }
