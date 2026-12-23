@@ -25,6 +25,8 @@
 - [x] Bounded deterministic C++ particle simulation with sanitized emitter configuration.
 - [x] Backend-neutral renderer lifecycle contract.
 - [x] Pure Kotlin quality policy and provisional profile budgets.
+- [x] Immutable no-code scene editor state with add/update/remove/reorder, cascade-safe hierarchy removal, stable node IDs and bounded undo/redo.
+- [x] Initial Compose layer controls for add, reorder, show/hide, remove, undo and redo.
 - [x] Unit tests for quality policy and scene validation.
 - [x] Host-native CMake/CTest suite for scene graph validation and deterministic bounded particles.
 - [x] Real OpenGL ES 2.0 preview using GLSurfaceView, app-shipped shaders, a procedural six-petal test scene and 96 animated points.
@@ -44,7 +46,7 @@
 - The C++ particle simulation is not yet connected to the OpenGL draw path.
 - Vulkan implementation and runtime backend selection are pending.
 - Automatic quality telemetry, smoothing and hysteresis are pending. The visible UI labels the current Auto choice as a startup Balanced fallback rather than claiming live adaptation.
-- Project persistence, visual editing, timeline, template importer, five complete scene families and export are not implemented.
+- Project persistence, editor-to-renderer binding, transform/property panels, timeline, template importer, five complete scene families and export are not implemented.
 - No upstream artwork, manga images, music or third-party font assets have been copied.
 
 ## Next actions
