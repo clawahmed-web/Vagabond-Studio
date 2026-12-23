@@ -7,7 +7,8 @@ Target the widest practical range of Android devices without promising universal
 ## 2. Graphics APIs
 
 - Vulkan: enable only after querying API version, required features, formats and driver behavior.
-- OpenGL ES: query version, extensions, precision and framebuffer capabilities.
+- OpenGL ES: the first preview currently requests GLES 2.0; future renderer paths must query version, extensions, precision and framebuffer capabilities.
+- The preview reports the active GL version/renderer string, but this is not yet a complete GPU capability inventory.
 - Do not assume a particular API from chipset brand alone.
 - Keep a basic renderer path for devices with limited capabilities.
 
