@@ -119,6 +119,17 @@ private fun StudioHome(
     LaunchedEffect(editorState.scene, activePreview) {
         activePreview?.updateScene(editorState.scene)
     }
+    var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
+    var selectedNodeId by remember { mutableStateOf<String?>(null) }
+    var projectCatalog by remember {
+        mutableStateOf(runCatching { projectStore.listProjects() }
+            .getOrElse { ProjectCatalog(emptyList(), 0) })
+    }
+    var catalogMessage by remember { mutableStateOf("") }
+    var nameDialogTarget by remember { mutableStateOf<Pair<SceneDocument, String>?>(null) }
+    var nameDialogValue by remember { mutableStateOf("") }
+    var deleteDialogTarget by remember { mutableStateOf<SceneDocument?>(null) }
+
     LaunchedEffect(editorState.scene) {
         // Debounce rapid inspector/undo changes so disk writes happen after the user pauses.
         delay(900)
@@ -133,16 +144,6 @@ private fun StudioHome(
             }
     }
 
-    var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
-    var selectedNodeId by remember { mutableStateOf<String?>(null) }
-    var projectCatalog by remember {
-        mutableStateOf(runCatching { projectStore.listProjects() }
-            .getOrElse { ProjectCatalog(emptyList(), 0) })
-    }
-    var catalogMessage by remember { mutableStateOf("") }
-    var nameDialogTarget by remember { mutableStateOf<Pair<SceneDocument, String>?>(null) }
-    var nameDialogValue by remember { mutableStateOf("") }
-    var deleteDialogTarget by remember { mutableStateOf<SceneDocument?>(null) }
     fun refreshProjectCatalog() {
         runCatching { projectStore.listProjects() }
             .onSuccess {
