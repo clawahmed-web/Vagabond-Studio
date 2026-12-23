@@ -13,9 +13,10 @@ The domain layer is independent of Compose and validates every candidate documen
 
 ## Current limitations
 
-- The layer list is in-memory only and is lost when the process is terminated.
+- The layer list is held in memory while editing. The current single local draft can now be explicitly saved and recovered on next launch; unsaved edits are still lost if the process terminates.
 - The live OpenGL ES preview currently renders its own renderer smoke-test scene; it does not consume the editable layer list yet.
 - There is no property inspector for position, scale, rotation, opacity, color or effect-specific parameters.
+- The first persistence milestone stores one fixed local draft only; there is no multi-project library, autosave, rename, duplicate or delete workflow.
 - There is no timeline, keyframe editor, grouping UI or multi-select.
 - Undo/redo snapshots are bounded by count, not yet by measured memory cost.
 
@@ -23,6 +24,11 @@ The domain layer is independent of Compose and validates every candidate documen
 
 1. Connect scene nodes to renderable scene components.
 2. Add a property inspector with validated numeric ranges and color controls.
-3. Add durable project storage and recovery before adding complex editor workflows.
+3. Expand the first local-draft storage implementation into a multi-project library with autosave and crash-recovery tests.
 4. Add selection, grouping and layer drag/reorder.
 5. Add timeline/keyframes after the static editor model is stable.
+
+
+## Local draft persistence
+
+An explicit Save Project action writes the current validated scene to app-private storage. Startup attempts to restore the same local draft. The versioned storage envelope includes a checksum, bounded payload, strict scene validation and atomic replacement. If a stored draft is corrupt or unsupported, the app reports the error and disables saving over it. See [PROJECT_STORAGE.md](PROJECT_STORAGE.md).
