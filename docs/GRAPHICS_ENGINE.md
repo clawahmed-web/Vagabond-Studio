@@ -13,13 +13,15 @@ A backend-neutral `IRenderBackend` contract is defined for initialization, surfa
 The Android app now includes a real `GLSurfaceView` renderer using OpenGL ES 2.0:
 - EGL context requests GLES 2.0 and the preview runs on GLSurfaceView's dedicated GL thread.
 - Compiles and links app-shipped vertex and fragment shaders at context creation.
-- Draws a procedural six-petal flower-like scene plus 96 animated point particles.
-- Uses direct native-order buffers, alpha blending and a bounded fixed vertex count.
+- Draws geometry generated from the six editable scene layer types (Flower, Water, Ice, Particle Emitter, Glyph Field and Point Cloud); the six-petal flower and 96 animated points remain the empty-scene starter preview.
+- Uses direct native-order buffers, alpha blending and per-buffer vertex caps (50,001 vertices) to bound preview allocations.
+- Receives scene updates through `queueEvent`, so mutable renderer state is updated on the GL thread.
+- Applies layer visibility, position, scale, rotation, RGB color and opacity to generated preview vertices.
 - Handles surface-size changes and recreates shader/buffer resources when EGL creates a new context.
 - Reports the GL version and renderer string to the UI.
 - Keeps the GLES 2 feature optional at manifest level so the package is not filtered solely by that declaration.
 
-This is a preview renderer, not yet the full scene renderer. It does not consume the scene graph or the C++ particle simulation, and it does not yet implement user-authored layers, textures, off-screen render targets or export.
+This is a preview renderer, not yet the full scene renderer. It consumes editable Kotlin scene nodes but does not yet evaluate hierarchical world transforms, textures, off-screen render targets, the C++ particle simulation or export.
 
 ## 4. Vulkan path
 
@@ -33,7 +35,7 @@ The initial implementation uses GLES 2.0 for broad device reach. Future render p
 
 A scene contains ordered layers and nodes. Nodes have stable IDs, transforms, visibility, opacity, blend configuration and typed component data. Parent-child transforms must be deterministic. Avoid unbounded node counts and detect cycles during import.
 
-The native scene graph validator checks node-count limits, duplicate/zero IDs, missing parents, non-finite transforms, invalid scale/opacity and hierarchy cycles. Parent-chain cycle detection is iterative, avoiding recursion depth risks on imported hierarchies. The Kotlin scene document validates serialized/UI-side data, including schema version, dimensions and parent references. These are data-validation foundations; world-matrix evaluation and editing operations remain future work.
+The native scene graph validator checks node-count limits, duplicate/zero IDs, missing parents, non-finite transforms, invalid scale/opacity and hierarchy cycles. Parent-chain cycle detection is iterative, avoiding recursion depth risks on imported hierarchies. The Kotlin scene document validates serialized/UI-side data, including schema version, dimensions and parent references, using an iterative O(n) tri-state cycle walk. World-matrix evaluation for parent-child transforms remains future work.
 
 ## 7. Particle system
 

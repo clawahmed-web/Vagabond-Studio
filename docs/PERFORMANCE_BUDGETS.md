@@ -20,6 +20,12 @@ These values are conservative starting heuristics for the first mobile engine im
 - Do not allocate full-resolution intermediate render targets without checking the device memory budget.
 - Clamp imported templates to the active profile and reject scenes that exceed hard resource limits.
 
+## Scene preview memory ceiling
+
+The current GLES preview geometry builder limits each direct vertex buffer to 50,001 vertices. Each vertex stores six 32-bit floats (position + RGBA), so each buffer is bounded to approximately 1.15 MiB of float payload (plus direct-buffer overhead). Triangle and point buffers are capped independently. This is a preview safety ceiling; the final engine must account for all geometry, textures, staging buffers and render targets in a unified scene memory budget.
+
+The Kotlin scene hierarchy validator uses an iterative tri-state walk so a maximum-depth 10,000-node chain does not trigger recursion or repeated O(n²) traversal.
+
 ## Required benchmark evidence
 
 For every profile, benchmark all five starter scene families at multiple scene complexities. Record median and 95th-percentile frame time, dropped frames, app memory high-water mark, thermal status and export behavior. Repeat under sustained 30–60 minute load. Only replace these provisional values with measured values after preserving device/build/driver details.
