@@ -1,69 +1,71 @@
 # Project Status
 
-**Current milestone:** Android foundation + live OpenGL ES smoke test + local project persistence implementation (CI pending)  
-**Working branch:** `setup/android-foundation`  
-**Pull request:** [#1 — Set up Android foundation and upstream source audit](https://github.com/clawahmed-web/Vagabond-Studio/pull/1)  
-**Latest branch commit:** tracked by the open pull request head; verify the current SHA before each release build.  
-**Latest-source APK:** Not yet build-verified; the successful artifact is from an earlier foundation commit  
+**Current milestone:** Android editor foundation, local-draft persistence, GLES preview binding and hierarchical transforms  
+**Working branch:** `feature/project-persistence`  
+**Pull request:** [#3 — Add safe local project save and recovery](https://github.com/clawahmed-web/Vagabond-Studio/pull/3)  
+**Latest verified CI commit:** `91016807b83ee6553a22410c6f0ee164970d95fd` (successful Android CI run #131)  
+**Latest follow-up changes:** hierarchical transform work is committed after that CI run and is awaiting its own CI result  
+**APK:** A debug APK artifact was uploaded by CI run #131 for commit `9101680`; it does not include the newer hierarchical-transform commits  
 **Physical-device validation:** Not started
 
-## Repository
+## Repository and review state
 
 - Repository: `clawahmed-web/Vagabond-Studio`
 - Default branch: `main`
-- Working branch: `setup/android-foundation`
-- Changes remain isolated in draft PR #1.
+- PR #3 targets `setup/android-foundation` and remains open; it has not been merged.
+- No branch has been force-pushed and no user work has been overwritten.
 
-## Completed
+## Implemented
 
-- [ ] GLES scene preview binding and a basic transform/opacity inspector are source-implemented: editor scene snapshots are queued onto the GL thread; visible Flower and Particle Emitter nodes render with translation/scale/rotation/opacity. Other node types remain explicitly unsupported. Latest CI pending; see [RENDERER_BINDING.md](docs/RENDERER_BINDING.md).
+- Android application foundation using Kotlin, Jetpack Compose, CMake and the NDK.
+- Compose layer editor supports add, reorder, visibility toggle, remove, undo and redo.
+- Versioned scene model validates dimensions, stable IDs, transforms, parent references and hierarchy cycles.
+- Native C++ scene graph and bounded deterministic particle simulation are present, with native tests.
+- OpenGL ES 2.0 preview runs in a dedicated `GLSurfaceView` render thread.
+- Preview draws Flower and Particle Emitter nodes; unsupported node types remain editable but are not yet drawn.
+- Basic property inspector edits X/Y position, scale, rotation and opacity.
+- Parent-child transforms are now composed root-to-child, including inherited translation, scale and rotation. Hidden ancestors suppress descendants in the preview.
+- Local project storage supports one explicitly saved draft, startup recovery, bounded/versioned data, checksum validation and staged atomic replacement. Corrupt data is preserved rather than silently overwritten.
+- Quality profile selection and provisional budgets exist; live telemetry-driven automatic adaptation is not implemented.
 
-- [ ] Local project persistence implementation added on `feature/project-persistence`; awaiting current-commit CI verification. Includes explicit Save Project UI, startup recovery, bounded/versioned storage, checksum validation and atomic replacement. See [PROJECT_STORAGE.md](docs/PROJECT_STORAGE.md).
+## CI and APK evidence
 
-- [x] Product, architecture, graphics, quality, template safety, compatibility, test and roadmap specifications.
-- [x] Reviewed MIT code-license files, README behavior and direct requirements files in the five upstream repositories.
-- [x] Android Gradle project with Kotlin, Jetpack Compose and CMake/NDK.
-- [x] Initial Compose home screen and JNI status bridge.
-- [x] Compose layer list supports adding, reordering, showing/hiding and removing layers, plus undo/redo.
-- [x] Native C++ scene graph with hierarchy and transform validation.
-- [x] Kotlin versioned scene document with schema, dimension, transform, parent-reference and cycle validation.
-- [x] Bounded deterministic C++ particle simulation with sanitized emitter configuration.
-- [x] Backend-neutral renderer lifecycle contract.
-- [x] Pure Kotlin quality policy and provisional profile budgets.
-- [x] Immutable no-code scene editor state with add/update/remove/reorder, cascade-safe hierarchy removal, stable node IDs and bounded undo/redo.
-- [x] Initial Compose layer controls for add, reorder, show/hide, remove, undo and redo.
-- [x] Unit tests for quality policy and scene validation.
-- [x] Host-native CMake/CTest suite for scene graph validation and deterministic bounded particles.
-- [x] Local host CMake/CTest execution: 1 test target passed (7 native test cases).
-- [x] Local Kotlin compiler check and smoke tests for scene model, editor history/cascade removal and quality policy passed.
-- [x] Real OpenGL ES 2.0 preview using GLSurfaceView, app-shipped shaders, a procedural six-petal test scene and 96 animated points.
-- [x] Preview status reports GL version/renderer; UI exposes initial Auto/Manual quality selection.
-- [x] GitHub Actions workflow configured for Kotlin tests, host-native CTest, Android debug APK assembly and artifact upload.
+Latest completed CI run for commit `91016807b83ee6553a22410c6f0ee164970d95fd`:
 
-## Build evidence
+- [Android CI run #131](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51295312192): **Success**.
+- Native CMake/CTest: passed.
+- Kotlin unit tests: passed.
+- Android debug APK assembly: passed.
+- APK artifact upload: passed.
+- Artifact: `vagabond-studio-debug-apk`, 15,848,814 bytes, SHA-256 `597b5ef34f2c881e3cd77a23685159babfab1e31688e32ddb5a0d5a3ced11731`.
+- The artifact belongs to commit `9101680`. It must not be represented as containing later hierarchical-transform work until a new CI run succeeds.
 
-- Baseline CI run [#51289641134](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51289641134) passed unit tests, assembled a debug APK and uploaded an artifact for commit `22efc90a9eefb7a286611b905ffaefe3eb2ea529`.
-- The baseline artifact is not a build of the latest source.
-- Subsequent push-triggered workflow records on bot-authored commits have returned failure with no job records. A new successful CI run for the latest source is therefore not established.
-- Do not install or distribute the baseline artifact as if it included the current OpenGL preview.
+A follow-up implementation was committed after run #131:
+- `811051e`: add hierarchical transform resolver.
+- `074e4e1`: connect parent-child composition to the GLES renderer.
+- `9f08657`: add transform tests for inherited scale/translation, rotation and hidden ancestors.
+- `220278a`: document renderer behavior.
 
-## Current implementation boundaries
+The follow-up commits have not yet been CI-verified. Do not merge PR #3 until the latest head has a successful CI run and review is complete.
 
-- The OpenGL ES preview is a renderer smoke test, not the complete editor renderer.
-- The C++ particle simulation is not yet connected to the OpenGL draw path.
-- Vulkan implementation and runtime backend selection are pending.
-- Automatic quality telemetry, smoothing and hysteresis are pending. The visible UI labels the current Auto choice as a startup Balanced fallback rather than claiming live adaptation.
-- Multi-project library, autosave, parent-child transform composition, color/material property panels, timeline, template importer, five complete scene families and export are not implemented. The first explicit local-draft save/recovery implementation is in a separate feature branch and remains CI-pending.
-- No upstream artwork, manga images, music or third-party font assets have been copied.
+## Remaining implementation boundaries
 
-## Next actions
+- Only Flower and Particle Emitter have dedicated preview geometry. Water, Ice, Image Glyph Field and Point Cloud are not drawn yet.
+- Color, blend mode, materials, textures and effect-specific controls are not implemented.
+- The C++ particle simulation is not connected to the GLES draw path.
+- Vulkan and runtime backend selection/fallback are not implemented.
+- Quality selection is currently provisional; device telemetry, adaptive smoothing and hysteresis remain pending.
+- Storage is a single local draft, not a multi-project library; autosave, rename, duplicate, delete and robust multi-project recovery remain pending.
+- Timeline, keyframes, grouping, multi-select, safe template import and image/animation export remain pending.
+- No physical-device testing has been performed. The exact test handset is not confirmed.
 
-1. Verify CI for the local project-persistence feature branch and fix any compile/test failures.
-2. Add renderer lifecycle instrumentation and GLES context-loss tests.
-3. Connect editable scene state to the live renderer and native particle simulation.
-4. Expand the saved single draft into a multi-project library with autosave and recovery safeguards.
-5. Add property inspector controls for transform, opacity, color and effect parameters.
-6. Add safe template import and asset management.
-7. Port the five scene families incrementally.
-8. Add image and animation export.
-9. Test on the confirmed HONOR device and other hardware tiers.
+## Next milestones
+
+1. Verify CI for the hierarchical-transform follow-up and resolve any failures.
+2. Add dedicated GLES geometry for Water, Ice, Image Glyph Field and Point Cloud.
+3. Expand the inspector with color/material/effect parameters and validated controls.
+4. Connect the native C++ particle engine to the live preview.
+5. Expand single-draft storage into a multi-project library with safe autosave and recovery.
+6. Implement real telemetry-driven quality adaptation and GLES/Vulkan backend selection.
+7. Add asset/template import, timeline and PNG/GIF/MP4 export.
+8. Run interruption, recovery, context-loss, performance and compatibility tests on real Android hardware.
