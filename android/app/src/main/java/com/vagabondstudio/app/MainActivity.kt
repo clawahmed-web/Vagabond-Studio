@@ -27,9 +27,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.vagabondstudio.app.editor.SceneEditOutcome
+import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
+import com.vagabondstudio.app.model.SceneDocument
+import com.vagabondstudio.app.model.SceneNode
+import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
 import com.vagabondstudio.app.quality.budget
+import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private var previewView: StudioGlSurfaceView? = null
@@ -79,10 +85,45 @@ private fun StudioHome(
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    val initialScene = remember {
+        SceneDocument(
+            id = "draft-${UUID.randomUUID()}",
+            name = "Untitled Scene",
+            width = 1080,
+            height = 1920
+        )
+    }
+    var editorState by remember { mutableStateOf(SceneEditorState(initialScene)) }
+    var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
     val budget = selectedProfile.budget()
 
+    fun applyEdit(outcome: SceneEditOutcome) {
+        when (outcome) {
+            is SceneEditOutcome.Applied -> {
+                editorState = outcome.state
+                editorMessage = "Scene updated · ${editorState.scene.nodes.size} layers"
+            }
+            is SceneEditOutcome.Rejected -> {
+                editorMessage = outcome.errors.firstOrNull() ?: "The edit was rejected."
+            }
+        }
+    }
+
+    fun addLayer(type: SceneNodeType) {
+        applyEdit(
+            editorState.addNode(
+                SceneNode(
+                    id = UUID.randomUUID().toString(),
+                    type = type
+                )
+            )
+        )
+    }
+
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Vagabond Studio", style = MaterialTheme.typography.headlineMedium)
@@ -102,13 +143,97 @@ private fun StudioHome(
                 Text("Live graphics preview", style = MaterialTheme.typography.titleMedium)
                 Text(graphicsStatus, style = MaterialTheme.typography.bodySmall)
                 AndroidView(
-                    modifier = Modifier.fillMaxWidth().height(270.dp),
+                    modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->
                         StudioGlSurfaceView(context) { status -> graphicsStatus = status }.also {
                             onPreviewCreated(it)
                             it.onResume()
                         }
                     }
+                )
+                Text(
+                    "Renderer smoke-test scene. The editable layer list is not connected to drawing yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Scene editor · ${editorState.scene.name}", style = MaterialTheme.typography.titleMedium)
+                Text("Add elements without writing code.", style = MaterialTheme.typography.bodySmall)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.FLOWER) }) {
+                        Text("+ Flower")
+                    }
+                    TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.WATER_SURFACE) }) {
+                        Text("+ Water")
+                    }
+                    TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.ICE_CRYSTAL) }) {
+                        Text("+ Ice")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.PARTICLE_EMITTER) }) {
+                        Text("+ Particles")
+                    }
+                    TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.IMAGE_GLYPH_FIELD) }) {
+                        Text("+ Glyphs")
+                    }
+                    TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.POINT_CLOUD) }) {
+                        Text("+ Point cloud")
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        enabled = editorState.canUndo,
+                        onClick = { editorState = editorState.undo(); editorMessage = "Undo applied." }
+                    ) { Text("Undo") }
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        enabled = editorState.canRedo,
+                        onClick = { editorState = editorState.redo(); editorMessage = "Redo applied." }
+                    ) { Text("Redo") }
+                }
+
+                Text("Layers (${editorState.scene.nodes.size})", style = MaterialTheme.typography.titleSmall)
+                if (editorState.scene.nodes.isEmpty()) {
+                    Text("No layers yet.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    editorState.scene.nodes.forEachIndexed { index, node ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "${index + 1}. ${node.type.name.lowercase().replace('_', ' ')}",
+                                modifier = Modifier.weight(1f).padding(top = 10.dp),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            TextButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    applyEdit(editorState.reorderNode(node.id, index - 1))
+                                }
+                            ) { Text("↑") }
+                            TextButton(
+                                enabled = index < editorState.scene.nodes.lastIndex,
+                                onClick = {
+                                    applyEdit(editorState.reorderNode(node.id, index + 1))
+                                }
+                            ) { Text("↓") }
+                            TextButton(onClick = { applyEdit(editorState.removeNode(node.id)) }) {
+                                Text("Remove")
+                            }
+                        }
+                    }
+                }
+                Text(editorMessage, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Edits currently live in memory only. Save/recovery and preview binding are upcoming.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -129,7 +254,7 @@ private fun StudioHome(
                         Text(if (automaticQuality) "Auto ✓" else "Auto")
                     }
                     Text(
-                        if (automaticQuality) "Automatic policy · Balanced startup profile"
+                        if (automaticQuality) "Startup Balanced profile"
                         else "Manual profile selected",
                         modifier = Modifier.weight(2f),
                         style = MaterialTheme.typography.bodySmall
@@ -171,7 +296,7 @@ private fun StudioHome(
                 Text("Engine status", style = MaterialTheme.typography.titleMedium)
                 Text(engineStatus, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Scene editor, project saving and export are the next milestones.",
+                    "Scene persistence, renderer binding and export are the next milestones.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
