@@ -3,7 +3,7 @@
 **Current milestone:** Android foundation + first live OpenGL ES preview  
 **Working branch:** `setup/android-foundation`  
 **Pull request:** [#1 — Set up Android foundation and upstream source audit](https://github.com/clawahmed-web/Vagabond-Studio/pull/1)  
-**Latest known branch commit:** `2089db69398f39fdd43e18a0e34d7759caeb0a6c`  
+**Latest branch commit:** tracked by the open pull request head; verify the current SHA before each release build.  
 **Latest-source APK:** Not yet build-verified  
 **Physical-device validation:** Not started
 
