@@ -41,4 +41,31 @@ class FramePacingPolicyTest {
         policy.reset()
         assertFalse(policy.shouldRequestRender(2L, 30, 60))
     }
+    @Test
+    fun refreshRateChangeStartsANewVsyncPhase() {
+        val policy = FramePacingPolicy()
+        assertFalse(policy.shouldRequestRender(1L, 45, 60))
+        // A carried 60 Hz phase would incorrectly request immediately here.
+        assertFalse(policy.shouldRequestRender(2L, 45, 90))
+        assertTrue(policy.shouldRequestRender(3L, 45, 90))
+    }
+
+    @Test
+    fun targetFrameRateChangeStartsANewVsyncPhase() {
+        val policy = FramePacingPolicy()
+        assertFalse(policy.shouldRequestRender(1L, 45, 60))
+        // Switching profiles must not inherit the previous target's remainder.
+        assertFalse(policy.shouldRequestRender(2L, 30, 60))
+        assertTrue(policy.shouldRequestRender(3L, 30, 60))
+    }
+
+    @Test
+    fun resetClearsRefreshAndTargetConfiguration() {
+        val policy = FramePacingPolicy()
+        assertFalse(policy.shouldRequestRender(1L, 45, 90))
+        policy.reset()
+        assertFalse(policy.shouldRequestRender(2L, 45, 90))
+        assertTrue(policy.shouldRequestRender(3L, 45, 90))
+    }
+
 }

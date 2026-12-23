@@ -1,91 +1,60 @@
 # Project Status
 
-**Current milestone:** M006 — Android runtime telemetry and adaptive quality integration  
-**Working branch:** feature/gl-capability-diagnostics  
-**Previous integration branch:** feature/project-persistence  
-**Latest verified baseline:** 7c3894346856677c76dc738990bd1ecf256ebed8  
-**Baseline CI:** [Run #249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976) — native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed. Artifact archive: 16,372,751 bytes; SHA-256 d0a0be12dc7aac7d4ae19a4bd59342fbfe4149cb07519f33b0f2b72633f5fb67.  
-**Current branch validation:** Pending; latest telemetry, renderer selection and diagnostics changes are not yet CI-verified.  
-**Physical-device validation:** Not performed.  
-**Release APK:** Not built or signed.
+**Current milestone:** M008 — GLES2 render scaling and display-aware frame pacing
+**Working branch:** `feature/gl-capability-diagnostics`
+**Latest verified commit:** `4e8217761180aa55efca8b891e3799f8393ace1f`
+**Latest CI:** [Android CI #285 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674)
+**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,397,124 bytes, SHA-256 `a3dffae5a0d7e432a9f2ef91259ad4a6e0ae30a08647d548f8027d4fafa25a7f`.
+**Physical-device validation:** Not performed.
+**Release APK:** Not signed; current artifact is a CI debug build.
 
 ## Repository and review state
 
-- Default branch is main; the development work is isolated from main.
-- PR #3 remains open and unmerged; it targets setup/android-foundation.
-- PR #4 remains open and targets feature/project-persistence.
-- Android ABIs configured: arm64-v8a, armeabi-v7a, x86_64. This is build configuration; device execution on each ABI is not yet validated.
-- No destructive branch operation or merge was performed.
+- `main` remains unchanged at `f16929c1777ee4b3b67e9b6d75ac4fde69ffaa37`.
+- PR #3 remains open and unmerged; its Android foundation work is preserved.
+- PR #4 remains open and unmerged; it contains the capability/quality/rendering work.
+- No merge or destructive branch operation was performed.
+- Configured ABIs: arm64-v8a, armeabi-v7a and x86_64. Runtime execution on each ABI is not yet validated.
+- HONOR 400 Pro is not confirmed as the physical test device.
 
-## Implemented in verified baseline
+## Implemented capabilities
 
-- Kotlin/Jetpack Compose Android application, CMake/NDK native library and JNI bridge.
-- Real OpenGL ES 2.0 GLSurfaceView preview with app-shipped shaders and six first-pass procedural node types.
-- Scene editor with layer operations, transforms, opacity, tint, blend modes, hierarchy transforms, undo and redo.
-- Native bounded CPU particle simulation connected to the preview through JNI; one active emitter at a time.
-- Versioned local project persistence, checksums, atomic staged writes, corruption preservation, migrations, multi-project library, autosave and last-project recovery.
-- Portable .vgs import/export with validation and new IDs on import.
-- Pure Kotlin quality policy and provisional Low/Balanced/High/Ultra budgets.
+- Kotlin / Jetpack Compose Android application, C++20 / Android NDK / CMake native library and JNI bridge.
+- OpenGL ES 2.0 preview with six first-pass procedural scene node types.
+- Scene editor: layer operations, transforms, opacity, tint, blend modes, hierarchy transforms, undo and redo.
+- Versioned local project storage, checksums, staged atomic writes, corruption preservation, migrations, multi-project library, autosave and last-project recovery.
+- Validated `.vgs` import/export; imported projects receive new IDs.
+- Runtime GLES capability probe: API, vendor, renderer, GLSL, texture/shader limits, texture units and extensions.
+- Explicit Vulkan preference reports that Vulkan is unavailable and falls back to the implemented GLES backend. No Vulkan renderer is claimed.
+- Android available-memory and thermal telemetry, bounded GL frame-time sampling, automatic quality selection with hysteresis and manual Low/Balanced/High/Ultra controls.
+- Profile-enforced particle limits: Low 96, Balanced 256, High 768, Ultra 2,000; simulation cadence is bounded at 30/45/60 updates per second.
+- Low/Balanced off-screen GLES2 render scaling through an RGBA framebuffer and composite pass; unsupported/incomplete targets fall back to full resolution.
+- Lifecycle-aware Choreographer scheduling for 30/45/60 FPS targets using display-refresh-aware phase accumulation.
 
-## M004/M005 implementation added; CI pending
+## M008 verification
 
-- Runtime GLES capability model and render-thread probe for API version, vendor, renderer, shading language, texture limit, shader limits, texture units and extension count.
-- Capability-driven selection of the only implemented renderer, GLES 2.0.
-- Explicit Vulkan preference falls back to GLES 2.0 with an honest unavailable message; this is not a Vulkan implementation.
-- Missing/incompatible GLES context is reported as no active backend rather than false success.
-- JVM tests cover version parsing, capability reporting, selection and fallback.
+CI #285 passed all stages on commit `4e8217761180aa55efca8b891e3799f8393ace1f`:
+- Native CMake build and CTest.
+- Kotlin unit tests.
+- Android debug APK assembly.
+- Debug APK artifact upload.
 
-## M006 implementation added; CI pending
+Artifact metadata is the GitHub Actions archive digest, not a digest of the extracted APK file. The artifact is a debug build and is not a signed release package.
 
-- Android runtime memory sampling through ActivityManager.
-- Thermal status sampling through PowerManager on Android 10+; older/unsupported devices report UNKNOWN rather than falsely reporting no thermal pressure.
-- Graphics tier classification based on observed GLES limits and Android app memory class, not device marketing name.
-- Rolling bounded 60-frame GL frame-time window, published to the UI every two seconds.
-- Automatic profile selection now consumes observed graphics tier, available memory, average GL frame time and thermal pressure.
-- Manual Low/Balanced/High/Ultra choice remains available and is immediately applied subject to safety caps.
-- Automatic changes use hysteresis: two consecutive downshift recommendations and three consecutive upshift recommendations; severe thermal or critically low memory bypasses the delay.
-- UI reports measured frame time/FPS, available memory and thermal state.
-- JVM tests cover tier classification, bounded frame-time sampling, invalid samples and quality hysteresis.
+## Remaining limitations
 
-## M007 — particle and simulation budgets verified
-
-M007 passed Android CI #282 on commit `b1ba35b2701e94bc70fcd0711341985803c92e08`. The selected profile now enforces particle limits in native simulation and GLES drawing, and simulation cadence is bounded at 30 / 45 / 60 updates per second.
-
-## Not implemented / not validated
-
-- Vulkan renderer.
-- Display frame pacing and scaled-rendering visual/performance validation on physical devices (current feature-branch implementation awaits CI and hardware validation).
-- Battery-aware policy and sustained thermal adaptation validation.
-- Independent concurrent particle emitters.
-- Full water/ice simulations, real glyph/font rendering, image import and image-to-scene processing.
-- Timeline/keyframes and PNG/GIF/MP4 export.
-- Online catalog/download/sync workflows; core local workflows remain designed offline-first.
-- Physical-device testing, sustained performance/thermal tests, per-ABI execution testing and release signing.
+- Vulkan renderer is not implemented.
+- Physical-device validation of render-target orientation, blending, touch responsiveness, frame pacing, sustained FPS, memory, battery and thermal behavior is outstanding.
+- No per-ABI device execution evidence or signed release APK.
+- Only one visible particle emitter is currently simulated at a time.
+- Full water/ice simulations, real font/glyph rendering, image import and image-to-scene processing remain incomplete.
+- Timeline/keyframes, PNG/GIF/MP4 export and optional online catalog/sync remain future milestones.
+- Core editing and project persistence are designed to work offline.
 
 ## Next actions
 
-1. Verify M008/M009 CI on the latest feature head and resolve failures.
-2. Inspect the debug APK artifact and record archive size and digest.
-3. Validate framebuffer output, target frame rates, touch responsiveness, memory and thermal behavior on confirmed physical devices.
-4. Measure sustained performance before tuning profile defaults.
-5. Implement Vulkan as a separate backend with a verified GLES fallback.
-6. Continue image import, glyph rendering, textures, timeline and export milestones.
-
-## M007 implementation and CI verification
-
-- Verified commit `b1ba35b2701e94bc70fcd0711341985803c92e08`; Android CI #282 passed native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload.
-- Enforced profile particle limits: Low 96, Balanced 256, High 768, Ultra 2,000.
-- Native capacity changes in place; lowering the cap trims excess live particles.
-- Renderer buffers and native/fallback draw counts are bounded by the active profile.
-- Simulation stepping is bounded at 30 / 45 / 60 updates per second.
-- Physical-device performance validation remains outstanding.
-
-## M008 — render scaling and frame pacing (implementation checkpoint)
-
-- Low/Balanced profiles render to an RGBA texture-backed GLES2 framebuffer at their configured scale, then composite to the surface using a dedicated shader.
-- Dimensions preserve aspect ratio and clamp to the GL maximum texture size.
-- Framebuffer/shader/allocation failures fall back to full-resolution rendering.
-- GL resources are released on the GL thread; the composite pass is isolated from scene blend modes.
-- GLSurfaceView uses on-demand rendering. A lifecycle-aware Choreographer scheduler applies 30 / 45 / 60 FPS targets using a display-refresh-aware phase accumulator without catch-up bursts.
-- JVM tests cover render-target sizing and frame-pacing policy. Latest code is awaiting CI.
-- Physical-device visual, responsiveness, FPS, memory and thermal validation is outstanding.
+1. Harden frame-pacing phase reset when display refresh rate or target FPS changes; add regression tests and run CI.
+2. Inspect and document M008 artifact evidence; retain the hardware-validation caveat.
+3. Audit Android Vulkan prerequisites, minimum SDK, device support, shader/resource architecture and backend lifecycle before implementation.
+4. Implement Vulkan as a separate backend only after a tested selection/fallback contract; keep GLES2 operational.
+5. Continue image import, glyph rendering, textures/materials, timeline and export after graphics-backend foundations.

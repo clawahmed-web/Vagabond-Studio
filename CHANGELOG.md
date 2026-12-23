@@ -61,3 +61,17 @@
 - Added JVM tests for target dimensions and invalid inputs.
 - Display frame pacing remains unimplemented.
 
+
+
+## 2026-12-23 — M008 verified
+
+- Android CI #285 passed native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload on `4e8217761180aa55efca8b891e3799f8393ace1f`.
+- Artifact: `vagabond-studio-debug-apk`; ZIP archive size 16,397,124 bytes; SHA-256 `a3dffae5a0d7e432a9f2ef91259ad4a6e0ae30a08647d548f8027d4fafa25a7f`.
+- Artifact metadata describes the ZIP archive, not the extracted APK; it is a debug build, not a signed release.
+- Physical-device visual, frame-pacing, performance and thermal validation remains outstanding.
+
+## 2026-12-23 — M008 frame-pacing hardening
+
+- Frame-pacing phase now resets when display refresh rate or target FPS changes, preventing phase carried over from a previous display/profile mode.
+- Added regression coverage for refresh-rate transitions, quality-target transitions and reset behavior.
+- CI verification for this hardening commit is pending.

@@ -11,27 +11,35 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M005 | Capability-driven backend boundary and GLES fallback contract | Implemented; CI #278 passed; Vulkan remains unimplemented |
 | M006 | Android runtime telemetry and adaptive quality controller with hysteresis | Implemented; CI #278 passed |
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
-| M008 | GLES2 render-target scaling and profile-driven frame pacing | Implemented in feature branch; CI pending |
-| M009 | Vulkan backend and verified GLES fallback | Planned |
+| M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
+| M009 | Vulkan backend and verified GLES fallback | Planned; prerequisite/API audit next |
 | M010 | Image import, glyph rendering, textures and material system | Planned |
 | M011 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
-| M012 | Online optional catalog/download/sync with offline resilience | Planned |
+| M012 | Optional online catalog/download/sync with offline resilience | Planned |
 | M013 | Multi-device validation, performance/thermal testing and signed direct APK | Planned |
 
 ## Release gates
 
-- Direct APK distribution remains the only approved distribution path.
+- Direct APK distribution remains the approved distribution path.
 - Core editing, project save/recovery and local export must work offline.
 - No Vulkan completion claim before actual renderer code, CI coverage and physical-device evidence.
 - Auto quality must use observed runtime capability/performance, not marketing-name guesses.
 - Manual profile selection remains available; safety throttling must be visible.
 - No arbitrary scripts, native libraries or imported shader source from template packs.
+- Never remove or overwrite user projects/assets as a performance optimization.
 
+## Verified implementation checkpoints
 
-## M007 implementation checkpoint (2026-12-23)
+### M007 — particle and simulation budgets
+Passed Android CI #282 on `b1ba35b2701e94bc70fcd0711341985803c92e08`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51369298365). Low/Balanced/High/Ultra particle caps are enforced in native simulation and GLES drawing; simulation cadence is bounded at 30/45/60 updates per second.
 
-Particle caps and simulation cadence passed Android CI #282 on commit `b1ba35b2701e94bc70fcd0711341985803c92e08`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51369298365).
+### M008 — GLES2 render scaling and frame pacing
+Implemented profile-driven off-screen RGBA framebuffer rendering and texture compositing, aspect-ratio-preserving dimensions, GL texture-limit clamping and full-resolution fallback. Choreographer schedules on-demand frames at 30/45/60 FPS and stops on pause/detach. Android CI #285 passed on `4e8217761180aa55efca8b891e3799f8393ace1f`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674). The CI artifact is a debug APK archive; no physical-device validation is implied.
 
-## M008 checkpoint — GLES2 render scaling and display frame pacing
+## Next engineering sequence
 
-The feature branch applies profile render scale through an off-screen RGBA framebuffer and texture-composite pass. Dimensions preserve aspect ratio and respect the GL texture limit; incomplete targets fall back to full resolution. Choreographer schedules on-demand frames at 30 / 45 / 60 FPS using a display-refresh-aware phase accumulator and stops on pause/detach. JVM sizing and pacing tests are included. CI and physical-device validation remain pending.
+1. Add phase-reset regression coverage for runtime refresh-rate and quality-target changes.
+2. Audit Vulkan availability and Android API integration without removing GLES2.
+3. Build a small Vulkan capability/device probe and a backend-neutral preview contract.
+4. Add Vulkan rendering incrementally behind an explicit feature gate; retain tested GLES fallback.
+5. Validate on actual Android hardware before enabling Vulkan by default.

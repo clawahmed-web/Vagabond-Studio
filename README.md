@@ -4,9 +4,9 @@ Vagabond Studio is an offline-first Android visual studio for creating, editing 
 
 ## Current implementation status
 
-The development branch contains a Kotlin/Jetpack Compose editor, a native C++/JNI scene and particle core, a real OpenGL ES 2.0 preview, six first-pass procedural scene node types, scene editing controls, and local multi-project persistence with autosave and validated .vgs backup/restore.
+The development branch contains a Kotlin/Jetpack Compose editor, a native C++20/NDK/JNI core, an OpenGL ES 2.0 preview, six first-pass procedural scene node types, scene editing controls and local multi-project persistence with autosave and validated .vgs backup/restore.
 
-The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256ebed8 (CI run [#249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976)). Development now includes runtime GLES diagnostics, Android memory/thermal sampling, rolling GL frame-time measurement and a hysteresis-based quality selector; these new changes are awaiting CI verification. Profile particle/render-scale values remain targets and are not yet enforced by the renderer. There is no verified Vulkan renderer, signed release APK, or physical-device validation yet. See PROJECT_STATUS.md.
+Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality selection, bounded native particle budgets, GLES2 render-target scaling and display-aware frame scheduling are implemented. M008 passed Android CI #285 on commit `4e8217761180aa55efca8b891e3799f8393ace1f` ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674)). The CI debug artifact archive is 16,397,124 bytes with SHA-256 `a3dffae5a0d7e432a9f2ef91259ad4a6e0ae30a08647d548f8027d4fafa25a7f`. This is archive metadata, not the extracted APK digest. There is no implemented Vulkan renderer, signed release APK or physical-device validation yet. See PROJECT_STATUS.md and TEST_REPORT.md.
 
 ## Product decisions
 
@@ -21,7 +21,7 @@ The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256
 
 - Kotlin and Jetpack Compose for UI and editor workflows.
 - C++20, Android NDK and CMake for bounded native scene/particle operations.
-- OpenGL ES 2.0 preview currently implemented in Kotlin on GLSurfaceView.
+- OpenGL ES 2.0 preview currently implemented on GLSurfaceView.
 - Vulkan is planned, not implemented.
 - App-private project files and validated declarative scene documents; no arbitrary imported code execution.
 
@@ -49,17 +49,10 @@ The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256
 - Device compatibility: docs/DEVICE_COMPATIBILITY.md
 - Source audit: docs/SOURCE_AUDIT.md
 
+## Adaptive preview budgets
 
-### Adaptive preview budgets
+The selected quality profile configures bounded preview particle counts in both native simulation and GLES drawing: 96 / 256 / 768 / 2,000 for Low / Balanced / High / Ultra. Simulation stepping follows a bounded 30 / 45 / 60 updates-per-second budget.
 
-The selected quality profile now configures bounded preview particle counts in both the native simulation and GLES draw path: 96 / 256 / 768 / 2,000 for Low / Balanced / High / Ultra. Simulation stepping follows a bounded 30 / 45 / 60 updates-per-second budget. Render-target scaling and display frame pacing remain planned work and are not currently enforced.
+## Profile-driven rendering
 
-
-### Profile-driven render resolution
-
-Low and Balanced preview profiles now render scene content into an OpenGL ES 2.0 off-screen framebuffer at their configured render scale, then present the result to the surface. Framebuffer completeness and device texture limits are checked; unsupported or incomplete targets fall back to full-resolution rendering. High and Ultra remain at full resolution. Target display FPS pacing is still pending.
-
-
-### Profile-driven preview resolution and frame scheduling
-
-Low/Balanced render the scene into a scaled GLES2 framebuffer and composite it to the display; framebuffer or shader failures fall back to full resolution. Preview requests use a lifecycle-aware Choreographer scheduler with display-refresh-aware 30 / 45 / 60 FPS targets. This is a scheduling target, not a guarantee of sustained physical-device FPS; hardware validation remains required.
+Low/Balanced render the scene into a scaled GLES2 framebuffer and composite it to the display; framebuffer or shader failures fall back to full resolution. Preview requests use a lifecycle-aware Choreographer scheduler with display-refresh-aware 30 / 45 / 60 FPS targets. These are scheduling targets, not guarantees of sustained physical-device FPS; hardware validation remains required.
