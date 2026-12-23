@@ -1,6 +1,6 @@
 # Project Status
 
-**Current milestone:** Android foundation + first live OpenGL ES preview  
+**Current milestone:** Android foundation + live OpenGL ES smoke test + local project persistence implementation (CI pending)  
 **Working branch:** `setup/android-foundation`  
 **Pull request:** [#1 — Set up Android foundation and upstream source audit](https://github.com/clawahmed-web/Vagabond-Studio/pull/1)  
 **Latest branch commit:** tracked by the open pull request head; verify the current SHA before each release build.  
@@ -15,6 +15,8 @@
 - Changes remain isolated in draft PR #1.
 
 ## Completed
+
+- [ ] Local project persistence implementation added on `feature/project-persistence`; awaiting current-commit CI verification. Includes explicit Save Project UI, startup recovery, bounded/versioned storage, checksum validation and atomic replacement. See [PROJECT_STORAGE.md](docs/PROJECT_STORAGE.md).
 
 - [x] Product, architecture, graphics, quality, template safety, compatibility, test and roadmap specifications.
 - [x] Reviewed MIT code-license files, README behavior and direct requirements files in the five upstream repositories.
@@ -49,15 +51,15 @@
 - The C++ particle simulation is not yet connected to the OpenGL draw path.
 - Vulkan implementation and runtime backend selection are pending.
 - Automatic quality telemetry, smoothing and hysteresis are pending. The visible UI labels the current Auto choice as a startup Balanced fallback rather than claiming live adaptation.
-- Project persistence, editor-to-renderer binding, transform/property panels, timeline, template importer, five complete scene families and export are not implemented.
+- Multi-project library, autosave, editor-to-renderer binding, transform/property panels, timeline, template importer, five complete scene families and export are not implemented. The first explicit local-draft save/recovery implementation is in a separate feature branch and remains CI-pending.
 - No upstream artwork, manga images, music or third-party font assets have been copied.
 
 ## Next actions
 
-1. Get a CI run against the latest branch head and fix any compile/runtime issues.
+1. Verify CI for the local project-persistence feature branch and fix any compile/test failures.
 2. Add renderer lifecycle instrumentation and GLES context-loss tests.
-3. Connect the native particle simulation to a renderable scene representation.
-4. Implement durable project persistence, recovery and editor-to-renderer binding.
+3. Connect editable scene state to the live renderer and native particle simulation.
+4. Expand the saved single draft into a multi-project library with autosave and recovery safeguards.
 5. Add property inspector controls for transform, opacity, color and effect parameters.
 6. Add safe template import and asset management.
 7. Port the five scene families incrementally.
