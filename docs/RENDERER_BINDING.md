@@ -12,11 +12,11 @@ The renderer supports these scene node types:
 - `IMAGE_GLYPH_FIELD`: draws a grid of abstract glyph marks using triangle geometry (image glyph textures are not implemented).
 - `POINT_CLOUD`: draws a deterministic spiral distribution of GPU points.
 
-The layer panel now supports selecting a node and adjusting X/Y position, scale, rotation, opacity and RGB tint. Tint is validated in the scene model, persisted with the project and multiplied into vertex RGB in the GLES shader. The renderer passes tint channels as scalar uniforms, avoiding temporary per-node color-array allocations in the frame loop. Edits are validated by the scene domain model and immediately submitted to the GL thread. For supported nodes, the preview applies translation, scale and rotation through a shader transform matrix, multiplies vertex alpha by the node opacity, and ignores nodes marked invisible. An empty scene uses the original renderer smoke-test composition.
+The layer panel now supports selecting a node and adjusting X/Y position, scale, rotation, opacity, RGB tint and blend mode. Tint is validated in the scene model, persisted with the project and multiplied into vertex RGB in the GLES shader. The renderer passes tint channels as scalar uniforms, avoiding temporary per-node color-array allocations in the frame loop. Edits are validated by the scene domain model and immediately submitted to the GL thread. For supported nodes, the preview applies translation, scale and rotation through a shader transform matrix, multiplies vertex alpha by the node opacity, and ignores nodes marked invisible. An empty scene uses the original renderer smoke-test composition.
 
 ## Explicit limitations
 
-Parent-child transforms are now composed in root-to-child order, including inherited translation, scale and rotation. A hidden node or hidden ancestor suppresses that node in the preview. RGB tint is supported per node. Blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The current glyph field is procedural geometry, not an imported image or font renderer. The water and ice shapes are first-pass primitives, not physically simulated effects. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
+Parent-child transforms are now composed in root-to-child order, including inherited translation, scale and rotation. A hidden node or hidden ancestor suppresses that node in the preview. RGB tint and three per-layer blend modes are supported: Normal alpha compositing, Multiply and Additive. The modes use OpenGL ES 2.0 blend factors and retain scene layer order. Material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The current glyph field is procedural geometry, not an imported image or font renderer. The water and ice shapes are first-pass primitives, not physically simulated effects. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
 
 ## Geometry validation
 
@@ -24,7 +24,7 @@ Procedural mesh generation is isolated in the pure Kotlin `SceneGeometry` module
 
 ## Validation status
 
-The current CI run must validate the extracted geometry module, RGB tint rendering path and storage format v2 migration tests. Physical-device rendering/context-loss testing has not yet been performed.
+The CI must validate the extracted geometry module, RGB tint rendering path, blend-mode rendering selection and storage format v3 migration tests. Physical-device rendering/context-loss testing has not yet been performed.
 
 ## Threading and lifecycle
 
