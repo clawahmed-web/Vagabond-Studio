@@ -13,6 +13,9 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -23,20 +26,42 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub-hosted Ubuntu runners include Android command-line tools.
+      # Avoid the obsolete SDK "tools" package requested by older setup actions.
+      - name: Locate Android SDK manager
+        id: sdk
+        shell: bash
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android sdkmanager was not found under $ANDROID_HOME/cmdline-tools" >&2
+            exit 1
+          fi
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
+      - name: Accept Android SDK licenses
+        run: yes | "${{ steps.sdk.outputs.sdkmanager }}" --licenses
 
       - name: Install Android SDK and native toolchain
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+          "${{ steps.sdk.outputs.sdkmanager }}" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "cmake;3.22.1" \
+            "ndk;27.2.12479018"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
 
-      - name: Run unit tests and assemble debug APK
-        run: gradle :android:app:testDebugUnitTest :android:app:assembleDebug
+      - name: Run unit tests
+        run: gradle :android:app:testDebugUnitTest
+
+      - name: Assemble debug APK
+        run: gradle :android:app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
