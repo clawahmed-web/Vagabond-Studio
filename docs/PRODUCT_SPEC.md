@@ -1,0 +1,90 @@
+# Product Specification
+
+## 1. Purpose
+
+Vagabond Studio is a unified Android application for creating, editing and exporting procedural visual artwork and animated scenes inspired by five existing visual experiments. The product must be usable by people who do not write code.
+
+## 2. Target platform and distribution
+
+- Primary platform: Android.
+- Distribution: directly downloadable APK; signed release artifacts and a documented update process are required.
+- Network: offline-first. Internet access is optional for downloading packs, templates and updates.
+- Device target: broad Android compatibility, including low-memory and older GPU devices where the available graphics API permits it. Universal compatibility is not promised.
+- Initial named test device: HONOR 400 Pro is the working assumption from project discussion; confirm exact model, RAM variant and OS build before treating it as a validated device.
+
+## 3. User capabilities
+
+Users should be able to:
+- Create a project from a blank scene or a built-in template.
+- Add, remove, reorder and configure scene elements without writing code.
+- Import an image and create supported visual interpretations from it.
+- Adjust color, scale, opacity, speed, direction, density, lighting and effect parameters.
+- Preview animation and interact with scenes using touch.
+- Use a timeline, undo/redo, save and recover projects.
+- Import and export validated template packs.
+- Export still images and animations in supported formats.
+- Switch between automatic quality and manual quality profiles.
+- Continue core work without an internet connection.
+
+## 4. Main workspaces
+
+1. Home / project library.
+2. Studio canvas and scene editor.
+3. Template browser.
+4. Asset library and importer.
+5. Export queue and history.
+6. Settings, graphics diagnostics and quality controls.
+
+## 5. Engine families
+
+- Scene Engine: scene graph, transforms, layers, camera and composition.
+- Particle Engine: emitters, forces, lifetime, color and procedural motion.
+- Water Engine: surface animation, ripples and reflections.
+- Ice Engine: crystalline geometry, facets, frost and light response.
+- Flower Engine: procedural petals, stems, leaves and growth animation.
+- Image Engine: ASCII, multilingual glyph, pixel-art and point-cloud interpretations.
+- Animation Engine: timeline, keyframes, easing and deterministic playback.
+- Shader Library: reusable, versioned shader effects.
+- Template Engine: safe declarative scene descriptions.
+- Export Engine: still and animation rendering.
+- Quality Manager: capability detection and adaptive settings.
+- Asset Manager: import, validation, caching and lifecycle.
+
+## 6. Starter experience packs
+
+### Vagabond
+Image-derived ASCII and multilingual glyph compositions, point-cloud transformations, eye/hand tracking experiments where supported, red-sun composition and particle-based dissolve/reformation. Camera-based tracking is optional, permission-gated and must fail gracefully. Do not ship copyrighted manga panels or character artwork without documented permission.
+
+### Ice Flower
+Procedural ice crystals, frozen lake, mountain silhouettes, aurora-like lighting, reflections and particles.
+
+### Koi Pond
+Koi movement, water surface, rain, lantern, flower, cat silhouette and fireflies, with touch-driven ripples.
+
+### Flame Lily
+A bouquet assembled from sparks, including lilies, roses, buds and leaves, with a controlled dissolve-to-particles and reformation animation.
+
+### Higanbana
+A red spider lily assembled from points, multilingual words in the bud, bloom animation and a field composition. Font coverage and text shaping must be tested.
+
+## 7. Quality controls
+
+Automatic mode selects a conservative profile from runtime capability and performance signals. Manual mode exposes Low, Balanced, High and Ultra. The app must explain when a manual selection may cause stutter, heat or memory pressure.
+
+Indicative frame-rate goals, not guarantees:
+- Low: target 30 FPS.
+- Balanced: target 30–45 FPS.
+- High / Ultra: target 60 FPS when the device sustains it.
+
+## 8. Non-goals for initial release
+
+- A general-purpose code editor or arbitrary plugin runtime.
+- Executing imported scripts, shaders or native libraries from packs.
+- Cloud-only project storage.
+- Guaranteed identical output across all GPU vendors.
+- Automatic use of copyrighted source artwork.
+- Claiming desktop Python projects are directly portable without rewriting.
+
+## 9. Privacy and permissions
+
+Request camera, microphone, photo/media or network permissions only when the user invokes a feature that needs them. Explain the purpose at the point of use. Core editing must not require camera or microphone permission. Imported files remain local unless the user explicitly chooses an online action.
