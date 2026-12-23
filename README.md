@@ -38,16 +38,21 @@ The intended source projects are the public repositories `koinoxlovesentropy/vag
 
 ## Build status
 
-Build instructions will be added with the first compilable Android Gradle project. Until then, this repository contains specifications, not a buildable APK.
+An initial Android Gradle/Compose application, JNI bridge, native scene/particle core, local project persistence and an editable OpenGL ES scene preview now exist on the development branch. A baseline debug APK was built by CI before the latest preview/editor additions; the latest source still needs a fresh Android CI build. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact validation boundaries.
 
 ## Documentation
 
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Graphics engine](docs/GRAPHICS_ENGINE.md)
+- [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
+- [OpenGL ES preview implementation](docs/GRAPHICS_ENGINE.md#3-opengl-es-20-preview--implemented-foundation)
+- [Scene editor foundation](docs/SCENE_EDITOR.md)
 - [Adaptive quality](docs/QUALITY_SYSTEM.md)
+- [Initial performance budgets](docs/PERFORMANCE_BUDGETS.md)
 - [Template format and safety](docs/TEMPLATE_FORMAT.md)
 - [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
 - [Test plan](docs/TEST_PLAN.md)
+- [Native engine tests](docs/NATIVE_TESTS.md)
 - [Acceptance criteria](docs/ACCEPTANCE_CRITERIA.md)
 - [Roadmap](docs/ROADMAP.md)

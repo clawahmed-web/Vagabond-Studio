@@ -3,8 +3,9 @@
 ## 1. Test layers
 
 - Unit: domain models, serialization, validators, quality policy and math.
+- Native host: CMake/CTest checks for scene graph validation, hierarchy cycles, invalid values, particle bounds, deterministic seeds and invalid delta-time handling.
 - Integration: repositories, database migrations, file storage and JNI boundary.
-- Graphics: backend initialization, shader variants, surface lifecycle and readback.
+- Graphics: backend initialization, shader variants, surface lifecycle and readback. Add physical-device checks for GLSurfaceView context creation, shader compile/link, pause/resume and context recreation.
 - UI: navigation, editor controls, accessibility and state restoration.
 - Performance: frame pacing, memory, export duration and thermal behavior.
 - Compatibility: physical devices across memory tiers, GPU vendors and API levels.
@@ -13,8 +14,9 @@
 ## 2. Core scenarios
 
 1. Install, launch and complete first-run flow.
-2. Create a blank project and each of the five starter scenes.
-3. Add, edit, reorder and remove scene elements.
+2. Launch the OpenGL ES flower/particle preview, background/foreground the app, rotate/resize the surface and verify context recreation.
+3. Create a blank project and each of the five starter scenes.
+4. Add, edit, reorder and remove scene elements.
 4. Undo and redo changes.
 5. Save, force-stop, relaunch and recover the project.
 6. Import valid and invalid images.
