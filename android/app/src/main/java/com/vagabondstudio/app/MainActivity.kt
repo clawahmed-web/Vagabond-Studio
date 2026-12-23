@@ -332,6 +332,29 @@ private fun StudioHome(
                                 TextButton(onClick = { adjustSelected { it.copy(tintBlue = (it.tintBlue - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
                                 TextButton(onClick = { adjustSelected { it.copy(tintBlue = (it.tintBlue + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
                             }
+                            when (selected.type) {
+                                SceneNodeType.WATER_SURFACE -> {
+                                    Text("Water wave amplitude: ${(selected.effectIntensity * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 0.05f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity + 0.05f).coerceAtMost(1f)) } }) { Text("+") }
+                                        Text("Wave speed: ${"%.1f".format(selected.effectSpeed)}", modifier = Modifier.weight(1f))
+                                        TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed - 0.25f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed + 0.25f).coerceAtMost(4f)) } }) { Text("+") }
+                                    }
+                                }
+                                SceneNodeType.PARTICLE_EMITTER -> {
+                                    Text("Particle size: ${(3f + selected.effectIntensity * 8f).toInt()} px", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 0.05f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity + 0.05f).coerceAtMost(1f)) } }) { Text("+") }
+                                        Text("Motion speed: ${"%.1f".format(selected.effectSpeed)}", modifier = Modifier.weight(1f))
+                                        TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed - 0.25f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed + 0.25f).coerceAtMost(4f)) } }) { Text("+") }
+                                    }
+                                }
+                                else -> Unit
+                            }
                             Text("Blend mode", style = MaterialTheme.typography.labelMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 SceneBlendMode.entries.forEach { blend ->

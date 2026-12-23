@@ -37,6 +37,12 @@ data class SceneDocument(
             if (listOf(node.tintRed, node.tintGreen, node.tintBlue).any { !it.isFinite() || it !in 0f..1f }) {
                 add("Node $index tint channels must be between 0 and 1")
             }
+            if (!node.effectIntensity.isFinite() || node.effectIntensity !in 0f..1f) {
+                add("Node $index effect intensity must be between 0 and 1")
+            }
+            if (!node.effectSpeed.isFinite() || node.effectSpeed !in 0f..4f) {
+                add("Node $index effect speed must be between 0 and 4")
+            }
             if (!node.x.isFinite() || !node.y.isFinite() ||
                 !node.scale.isFinite() || !node.rotationRadians.isFinite()
             ) {
@@ -78,7 +84,9 @@ data class SceneNode(
     val tintRed: Float = 1f,
     val tintGreen: Float = 1f,
     val tintBlue: Float = 1f,
-    val blendMode: SceneBlendMode = SceneBlendMode.NORMAL
+    val blendMode: SceneBlendMode = SceneBlendMode.NORMAL,
+    val effectIntensity: Float = 0.5f,
+    val effectSpeed: Float = 1f
 )
 
 enum class SceneBlendMode {

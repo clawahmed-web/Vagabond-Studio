@@ -56,6 +56,9 @@ private class FlowerPreviewRenderer(
     private var transformHandle = -1
     private var opacityHandle = -1
     private var tintHandle = -1
+    private var effectTypeHandle = -1
+    private var effectIntensityHandle = -1
+    private var effectSpeedHandle = -1
     private var petalBuffer: FloatBuffer? = null
     private var particleBuffer: FloatBuffer? = null
     private var waterBuffer: FloatBuffer? = null
@@ -89,8 +92,12 @@ private class FlowerPreviewRenderer(
         transformHandle = GLES20.glGetUniformLocation(program, "uTransform")
         opacityHandle = GLES20.glGetUniformLocation(program, "uOpacity")
         tintHandle = GLES20.glGetUniformLocation(program, "uTint")
+        effectTypeHandle = GLES20.glGetUniformLocation(program, "uEffectType")
+        effectIntensityHandle = GLES20.glGetUniformLocation(program, "uEffectIntensity")
+        effectSpeedHandle = GLES20.glGetUniformLocation(program, "uEffectSpeed")
         if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0 ||
-            transformHandle < 0 || opacityHandle < 0 || tintHandle < 0
+            transformHandle < 0 || opacityHandle < 0 || tintHandle < 0 || effectTypeHandle < 0 ||
+            effectIntensityHandle < 0 || effectSpeedHandle < 0
         ) {
             GLES20.glDeleteProgram(program)
             program = 0
@@ -166,7 +173,10 @@ private class FlowerPreviewRenderer(
                         opacity = node.opacity,
                         tintRed = node.tintRed,
                         tintGreen = node.tintGreen,
-                        tintBlue = node.tintBlue
+                        tintBlue = node.tintBlue,
+                        effectType = 2f,
+                        effectIntensity = node.effectIntensity,
+                        effectSpeed = node.effectSpeed
                     )
                     SceneNodeType.WATER_SURFACE -> drawGeometry(
                         buffer = waterBuffer ?: return,
@@ -177,7 +187,10 @@ private class FlowerPreviewRenderer(
                         opacity = node.opacity,
                         tintRed = node.tintRed,
                         tintGreen = node.tintGreen,
-                        tintBlue = node.tintBlue
+                        tintBlue = node.tintBlue,
+                        effectType = 1f,
+                        effectIntensity = node.effectIntensity,
+                        effectSpeed = node.effectSpeed
                     )
                     SceneNodeType.ICE_CRYSTAL -> drawGeometry(
                         buffer = iceBuffer ?: return,
@@ -246,12 +259,18 @@ private class FlowerPreviewRenderer(
         opacity: Float = 1f,
         tintRed: Float = 1f,
         tintGreen: Float = 1f,
-        tintBlue: Float = 1f
+        tintBlue: Float = 1f,
+        effectType: Float = 0f,
+        effectIntensity: Float = 0.5f,
+        effectSpeed: Float = 1f
     ) {
         buffer.position(0)
         GLES20.glUniform1f(roundPointsHandle, if (roundPoints) 1f else 0f)
         GLES20.glUniformMatrix4fv(transformHandle, 1, false, transform, 0)
         GLES20.glUniform1f(opacityHandle, opacity.coerceIn(0f, 1f))
+        GLES20.glUniform1f(effectTypeHandle, effectType)
+        GLES20.glUniform1f(effectIntensityHandle, effectIntensity.coerceIn(0f, 1f))
+        GLES20.glUniform1f(effectSpeedHandle, effectSpeed.coerceIn(0f, 4f))
         GLES20.glUniform3f(
             tintHandle,
             tintRed.coerceIn(0f, 1f),
@@ -444,11 +463,18 @@ private class FlowerPreviewRenderer(
             uniform mat4 uTransform;
             uniform float uOpacity;
             uniform vec3 uTint;
+            uniform float uEffectType;
+            uniform float uEffectIntensity;
+            uniform float uEffectSpeed;
             varying vec4 vColor;
             void main() {
                 vec2 p = aPosition;
+                if (uEffectType > 0.5 && uEffectType < 1.5) {
+                    p.y += sin(uTime * uEffectSpeed + aPosition.x * 8.0) * uEffectIntensity * 0.08;
+                }
                 gl_Position = uTransform * vec4(p, 0.0, 1.0);
-                gl_PointSize = 5.0 + 2.0 * (0.5 + 0.5 * sin(uTime * 2.0 + aPosition.x * 9.0));
+                float pulse = 0.5 + 0.5 * sin(uTime * max(uEffectSpeed, 0.1) + aPosition.x * 9.0);
+                gl_PointSize = uEffectType > 1.5 ? 3.0 + uEffectIntensity * 8.0 + pulse * 2.0 : 5.0 + 2.0 * pulse;
                 vColor = vec4(aColor.rgb * uTint, aColor.a * uOpacity);
             }
         """

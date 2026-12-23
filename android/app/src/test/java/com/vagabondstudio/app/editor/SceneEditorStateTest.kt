@@ -121,7 +121,7 @@ class SceneEditorStateTest {
         ) as SceneEditOutcome.Applied).state
 
         val tinted = initial.updateNode("tint-node") {
-            it.copy(tintRed = 0.2f, tintGreen = 0.6f, tintBlue = 0.9f, blendMode = SceneBlendMode.ADDITIVE)
+            it.copy(tintRed = 0.2f, tintGreen = 0.6f, tintBlue = 0.9f, blendMode = SceneBlendMode.ADDITIVE, effectIntensity = 0.9f, effectSpeed = 3f)
         }
         assertTrue(tinted is SceneEditOutcome.Applied)
         val tintedState = (tinted as SceneEditOutcome.Applied).state
@@ -130,12 +130,16 @@ class SceneEditorStateTest {
         assertEquals(0.6f, node.tintGreen)
         assertEquals(0.9f, node.tintBlue)
         assertEquals(SceneBlendMode.ADDITIVE, node.blendMode)
+        assertEquals(0.9f, node.effectIntensity)
+        assertEquals(3f, node.effectSpeed)
 
         val restored = tintedState.undo().scene.nodes.single()
         assertEquals(1f, restored.tintRed)
         assertEquals(1f, restored.tintGreen)
         assertEquals(1f, restored.tintBlue)
         assertEquals(SceneBlendMode.NORMAL, restored.blendMode)
+        assertEquals(0.5f, restored.effectIntensity)
+        assertEquals(1f, restored.effectSpeed)
     }
 
     @Test
