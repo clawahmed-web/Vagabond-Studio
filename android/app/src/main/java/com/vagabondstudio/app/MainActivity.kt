@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +38,7 @@ import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
+import com.vagabondstudio.app.storage.ProjectCatalog
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
 import java.util.UUID
@@ -114,7 +117,43 @@ private fun StudioHome(
     }
     var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
     var selectedNodeId by remember { mutableStateOf<String?>(null) }
+    var projectCatalog by remember {
+        mutableStateOf(runCatching { projectStore.listProjects() }
+            .getOrElse { ProjectCatalog(emptyList(), 0) })
+    }
+    var catalogMessage by remember { mutableStateOf("") }
+    var nameDialogTarget by remember { mutableStateOf<Pair<SceneDocument, String>?>(null) }
+    var nameDialogValue by remember { mutableStateOf("") }
+    var deleteDialogTarget by remember { mutableStateOf<SceneDocument?>(null) }
     val budget = selectedProfile.budget()
+
+    fun refreshProjectCatalog() {
+        runCatching { projectStore.listProjects() }
+            .onSuccess {
+                projectCatalog = it
+                catalogMessage = if (it.corruptFiles > 0) {
+                    "${it.projects.size} projects · ${it.corruptFiles} damaged file(s) preserved"
+                } else {
+                    "${it.projects.size} saved project(s)"
+                }
+            }
+            .onFailure { catalogMessage = "Library scan failed: ${it.message}" }
+    }
+
+    fun openProject(projectId: String) {
+        runCatching { projectStore.load(projectId) }
+            .onSuccess { scene ->
+                if (scene == null) {
+                    catalogMessage = "Project no longer exists."
+                } else {
+                    editorState = SceneEditorState(scene)
+                    selectedNodeId = null
+                    storageMessage = "Opened ${scene.name}."
+                    catalogMessage = "Active project: ${scene.name}"
+                }
+            }
+            .onFailure { catalogMessage = "Project could not be opened: ${it.message}" }
+    }
 
     fun applyEdit(outcome: SceneEditOutcome) {
         when (outcome) {
@@ -186,6 +225,82 @@ private fun StudioHome(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Project library", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (projectCatalog.corruptFiles > 0) {
+                        "${projectCatalog.projects.size} valid · ${projectCatalog.corruptFiles} damaged file(s) kept safe"
+                    } else {
+                        "${projectCatalog.projects.size} saved project(s)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            val fresh = SceneDocument(
+                                id = UUID.randomUUID().toString(),
+                                name = "Untitled Project",
+                                width = 1080,
+                                height = 1920
+                            )
+                            editorState = SceneEditorState(fresh)
+                            selectedNodeId = null
+                            storageMessage = "New project created. Save it to add it to the library."
+                            catalogMessage = "Working on a new unsaved project."
+                        }
+                    ) { Text("New project") }
+                    TextButton(onClick = { refreshProjectCatalog() }) { Text("Refresh") }
+                }
+                if (projectCatalog.projects.isEmpty()) {
+                    Text("No valid saved projects yet.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    projectCatalog.projects.forEach { project ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (editorState.scene.id == project.id) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                }
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    project.name + if (editorState.scene.id == project.id) " · Active" else "",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    "${project.width} × ${project.height} · ${project.nodes.size} layers",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    TextButton(onClick = { openProject(project.id) }) { Text("Open") }
+                                    TextButton(onClick = {
+                                        nameDialogValue = project.name
+                                        nameDialogTarget = project to "rename"
+                                    }) { Text("Rename") }
+                                    TextButton(onClick = {
+                                        nameDialogValue = "${project.name} Copy"
+                                        nameDialogTarget = project to "duplicate"
+                                    }) { Text("Duplicate") }
+                                    TextButton(onClick = { deleteDialogTarget = project }) { Text("Delete") }
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(catalogMessage, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Scene editor · ${editorState.scene.name}", style = MaterialTheme.typography.titleMedium)
                 Text("Add elements without writing code.", style = MaterialTheme.typography.bodySmall)
 
@@ -227,11 +342,11 @@ private fun StudioHome(
 
                 Button(
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = storedSceneResult.isSuccess,
                     onClick = {
                         try {
                             projectStore.save(editorState.scene)
                             storageMessage = "Project saved locally."
+                            refreshProjectCatalog()
                         } catch (failure: Exception) {
                             storageMessage = "Save failed: ${failure.message ?: "unknown storage error"}"
                         }
@@ -482,6 +597,81 @@ private fun StudioHome(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+        }
+
+        nameDialogTarget?.let { (target, action) ->
+            AlertDialog(
+                onDismissRequest = { nameDialogTarget = null },
+                title = { Text(if (action == "rename") "Rename project" else "Duplicate project") },
+                text = {
+                    OutlinedTextField(
+                        value = nameDialogValue,
+                        onValueChange = { nameDialogValue = it },
+                        singleLine = true,
+                        label = { Text("Project name") }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val requestedName = nameDialogValue.trim()
+                        runCatching {
+                            if (action == "rename") {
+                                projectStore.rename(target.id, requestedName)
+                            } else {
+                                projectStore.duplicate(
+                                    target.id,
+                                    UUID.randomUUID().toString(),
+                                    requestedName
+                                )
+                            }
+                        }.onSuccess { result ->
+                            if (action == "rename" && editorState.scene.id == target.id) {
+                                editorState = SceneEditorState(result)
+                            }
+                            catalogMessage = if (action == "rename") "Project renamed." else "Independent copy created."
+                            refreshProjectCatalog()
+                        }.onFailure {
+                            catalogMessage = "Project operation failed: ${it.message}"
+                        }
+                        nameDialogTarget = null
+                    }) { Text(if (action == "rename") "Rename" else "Create copy") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { nameDialogTarget = null }) { Text("Cancel") }
+                }
+            )
+        }
+        deleteDialogTarget?.let { target ->
+            AlertDialog(
+                onDismissRequest = { deleteDialogTarget = null },
+                title = { Text("Delete project?") },
+                text = { Text("Delete \"${target.name}\"? This cannot be undone. Damaged projects cannot be deleted by this action.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runCatching { projectStore.delete(target.id) }
+                            .onSuccess {
+                                if (editorState.scene.id == target.id) {
+                                    editorState = SceneEditorState(
+                                        SceneDocument(
+                                            id = UUID.randomUUID().toString(),
+                                            name = "Untitled Project",
+                                            width = 1080,
+                                            height = 1920
+                                        )
+                                    )
+                                    selectedNodeId = null
+                                }
+                                catalogMessage = "Project deleted."
+                                refreshProjectCatalog()
+                            }
+                            .onFailure { catalogMessage = "Delete failed: ${it.message}" }
+                        deleteDialogTarget = null
+                    }) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteDialogTarget = null }) { Text("Cancel") }
+                }
+            )
         }
 
         Text(
