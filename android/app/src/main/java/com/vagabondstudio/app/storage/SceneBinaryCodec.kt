@@ -31,7 +31,7 @@ object SceneBinaryCodec {
         val estimatedPayloadBytes = 24L +
             encodedStringSize(scene.id) + encodedStringSize(scene.name) +
             scene.nodes.sumOf { node ->
-                encodedStringSize(node.id) + encodedStringSize(node.type.name) + 21L +
+                encodedStringSize(node.id) + encodedStringSize(node.type.name) + 22L +
                     (node.parentId?.let(::encodedStringSize) ?: 0L)
             }
         require(estimatedPayloadBytes + HEADER_BYTES <= MAX_FILE_BYTES) {
