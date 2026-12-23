@@ -143,13 +143,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = true,
                         transform = transform
                     )
-                    else -> drawGeometry(
-                        buffer = petalBuffer ?: return,
-                        vertexCount = PETAL_VERTEX_COUNT,
-                        mode = GLES20.GL_TRIANGLES,
-                        roundPoints = false,
-                        transform = transform
-                    )
+                    // Other node types remain editable but are not drawn until their
+                    // dedicated GLES geometry is implemented.
+                    else -> Unit
                 }
             }
         }
