@@ -45,6 +45,23 @@ class VulkanSurfaceCapabilitiesTest {
         assertTrue(lifecycle.completeProbe(second))
     }
 
+    @Test fun destroyedSurfaceInvalidatesPendingAndCompletedResults() {
+        val lifecycle = VulkanSurfaceLifecycle()
+        val pending = lifecycle.onCreated()
+        assertTrue(lifecycle.beginProbe(pending))
+        assertTrue(lifecycle.isProbeActive(pending))
+        lifecycle.onDestroyed()
+        assertFalse(lifecycle.isProbeActive(pending))
+        assertFalse(lifecycle.completeProbe(pending))
+
+        val recreated = lifecycle.onCreated()
+        assertTrue(lifecycle.beginProbe(recreated))
+        assertTrue(lifecycle.completeProbe(recreated))
+        assertTrue(lifecycle.isResultCurrent(recreated))
+        lifecycle.onDestroyed()
+        assertFalse(lifecycle.isResultCurrent(recreated))
+    }
+
     @Test fun onlyOneProbeCanStartPerSurfaceGeneration() {
         val lifecycle = VulkanSurfaceLifecycle()
         val generation = lifecycle.onCreated()

@@ -320,12 +320,12 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                 // presentation candidate. Do not stop at the first swapchain-capable
                                 // device: hybrid-GPU systems may expose different queue/surface support.
                                 const int score =
-                                    (hasSwapchain ? 1 : 0) +
-                                    (graphics ? 2 : 0) +
-                                    (present ? 4 : 0) +
-                                    (hasSurfaceCapabilities ? 8 : 0) +
-                                    (formatsQueried && formatCount > 0 ? 16 : 0) +
-                                    (modesQueried && modeCount > 0 ? 32 : 0);
+                                    (hasSwapchain ? 32 : 0) |
+                                    (graphics ? 16 : 0) |
+                                    (present ? 8 : 0) |
+                                    (hasSurfaceCapabilities ? 4 : 0) |
+                                    (formatsQueried && formatCount > 0 ? 2 : 0) |
+                                    (modesQueried && modeCount > 0 ? 1 : 0);
                                 if (score > bestSurfaceScore) {
                                     bestSurfaceScore = score;
                                     values[3] = graphics ? 1 : 0;

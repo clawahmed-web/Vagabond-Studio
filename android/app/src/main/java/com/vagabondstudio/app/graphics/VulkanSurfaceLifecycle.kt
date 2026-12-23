@@ -21,6 +21,12 @@ internal class VulkanSurfaceLifecycle {
         return true
     }
 
+    @Synchronized fun isProbeActive(expectedGeneration: Long): Boolean =
+        expectedGeneration == generation && state == State.PROBING
+
+    @Synchronized fun isResultCurrent(expectedGeneration: Long): Boolean =
+        expectedGeneration == generation && state == State.RESULT_READY
+
     @Synchronized fun completeProbe(expectedGeneration: Long): Boolean {
         if (expectedGeneration != generation || state != State.PROBING) return false
         state = State.RESULT_READY

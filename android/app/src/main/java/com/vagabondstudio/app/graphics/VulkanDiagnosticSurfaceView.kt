@@ -18,6 +18,7 @@ class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
 ) : SurfaceView(context, attrs), SurfaceHolder.Callback {
     private val bridge = NativeParticleBridge()
     private val lifecycle = VulkanSurfaceLifecycle()
+    private val surfaceAccessLock = Any()
     private val executor = Executors.newSingleThreadExecutor()
     private val closed = AtomicBoolean(false)
 
@@ -35,11 +36,23 @@ class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
             return
         }
         executor.execute {
-            val result = runCatching {
-                VulkanSurfaceCapabilities.fromNativeSnapshot(bridge.probeVulkanSurface(surface))
-            }.getOrNull()
+            // surfaceDestroyed waits for this critical section, so JNI never starts
+            // with a Surface that has already been released by SurfaceHolder.
+            val result = synchronized(surfaceAccessLock) {
+                if (!lifecycle.isProbeActive(generation)) {
+                    null
+                } else {
+                    runCatching {
+                        VulkanSurfaceCapabilities.fromNativeSnapshot(bridge.probeVulkanSurface(surface))
+                    }.getOrNull()
+                }
+            }
             if (lifecycle.completeProbe(generation) && !closed.get()) {
-                Handler(Looper.getMainLooper()).post { if (!closed.get()) onResult(result, result?.summary() ?: "Vulkan surface probe returned an invalid snapshot") }
+                Handler(Looper.getMainLooper()).post {
+                    if (!closed.get() && lifecycle.isResultCurrent(generation)) {
+                        onResult(result, result?.summary() ?: "Vulkan surface probe returned an invalid snapshot")
+                    }
+                }
             }
         }
     }
@@ -47,13 +60,17 @@ class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-        lifecycle.onDestroyed()
+        synchronized(surfaceAccessLock) {
+            lifecycle.onDestroyed()
+        }
     }
 
     fun releaseDiagnostic() {
         if (!closed.compareAndSet(false, true)) return
-        lifecycle.detach()
         holder.removeCallback(this)
+        synchronized(surfaceAccessLock) {
+            lifecycle.detach()
+        }
         executor.shutdownNow()
     }
 }
