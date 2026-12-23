@@ -1,0 +1,27 @@
+# Development Roadmap
+
+Milestones are evidence-gated. A feature is not marked complete until implementation and relevant tests exist.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M001 | Android/Compose/NDK foundation, scene graph, GLES preview, CI | Implemented; CI baseline passed |
+| M002 | Scene editor, hierarchy transforms, six procedural preview node types | Implemented as first-pass preview; physical-device validation pending |
+| M003 | Versioned project storage, recovery, multi-project library, autosave, .vgs backup/restore | Implemented; CI baseline passed |
+| M004 | Runtime GLES capability inventory and diagnostics | In progress; CI pending |
+| M005 | Capability-driven backend boundary and GLES fallback contract | Planned |
+| M006 | Android runtime telemetry and adaptive quality controller with hysteresis | Planned |
+| M007 | Apply quality budgets to render scale, particle budgets and frame pacing | Planned |
+| M008 | Vulkan backend and verified GLES fallback | Planned |
+| M009 | Image import, glyph rendering, textures and material system | Planned |
+| M010 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
+| M011 | Online optional catalog/download/sync with offline resilience | Planned |
+| M012 | Multi-device validation, performance/thermal testing and signed direct APK | Planned |
+
+## Release gates
+
+- Direct APK distribution remains the only approved distribution path.
+- Core editing, project save/recovery and local export must work offline.
+- No Vulkan completion claim before actual renderer code, CI coverage and physical-device evidence.
+- Auto quality must use observed runtime capability/performance, not marketing-name guesses.
+- Manual profile selection remains available; safety throttling must be visible.
+- No arbitrary scripts, native libraries or imported shader source from template packs.
