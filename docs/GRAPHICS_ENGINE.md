@@ -13,13 +13,13 @@ A backend-neutral `IRenderBackend` contract is defined for initialization, surfa
 The Android app now includes a real `GLSurfaceView` renderer using OpenGL ES 2.0:
 - EGL context requests GLES 2.0 and the preview runs on GLSurfaceView's dedicated GL thread.
 - Compiles and links app-shipped vertex and fragment shaders at context creation.
-- Draws a procedural six-petal flower-like scene plus 96 animated point particles.
-- Uses direct native-order buffers, alpha blending and a bounded fixed vertex count.
+- Draws scene nodes from the validated scene snapshot, including first-pass flower, water, ice, glyph and point-cloud geometry.
+- Uses direct native-order buffers, alpha blending and bounded vertex counts.
 - Handles surface-size changes and recreates shader/buffer resources when EGL creates a new context.
 - Reports the GL version and renderer string to the UI.
 - Keeps the GLES 2 feature optional at manifest level so the package is not filtered solely by that declaration.
 
-This is a preview renderer, not yet the full scene renderer. It does not consume the scene graph or the C++ particle simulation, and it does not yet implement user-authored layers, textures, off-screen render targets or export.
+The renderer consumes immutable scene snapshots and resolves parent-child world matrices once per frame. It supports first-pass user-authored layer types, per-layer transforms, opacity, tint and blend modes. It still does not implement imported textures, off-screen render targets or export.
 
 ## 4. Vulkan path
 
@@ -37,7 +37,7 @@ The native scene graph validator checks node-count limits, duplicate/zero IDs, m
 
 ## 7. Particle system
 
-A bounded deterministic CPU particle simulation is included as an engine primitive. It uses a seeded xorshift generator, configurable origin/emission/lifetime/speed/spread/acceleration, delta-time clamping and a hard allocation ceiling. It exposes particle state to a future renderer but is not yet connected to the OpenGL preview or GPU buffers.
+A bounded deterministic CPU particle simulation is included as an engine primitive. It uses a seeded xorshift generator, configurable origin/emission/lifetime/speed/spread/acceleration, delta-time clamping and a hard allocation ceiling. A JNI bridge exposes create/update/destroy handles and returns a bounded interleaved snapshot (position, size, opacity) to Kotlin. The GLSurfaceView advances the simulation on its GL thread with delta time clamped to 50 ms, then packs the snapshot into its preallocated GLES vertex buffer. Particle capacity is bounded by the preview's configured count; a procedural Kotlin fallback is retained when the native library is unavailable. CI and physical-device validation of this bridge are still pending.
 
 ## 8. Water and ice
 
