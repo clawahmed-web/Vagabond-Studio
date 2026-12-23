@@ -44,11 +44,13 @@
 
 - First CI attempt failed in Android SDK setup because an obsolete `tools` SDK package was requested before Gradle ran.
 - The workflow was changed to locate the runner-provided command-line tools directly and install explicit SDK/NDK packages.
-- The corrected workflow must complete successfully before the foundation is considered build-verified.
+- Corrected CI run [#51289641134](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51289641134) passed unit tests, assembled the debug APK and uploaded the artifact for commit `22efc90a9eefb7a286611b905ffaefe3eb2ea529`.
+- The latest branch head is newer than that build; do not treat the artifact as a build of the latest source.
 
 ## Not yet completed
 
-- [ ] Successful debug APK assembly and artifact upload (unit tests have passed on an earlier PR commit; the APK assembly step is still running in that workflow run).
+- [x] Baseline unit-test and debug APK CI run passed on commit `22efc90a9eefb7a286611b905ffaefe3eb2ea529`; the 16.2 MB APK artifact was uploaded and its ZIP/APK structure verified.
+- [ ] Repeat the build against the latest branch head, which now also contains the particle system and final quality-budget changes.
 - [ ] Full per-file upstream source and transitive dependency review.
 - [ ] Font and media provenance review.
 - [ ] Concrete Vulkan capability detection and renderer.
