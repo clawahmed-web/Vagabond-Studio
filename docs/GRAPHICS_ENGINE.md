@@ -33,7 +33,7 @@ The initial implementation uses GLES 2.0 for broad device reach. Future render p
 
 A scene contains ordered layers and nodes. Nodes have stable IDs, transforms, visibility, opacity, blend configuration and typed component data. Parent-child transforms must be deterministic. Avoid unbounded node counts and detect cycles during import.
 
-The native scene graph validator checks node-count limits, duplicate/zero IDs, missing parents, non-finite transforms, invalid scale/opacity and hierarchy cycles. The Kotlin scene document validates serialized/UI-side data, including schema version, dimensions and parent references. These are data-validation foundations; world-matrix evaluation and editing operations remain future work.
+The native scene graph validator checks node-count limits, duplicate/zero IDs, missing parents, non-finite transforms, invalid scale/opacity and hierarchy cycles. Parent-chain cycle detection is iterative, avoiding recursion depth risks on imported hierarchies. The Kotlin scene document validates serialized/UI-side data, including schema version, dimensions and parent references. These are data-validation foundations; world-matrix evaluation and editing operations remain future work.
 
 ## 7. Particle system
 
