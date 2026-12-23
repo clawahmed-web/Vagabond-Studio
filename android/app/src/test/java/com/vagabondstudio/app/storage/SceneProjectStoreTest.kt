@@ -4,6 +4,10 @@ import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import java.io.IOException
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.security.MessageDigest
+import java.util.zip.CRC32
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -63,6 +67,48 @@ class SceneProjectStoreTest {
         SceneProjectStore(directory).save(
             SceneDocument(id = "bad", name = "Invalid", width = 0, height = 100)
         )
+    }
+
+    @Test
+    fun legacyFormatV1LoadsWithDefaultWhiteTint() {
+        val sceneId = "legacy-v1"
+        val payloadBytes = ByteArrayOutputStream()
+        DataOutputStream(payloadBytes).use { output ->
+            output.writeUTF(sceneId)
+            output.writeUTF("Legacy project")
+            output.writeInt(320)
+            output.writeInt(480)
+            output.writeInt(1)
+            output.writeUTF("legacy-node")
+            output.writeInt(SceneNodeType.FLOWER.ordinal)
+            output.writeBoolean(false)
+            output.writeFloat(12f)
+            output.writeFloat(-8f)
+            output.writeFloat(1.25f)
+            output.writeFloat(0.5f)
+            output.writeFloat(0.8f)
+            output.writeBoolean(true)
+        }
+        val payload = payloadBytes.toByteArray()
+        val checksum = CRC32().apply { update(payload) }.value
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(sceneId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val legacyFile = java.io.File(directory, "$digest.vgs")
+        DataOutputStream(legacyFile.outputStream()).use { output ->
+            output.writeInt(0x56475343)
+            output.writeInt(1)
+            output.writeInt(payload.size)
+            output.writeLong(checksum)
+            output.write(payload)
+        }
+
+        val restored = SceneProjectStore(directory).load(sceneId)
+        val node = restored!!.nodes.single()
+        assertEquals(1f, node.tintRed)
+        assertEquals(1f, node.tintGreen)
+        assertEquals(1f, node.tintBlue)
+        assertEquals(12f, node.x)
     }
 
     @Test(expected = IllegalArgumentException::class)
