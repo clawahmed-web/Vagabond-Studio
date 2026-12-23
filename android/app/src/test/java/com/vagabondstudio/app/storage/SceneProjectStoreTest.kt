@@ -12,6 +12,7 @@ import java.util.zip.CRC32
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -389,6 +390,64 @@ class SceneProjectStoreTest {
         assertTrue(store.delete("source-copy"))
         assertNull(store.load("source-copy"))
         assertEquals(renamed, store.load("source"))
+    }
+
+    @Test
+    fun exportAndImportRoundTripCreatesIndependentProject() {
+        val store = SceneProjectStore(directory)
+        val original = SceneDocument(
+            id = "export-source",
+            name = "Export Me",
+            width = 720,
+            height = 1280,
+            nodes = listOf(
+                SceneNode(
+                    id = "emitter",
+                    type = SceneNodeType.PARTICLE_EMITTER,
+                    emissionRate = 333f,
+                    lifetimeMin = 0.3f,
+                    lifetimeMax = 4.5f,
+                    speedMin = 0.2f,
+                    speedMax = 1.7f,
+                    directionRadians = 0.7f,
+                    spreadRadians = 1.4f
+                )
+            )
+        )
+        store.save(original)
+
+        val archive = store.exportProject(original.id)
+        val imported = store.importProject(archive, "restored-copy", "Restored copy")
+
+        assertEquals("Restored copy", imported.name)
+        assertEquals("restored-copy", imported.id)
+        assertEquals(original.nodes, imported.nodes)
+        assertEquals(original, store.load(original.id))
+        assertEquals(imported, store.load(imported.id))
+    }
+
+    @Test
+    fun invalidArchiveIsRejectedWithoutCreatingOrOverwritingProject() {
+        val store = SceneProjectStore(directory)
+        val original = SceneDocument(id = "existing", name = "Existing", width = 64, height = 64)
+        store.save(original)
+        val originalBytes = store.exportProject(original.id)
+        val damagedArchive = originalBytes.copyOf().also {
+            it[it.lastIndex] = (it.last().toInt() xor 0x40).toByte()
+        }
+
+        val corruptFailure = runCatching {
+            store.importProject(damagedArchive, "new-import")
+        }.exceptionOrNull()
+        val collisionFailure = runCatching {
+            store.importProject(originalBytes, "existing", "Overwrite attempt")
+        }.exceptionOrNull()
+
+        assertTrue("Checksum corruption must be rejected", corruptFailure is IOException)
+        assertTrue("Existing IDs must never be overwritten", collisionFailure is IOException)
+        assertFalse(store.load("new-import") != null)
+        assertEquals(original, store.load("existing"))
+        assertTrue(store.exportProject("existing").contentEquals(originalBytes))
     }
 
     @Test

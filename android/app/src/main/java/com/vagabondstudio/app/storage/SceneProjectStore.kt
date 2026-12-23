@@ -193,6 +193,85 @@ class SceneProjectStore(private val directory: File) {
         return source.copy(id = newId, name = newName).also(::save)
     }
 
+    /**
+     * Exports the validated on-disk representation. The returned bytes are bounded and can be
+     * written through Android's document picker without exposing an arbitrary filesystem path.
+     */
+    fun exportProject(sceneId: String): ByteArray {
+        load(sceneId) ?: throw IOException("Project does not exist")
+        val source = fileFor(sceneId)
+        if (!source.isFile || source.length() !in HEADER_BYTES.toLong()..MAX_FILE_BYTES.toLong()) {
+            throw IOException("Project archive size or type is invalid")
+        }
+        return source.readBytes().also {
+            if (it.size !in HEADER_BYTES..MAX_FILE_BYTES) {
+                throw IOException("Project archive exceeds the storage limit")
+            }
+        }
+    }
+
+    /**
+     * Imports a validated archive as a new project. A caller-supplied ID avoids accidental
+     * collisions; an existing destination, even a damaged one, is never overwritten.
+     */
+    fun importProject(
+        archive: ByteArray,
+        newId: String,
+        newName: String? = null
+    ): SceneDocument {
+        require(newId.isNotBlank()) { "Imported project id must not be blank" }
+        if (archive.size !in HEADER_BYTES..MAX_FILE_BYTES) {
+            throw IOException("Project archive size is invalid")
+        }
+        val decoded = decodeArchive(archive)
+        val importedName = newName ?: decoded.name
+        val imported = decoded.copy(id = newId, name = importedName)
+        val errors = imported.validate()
+        if (errors.isNotEmpty()) throw IOException("Imported project is invalid: ${errors.joinToString("; ")}")
+        validateStringSize(imported.id, MAX_SCENE_ID_BYTES, "Scene id")
+        validateStringSize(imported.name, MAX_SCENE_NAME_BYTES, "Scene name")
+        imported.nodes.forEach { node ->
+            validateStringSize(node.id, MAX_NODE_ID_BYTES, "Node id")
+            node.parentId?.let { validateStringSize(it, MAX_NODE_ID_BYTES, "Parent id") }
+        }
+        if (fileFor(newId).exists()) throw IOException("A project with the import ID already exists")
+        save(imported)
+        return imported
+    }
+
+    private fun decodeArchive(archive: ByteArray): SceneDocument {
+        try {
+            DataInputStream(ByteArrayInputStream(archive)).use { input ->
+                if (input.readInt() != MAGIC) throw IOException("Project archive signature is invalid")
+                val version = input.readInt()
+                if (version !in MIN_SUPPORTED_FORMAT_VERSION..FORMAT_VERSION) {
+                    throw IOException("Unsupported project archive version")
+                }
+                val payloadLength = input.readInt()
+                if (payloadLength !in 1..MAX_PAYLOAD_BYTES ||
+                    payloadLength != archive.size - HEADER_BYTES
+                ) throw IOException("Project archive payload length is invalid")
+                val expectedChecksum = input.readLong()
+                val payload = ByteArray(payloadLength)
+                input.readFully(payload)
+                if (input.read() != -1) throw IOException("Unexpected trailing archive data")
+                if (CRC32().apply { update(payload) }.value != expectedChecksum) {
+                    throw IOException("Project archive checksum verification failed")
+                }
+                return decodeScene(payload, version).also { scene ->
+                    val errors = scene.validate()
+                    if (errors.isNotEmpty()) {
+                        throw IOException("Imported project is invalid: ${errors.joinToString("; ")}")
+                    }
+                }
+            }
+        } catch (failure: IOException) {
+            throw failure
+        } catch (failure: Exception) {
+            throw IOException("Unable to decode project archive", failure)
+        }
+    }
+
     /** Deletion is allowed only after a complete successful load; corrupt bytes are preserved. */
     fun delete(sceneId: String): Boolean {
         val existing = load(sceneId) ?: return false

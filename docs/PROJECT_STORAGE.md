@@ -41,3 +41,12 @@ Format v5 adds per-node particle-emitter settings: emission rate, lifetime minim
 - `duplicate(id, newId, name)` writes a full independent scene copy under a distinct ID.
 - `delete(id)` first requires a successful complete load. Corrupt or unsupported project data is preserved.
 - UI integration, confirmation dialogs and device-level process-death tests remain pending.
+
+
+## Portable project archives and restore
+
+- `exportProject(id)` first fully loads and validates a project, then returns its bounded v1-v5 archive bytes. The Android document-picker integration can write these bytes to a user-selected destination.
+- `importProject(bytes, newId, newName)` checks archive size, signature, supported format, payload length, checksum, decoded scene validity and string limits before saving.
+- Import always uses a new caller-supplied project ID and refuses to overwrite any existing destination, including a damaged file.
+- Tests cover full particle-setting round-trip, independent imported identity, checksum corruption rejection and collision protection.
+- Android Storage Access Framework (document picker) wiring and user-facing backup/restore controls remain pending; these APIs do not claim that a file has been exported to external storage yet.
