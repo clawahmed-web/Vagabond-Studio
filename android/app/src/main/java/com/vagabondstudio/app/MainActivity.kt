@@ -212,6 +212,11 @@ private fun StudioHome(
                                 style = MaterialTheme.typography.bodySmall
                             )
                             TextButton(
+                                onClick = {
+                                    applyEdit(editorState.updateNode(node.id) { it.copy(visible = !it.visible) })
+                                }
+                            ) { Text(if (node.visible) "Hide" else "Show") }
+                            TextButton(
                                 enabled = index > 0,
                                 onClick = {
                                     applyEdit(editorState.reorderNode(node.id, index - 1))
