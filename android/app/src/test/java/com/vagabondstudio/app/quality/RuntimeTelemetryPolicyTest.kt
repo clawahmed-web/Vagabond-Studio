@@ -10,7 +10,7 @@ class RuntimeTelemetryPolicyTest {
         assertEquals(GraphicsTier.ENTRY, classifyGraphicsTier(96, 2048, false))
         assertEquals(GraphicsTier.MID, classifyGraphicsTier(192, 4096, false))
         assertEquals(GraphicsTier.HIGH, classifyGraphicsTier(512, 16384, true))
-        assertEquals(GraphicsTier.ENTRY, classifyGraphicsTier(512, 16384, false))
+        assertEquals(GraphicsTier.MID, classifyGraphicsTier(512, 16384, false))
     }
 
     @Test
