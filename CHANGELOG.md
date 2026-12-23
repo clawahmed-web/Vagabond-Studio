@@ -29,3 +29,14 @@
 - Added JVM tests for telemetry classification, frame-time sampling and hysteresis.
 - Profile particle and render-scale budgets are still targets only; actual renderer enforcement is M007.
 - Latest branch CI and APK build are pending.
+# Changelog
+
+## 2026-12-23 — M007 implementation (CI pending)
+
+- Connected quality-profile particle limits to the active GLES renderer and native simulation.
+- Added live native capacity changes without emitter recreation; excess particles are trimmed when lowering the cap.
+- Expanded renderer buffers to a bounded 2,000-particle capacity and clamped draw counts to profile limits.
+- Added bounded 30 / 45 / 60 Hz simulation stepping.
+- Added Kotlin quality-budget assertions and native capacity-change regression coverage.
+- Render-target scaling and display frame pacing remain deferred.
+

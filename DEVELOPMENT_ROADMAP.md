@@ -25,3 +25,8 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 - Auto quality must use observed runtime capability/performance, not marketing-name guesses.
 - Manual profile selection remains available; safety throttling must be visible.
 - No arbitrary scripts, native libraries or imported shader source from template packs.
+
+
+## M007 implementation checkpoint (2026-12-23)
+
+Particle caps and simulation cadence are implemented in the development branch and await CI verification. Render-target scaling and display frame pacing remain incomplete. Latest verified pre-M007 CI: [Android CI #278](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51366381542).

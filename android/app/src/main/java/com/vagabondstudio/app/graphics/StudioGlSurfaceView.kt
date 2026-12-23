@@ -47,13 +47,6 @@ class StudioGlSurfaceView(
         }
     }
 
-    fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int) {
-        if (previewReleased.get()) return
-        queueEvent {
-            if (!previewReleased.get()) renderer.updateQualityBudget(maxParticles, simulationUpdatesPerSecond)
-        }
-    }
-
     /**
      * Enqueues native simulation cleanup on the GL thread.
      * Call before onPause() when the view is permanently removed.
@@ -102,11 +95,8 @@ private class FlowerPreviewRenderer(
     private var glyphBuffer: FloatBuffer? = null
     private var pointCloudBuffer: FloatBuffer? = null
     private var pointCloudBuffers: Map<Int, FloatBuffer> = emptyMap()
-    private var particleData = FloatArray(MAX_RENDERED_PARTICLES * FLOATS_PER_VERTEX)
+    private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
     private var particleSnapshotBuffer: FloatBuffer? = null
-    private var activeParticleBudget = SceneGeometry.PARTICLE_COUNT.coerceIn(1, MAX_RENDERED_PARTICLES)
-    private var simulationUpdatesPerSecond = 60
-    private var simulationAccumulatorSeconds = 1.0f / simulationUpdatesPerSecond
     private var startNanos = 0L
     private var lastFrameNanos = 0L
     private var lastPerformancePublishNanos = 0L
@@ -135,20 +125,6 @@ private class FlowerPreviewRenderer(
         if (released) return
         scene = value
         configureNativeEmitter(value)
-    }
-
-    fun updateQualityBudget(maxParticles: Int, updatesPerSecond: Int) {
-        if (released) return
-        val boundedParticles = maxParticles.coerceIn(1, MAX_RENDERED_PARTICLES)
-        val boundedUpdates = updatesPerSecond.coerceIn(1, 60)
-        if (boundedParticles == activeParticleBudget && boundedUpdates == simulationUpdatesPerSecond) return
-        activeParticleBudget = boundedParticles
-        simulationUpdatesPerSecond = boundedUpdates
-        simulationAccumulatorSeconds = 1.0f / simulationUpdatesPerSecond
-        if (nativeParticleHandle != 0L && nativeParticleAvailable) {
-            nativeParticleBridge.setMaxParticles(nativeParticleHandle, activeParticleBudget)
-        }
-        postStatus("Quality budget active · $activeParticleBudget particles · $simulationUpdatesPerSecond simulation updates/sec")
     }
 
     fun release() {
@@ -206,9 +182,9 @@ private class FlowerPreviewRenderer(
         }
 
         petalBuffer = directFloatBuffer(createPetalGeometry())
-        particleData = FloatArray(MAX_RENDERED_PARTICLES * FLOATS_PER_VERTEX)
+        particleData = createParticleGeometry()
         particleBuffer = directFloatBuffer(particleData)
-        particleSnapshotBuffer = directFloatBuffer(FloatArray(MAX_RENDERED_PARTICLES * PARTICLE_SNAPSHOT_STRIDE))
+        particleSnapshotBuffer = directFloatBuffer(FloatArray(PARTICLE_COUNT * PARTICLE_SNAPSHOT_STRIDE))
         waterBuffer = directFloatBuffer(createWaterGeometry())
         iceBuffer = directFloatBuffer(createIceGeometry())
         iceBuffers = (4..16).associateWith { facets -> directFloatBuffer(SceneGeometry.ice(facets)) }
@@ -266,7 +242,7 @@ private class FlowerPreviewRenderer(
             return
         }
         nativeParticleHandle = nativeParticleBridge.create(
-            maxParticles = activeParticleBudget,
+            maxParticles = PARTICLE_COUNT,
             emissionRate = signature.emissionRate,
             lifetimeMin = signature.lifetimeMin,
             lifetimeMax = signature.lifetimeMax,
@@ -299,14 +275,7 @@ private class FlowerPreviewRenderer(
             lastPerformancePublishNanos = frameNanos
             Handler(Looper.getMainLooper()).post { onPerformanceSample(averageFrameTimeMs) }
         }
-        simulationAccumulatorSeconds = (simulationAccumulatorSeconds + deltaSeconds)
-            .coerceAtMost(PARTICLE_MAX_DELTA_SECONDS * 2f)
-        val simulationStep = 1.0f / simulationUpdatesPerSecond
-        if (simulationAccumulatorSeconds >= simulationStep) {
-            val simulationDelta = simulationAccumulatorSeconds.coerceAtMost(PARTICLE_MAX_DELTA_SECONDS)
-            simulationAccumulatorSeconds = (simulationAccumulatorSeconds - simulationDelta).coerceAtLeast(0f)
-            updateParticles(simulationDelta, elapsed)
-        }
+        updateParticles(deltaSeconds, elapsed)
         GLES20.glUseProgram(program)
         GLES20.glUniform1f(timeHandle, elapsed)
 
@@ -500,7 +469,7 @@ private class FlowerPreviewRenderer(
                     nativeParticleHandle,
                     deltaSeconds,
                     snapshot
-                ).coerceIn(0, activeParticleBudget)
+                ).coerceIn(0, PARTICLE_COUNT)
                 for (index in 0 until activeParticleCount) {
                     val source = index * PARTICLE_SNAPSHOT_STRIDE
                     val target = index * FLOATS_PER_VERTEX
@@ -515,8 +484,8 @@ private class FlowerPreviewRenderer(
                 activeParticleCount = 0
             }
         } else {
-            activeParticleCount = activeParticleBudget
-            for (index in 0 until activeParticleBudget) {
+            activeParticleCount = PARTICLE_COUNT
+            for (index in 0 until PARTICLE_COUNT) {
                 val offset = index * FLOATS_PER_VERTEX
                 val seed = index.toFloat()
                 val angle = seed * 2.3999632f + elapsed * (0.12f + (index % 5) * 0.025f)
@@ -531,7 +500,7 @@ private class FlowerPreviewRenderer(
         }
         particleBuffer?.apply {
             position(0)
-            put(particleData, 0, activeParticleBudget * FLOATS_PER_VERTEX)
+            put(particleData)
             position(0)
         }
     }
@@ -666,7 +635,7 @@ private class FlowerPreviewRenderer(
         private const val GLYPH_VERTEX_COUNT = SceneGeometry.GLYPH_VERTEX_COUNT
         private const val POINT_CLOUD_COUNT = SceneGeometry.POINT_CLOUD_COUNT
         private const val PETAL_VERTEX_COUNT = SceneGeometry.PETAL_VERTEX_COUNT
-        private const val MAX_RENDERED_PARTICLES = 2_000
+        private const val PARTICLE_COUNT = SceneGeometry.PARTICLE_COUNT
         private const val PARTICLE_SNAPSHOT_STRIDE = 3
         private const val PARTICLE_MAX_DELTA_SECONDS = 0.05f
         private const val PERFORMANCE_PUBLISH_INTERVAL_NANOS = 2_000_000_000L

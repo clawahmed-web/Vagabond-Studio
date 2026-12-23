@@ -19,3 +19,8 @@
 ## Following milestones
 
 M008: implement Vulkan as a real backend and retain tested GLES fallback. M009: image import, glyph rendering, textures and materials. M010: timeline/keyframes and export. M011: optional online catalog and sync. M012: multi-device validation and signed direct APK.
+
+
+## Current continuation — M007
+
+Implemented in code and awaiting CI: live particle caps (96 / 256 / 768 / 2,000), in-place native capacity changes, renderer draw bounds, and bounded 30 / 45 / 60 Hz simulation stepping. Next: verify CI for the current branch head; then implement GLES2 off-screen render-target scaling with a safe full-resolution fallback, followed by lifecycle-aware display frame pacing. Do not claim render scaling or target FPS enforcement before implementation and tests.

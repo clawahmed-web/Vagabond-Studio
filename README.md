@@ -48,3 +48,8 @@ The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256
 - Scene editor: docs/SCENE_EDITOR.md
 - Device compatibility: docs/DEVICE_COMPATIBILITY.md
 - Source audit: docs/SOURCE_AUDIT.md
+
+
+### Adaptive preview budgets
+
+The selected quality profile now configures bounded preview particle counts in both the native simulation and GLES draw path: 96 / 256 / 768 / 2,000 for Low / Balanced / High / Ultra. Simulation stepping follows a bounded 30 / 45 / 60 updates-per-second budget. Render-target scaling and display frame pacing remain planned work and are not currently enforced.

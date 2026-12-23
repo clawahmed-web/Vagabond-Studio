@@ -48,3 +48,21 @@ Latest branch head: 7dfb5098e9ab3c14fdd8a32e5b8c0ff0febaca98. CI run #263 is que
 Android framework telemetry collection itself has not been instrumented on physical devices. The unit tests cover the pure policy and rolling-window behavior, not actual thermal sensor accuracy or real-world GPU performance.
 
 The latest branch changes include the telemetry pipeline and UI integration. No passing CI result or new APK artifact is claimed until the workflow for the latest branch head completes successfully.
+
+
+## Android CI #278 — latest verified pre-M007 head
+
+- Commit: e396706ecf082f8e089c4f85335bf02da55a5220
+- Result: success.
+- Native CMake/CTest: passed.
+- Kotlin unit tests: passed.
+- Android debug APK assembly: passed.
+- Debug APK artifact upload: passed.
+- Run: https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51366381542
+
+## M007 validation status
+
+- Implementation head: c35170215e76010eb8c1b39ff07b4191cd227d78.
+- Includes live native capacity mutation, renderer-side particle bounds, profile-driven simulation cadence and regression tests.
+- CI for this exact implementation is pending. Do not report M007 as passing until its run completes.
+- Render-target scaling, display frame pacing and physical-device validation remain outstanding.

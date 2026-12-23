@@ -33,9 +33,6 @@ internal class NativeParticleBridge {
         spreadRadians: Float
     ): Long
 
-    /** Changes the live simulation cap without recreating or resetting its emitter. */
-    external fun setMaxParticles(handle: Long, maxParticles: Int)
-
     /** Writes x/y/opacity triples into [snapshot] and returns the number of particles written. */
     external fun updateInto(handle: Long, deltaSeconds: Float, snapshot: FloatBuffer): Int
 

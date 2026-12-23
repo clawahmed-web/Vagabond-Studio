@@ -72,3 +72,15 @@ The UI now labels particle count and render scale as profile targets, not active
 5. Add frame pacing only after measuring actual frame intervals and validating responsiveness.
 6. Implement Vulkan in a separate milestone with a verified GLES fallback.
 7. Run device tests on confirmed hardware; HONOR 400 Pro remains unconfirmed as the final test device.
+
+
+## M007 implementation update — awaiting CI
+
+- Latest verified CI before M007: commit e396706ecf082f8e089c4f85335bf02da55a5220, Android CI #278 passed native CMake/CTest, Kotlin tests, debug APK assembly and artifact upload.
+- Current M007 branch head: c35170215e76010eb8c1b39ff07b4191cd227d78.
+- Particle limits are now wired from the selected Compose quality profile to the GL renderer and native simulation: Low 96, Balanced 256, High 768, Ultra 2,000.
+- Native capacity can be changed in place; reducing the cap trims excess live particles without recreating the emitter.
+- The GL renderer allocates bounded 2,000-particle buffers and clamps native and fallback draw counts to the active profile.
+- Simulation updates are accumulated at the profile's 30 / 45 / 60 updates-per-second rate with a bounded accumulator and capped delta.
+- New Kotlin budget assertions and native live-capacity regression test are included. M007 is not verified until CI passes for its exact head.
+- Render-target scaling and display frame pacing remain unimplemented. No physical-device test has been performed.

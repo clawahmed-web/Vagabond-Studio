@@ -63,20 +63,6 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_create(
     }
 }
 
-extern "C" JNIEXPORT void JNICALL
-Java_com_vagabondstudio_app_graphics_NativeParticleBridge_setMaxParticles(
-    JNIEnv*, jobject, jlong handle, jint maxParticles) {
-    if (handle <= 0) return;
-    try {
-        std::lock_guard<std::mutex> lock(gParticleMutex);
-        const auto found = gParticleSystems.find(handle);
-        if (found == gParticleSystems.end()) return;
-        found->second->setCapacityLimit(static_cast<std::size_t>(std::clamp(maxParticles, 1, 2'000)));
-    } catch (...) {
-        // Capacity changes are best-effort and must not unwind across JNI.
-    }
-}
-
 extern "C" JNIEXPORT jint JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_updateInto(
     JNIEnv* env, jobject, jlong handle, jfloat deltaSeconds, jobject snapshotBuffer) {
