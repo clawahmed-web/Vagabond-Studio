@@ -70,6 +70,11 @@ private class FlowerPreviewRenderer(
     private var pointCloudBuffers: Map<Int, FloatBuffer> = emptyMap()
     private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
     private var startNanos = 0L
+    private var lastFrameNanos = 0L
+    private val nativeParticleBridge = NativeParticleBridge()
+    private var nativeParticleHandle = 0L
+    private var nativeParticleAvailable = false
+    private var activeParticleCount = 0
 
     fun updateScene(value: SceneDocument) {
         scene = value
@@ -117,7 +122,21 @@ private class FlowerPreviewRenderer(
         glyphBuffer = directFloatBuffer(createGlyphGeometry())
         pointCloudBuffer = directFloatBuffer(createPointCloudGeometry())
         pointCloudBuffers = (16..POINT_CLOUD_COUNT step 16).associateWith { count -> directFloatBuffer(SceneGeometry.pointCloud(count)) }
+        if (nativeParticleHandle == 0L && nativeParticleBridge.isAvailable) {
+            nativeParticleHandle = nativeParticleBridge.create(
+                maxParticles = PARTICLE_COUNT,
+                emissionRate = 90f,
+                lifetimeMin = 0.8f,
+                lifetimeMax = 2.4f,
+                speedMin = 0.12f,
+                speedMax = 0.48f,
+                particleSize = 2.5f,
+                randomSeed = 0x51A7E123
+            )
+        }
+        nativeParticleAvailable = nativeParticleHandle != 0L
         startNanos = System.nanoTime()
+        lastFrameNanos = startNanos
 
         val version = GLES20.glGetString(GLES20.GL_VERSION) ?: "OpenGL ES"
         val renderer = GLES20.glGetString(GLES20.GL_RENDERER) ?: "GPU"
@@ -132,7 +151,12 @@ private class FlowerPreviewRenderer(
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         if (program == 0) return
 
-        val elapsed = (System.nanoTime() - startNanos) / 1_000_000_000f
+        val frameNanos = System.nanoTime()
+        val elapsed = (frameNanos - startNanos) / 1_000_000_000f
+        val deltaSeconds = ((frameNanos - lastFrameNanos).coerceAtLeast(0L) / 1_000_000_000f)
+            .coerceAtMost(PARTICLE_MAX_DELTA_SECONDS)
+        lastFrameNanos = frameNanos
+        updateParticles(deltaSeconds, elapsed)
         GLES20.glUseProgram(program)
         GLES20.glUniform1f(timeHandle, elapsed)
 
@@ -144,15 +168,13 @@ private class FlowerPreviewRenderer(
                 mode = GLES20.GL_TRIANGLES,
                 roundPoints = false
             )
-            updateParticles(elapsed)
             drawGeometry(
                 buffer = particleBuffer ?: return,
-                vertexCount = PARTICLE_COUNT,
+                vertexCount = activeParticleCount,
                 mode = GLES20.GL_POINTS,
                 roundPoints = true
             )
         } else {
-            updateParticles(elapsed)
             val worldMatrices = SceneTransform.resolveWorldMatrices(activeScene)
             activeScene.nodes.forEach { node ->
                 val transform = worldMatrices[node.id] ?: return@forEach
@@ -307,18 +329,39 @@ private class FlowerPreviewRenderer(
     }
 
 
-    private fun updateParticles(elapsed: Float) {
-        for (index in 0 until PARTICLE_COUNT) {
-            val offset = index * FLOATS_PER_VERTEX
-            val seed = index.toFloat()
-            val angle = seed * 2.3999632f + elapsed * (0.12f + (index % 5) * 0.025f)
-            val radius = 0.48f + 0.10f * sin(seed * 1.71f)
-            particleData[offset] = cos(angle) * radius
-            particleData[offset + 1] = sin(angle) * radius
-            particleData[offset + 2] = 0.45f + 0.45f * ((index % 7) / 7f)
-            particleData[offset + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
-            particleData[offset + 4] = 0.85f
-            particleData[offset + 5] = 0.75f
+    /**
+     * Advances the bounded native simulation on the GL thread and packs its
+     * snapshot into the renderer's interleaved position/RGBA buffer.
+     */
+    private fun updateParticles(deltaSeconds: Float, elapsed: Float) {
+        if (nativeParticleAvailable) {
+            val snapshot = nativeParticleBridge.update(nativeParticleHandle, deltaSeconds)
+            val count = (snapshot.size / PARTICLE_SNAPSHOT_STRIDE).coerceAtMost(PARTICLE_COUNT)
+            activeParticleCount = count
+            for (index in 0 until count) {
+                val source = index * PARTICLE_SNAPSHOT_STRIDE
+                val target = index * FLOATS_PER_VERTEX
+                particleData[target] = snapshot[source]
+                particleData[target + 1] = snapshot[source + 1]
+                particleData[target + 2] = 0.45f + 0.45f * ((index % 7) / 7f)
+                particleData[target + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
+                particleData[target + 4] = 0.85f
+                particleData[target + 5] = snapshot[source + 3].coerceIn(0f, 1f)
+            }
+        } else {
+            activeParticleCount = PARTICLE_COUNT
+            for (index in 0 until PARTICLE_COUNT) {
+                val offset = index * FLOATS_PER_VERTEX
+                val seed = index.toFloat()
+                val angle = seed * 2.3999632f + elapsed * (0.12f + (index % 5) * 0.025f)
+                val radius = 0.48f + 0.10f * sin(seed * 1.71f)
+                particleData[offset] = cos(angle) * radius
+                particleData[offset + 1] = sin(angle) * radius
+                particleData[offset + 2] = 0.45f + 0.45f * ((index % 7) / 7f)
+                particleData[offset + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
+                particleData[offset + 4] = 0.85f
+                particleData[offset + 5] = 0.75f
+            }
         }
         particleBuffer?.apply {
             position(0)
@@ -458,6 +501,8 @@ private class FlowerPreviewRenderer(
         private const val POINT_CLOUD_COUNT = SceneGeometry.POINT_CLOUD_COUNT
         private const val PETAL_VERTEX_COUNT = SceneGeometry.PETAL_VERTEX_COUNT
         private const val PARTICLE_COUNT = SceneGeometry.PARTICLE_COUNT
+        private const val PARTICLE_SNAPSHOT_STRIDE = 4
+        private const val PARTICLE_MAX_DELTA_SECONDS = 0.05f
         private const val FLOATS_PER_VERTEX = SceneGeometry.FLOATS_PER_VERTEX
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES
         private const val PI_F = 3.14159265f
