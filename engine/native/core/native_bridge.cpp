@@ -25,7 +25,7 @@ jlong allocateParticleHandleLocked() noexcept {
     }
     return 0;
 }
-
+} // namespace
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_vagabondstudio_app_MainActivityKt_nativeEngineStatus(JNIEnv* env, jclass) {
