@@ -54,6 +54,7 @@ private class FlowerPreviewRenderer(
     private var roundPointsHandle = -1
     private var transformHandle = -1
     private var opacityHandle = -1
+    private var tintHandle = -1
     private var petalBuffer: FloatBuffer? = null
     private var particleBuffer: FloatBuffer? = null
     private var waterBuffer: FloatBuffer? = null
@@ -86,8 +87,9 @@ private class FlowerPreviewRenderer(
         roundPointsHandle = GLES20.glGetUniformLocation(program, "uRoundPoints")
         transformHandle = GLES20.glGetUniformLocation(program, "uTransform")
         opacityHandle = GLES20.glGetUniformLocation(program, "uOpacity")
+        tintHandle = GLES20.glGetUniformLocation(program, "uTint")
         if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0 ||
-            transformHandle < 0 || opacityHandle < 0
+            transformHandle < 0 || opacityHandle < 0 || tintHandle < 0
         ) {
             GLES20.glDeleteProgram(program)
             program = 0
@@ -147,7 +149,8 @@ private class FlowerPreviewRenderer(
                         mode = GLES20.GL_TRIANGLES,
                         roundPoints = false,
                         transform = transform,
-                        opacity = node.opacity
+                        opacity = node.opacity,
+                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
                     )
                     SceneNodeType.PARTICLE_EMITTER -> drawGeometry(
                         buffer = particleBuffer ?: return,
@@ -155,7 +158,8 @@ private class FlowerPreviewRenderer(
                         mode = GLES20.GL_POINTS,
                         roundPoints = true,
                         transform = transform,
-                        opacity = node.opacity
+                        opacity = node.opacity,
+                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
                     )
                     SceneNodeType.WATER_SURFACE -> drawGeometry(
                         buffer = waterBuffer ?: return,
@@ -163,7 +167,8 @@ private class FlowerPreviewRenderer(
                         mode = GLES20.GL_TRIANGLES,
                         roundPoints = false,
                         transform = transform,
-                        opacity = node.opacity
+                        opacity = node.opacity,
+                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
                     )
                     SceneNodeType.ICE_CRYSTAL -> drawGeometry(
                         buffer = iceBuffer ?: return,
@@ -171,7 +176,8 @@ private class FlowerPreviewRenderer(
                         mode = GLES20.GL_TRIANGLES,
                         roundPoints = false,
                         transform = transform,
-                        opacity = node.opacity
+                        opacity = node.opacity,
+                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
                     )
                     SceneNodeType.IMAGE_GLYPH_FIELD -> drawGeometry(
                         buffer = glyphBuffer ?: return,
@@ -179,7 +185,8 @@ private class FlowerPreviewRenderer(
                         mode = GLES20.GL_TRIANGLES,
                         roundPoints = false,
                         transform = transform,
-                        opacity = node.opacity
+                        opacity = node.opacity,
+                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
                     )
                     SceneNodeType.POINT_CLOUD -> drawGeometry(
                         buffer = pointCloudBuffer ?: return,
@@ -187,7 +194,8 @@ private class FlowerPreviewRenderer(
                         mode = GLES20.GL_POINTS,
                         roundPoints = true,
                         transform = transform,
-                        opacity = node.opacity
+                        opacity = node.opacity,
+                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
                     )
                 }
             }
@@ -202,12 +210,19 @@ private class FlowerPreviewRenderer(
         mode: Int,
         roundPoints: Boolean,
         transform: FloatArray = IDENTITY_TRANSFORM,
-        opacity: Float = 1f
+        opacity: Float = 1f,
+        tint: FloatArray = WHITE_TINT
     ) {
         buffer.position(0)
         GLES20.glUniform1f(roundPointsHandle, if (roundPoints) 1f else 0f)
         GLES20.glUniformMatrix4fv(transformHandle, 1, false, transform, 0)
         GLES20.glUniform1f(opacityHandle, opacity.coerceIn(0f, 1f))
+        GLES20.glUniform3f(
+            tintHandle,
+            tint.getOrElse(0) { 1f }.coerceIn(0f, 1f),
+            tint.getOrElse(1) { 1f }.coerceIn(0f, 1f),
+            tint.getOrElse(2) { 1f }.coerceIn(0f, 1f)
+        )
 
         val positions = buffer.duplicate().apply { position(0) }
         val colors = buffer.duplicate().apply { position(2) }
@@ -380,6 +395,7 @@ private class FlowerPreviewRenderer(
         private const val FLOATS_PER_VERTEX = SceneGeometry.FLOATS_PER_VERTEX
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES
         private const val PI_F = 3.14159265f
+        private val WHITE_TINT = floatArrayOf(1f, 1f, 1f)
         private val IDENTITY_TRANSFORM = floatArrayOf(
             1f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f,
@@ -393,12 +409,13 @@ private class FlowerPreviewRenderer(
             uniform float uTime;
             uniform mat4 uTransform;
             uniform float uOpacity;
+            uniform vec3 uTint;
             varying vec4 vColor;
             void main() {
                 vec2 p = aPosition;
                 gl_Position = uTransform * vec4(p, 0.0, 1.0);
                 gl_PointSize = 5.0 + 2.0 * (0.5 + 0.5 * sin(uTime * 2.0 + aPosition.x * 9.0));
-                vColor = vec4(aColor.rgb, aColor.a * uOpacity);
+                vColor = vec4(aColor.rgb * uTint, aColor.a * uOpacity);
             }
         """
 
