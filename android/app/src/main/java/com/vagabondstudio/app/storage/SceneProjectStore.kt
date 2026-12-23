@@ -44,14 +44,13 @@ class SceneProjectStore(private val directory: File) {
 
         try {
             FileOutputStream(temporary).use { fileOutput ->
-                DataOutputStream(fileOutput).use { output ->
-                    output.writeInt(MAGIC)
-                    output.writeInt(FORMAT_VERSION)
-                    output.writeInt(payload.size)
-                    output.writeLong(checksum)
-                    output.write(payload)
-                    output.flush()
-                }
+                val output = DataOutputStream(fileOutput)
+                output.writeInt(MAGIC)
+                output.writeInt(FORMAT_VERSION)
+                output.writeInt(payload.size)
+                output.writeLong(checksum)
+                output.write(payload)
+                output.flush()
                 fileOutput.fd.sync()
             }
 
