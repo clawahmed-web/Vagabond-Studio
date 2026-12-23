@@ -67,3 +67,42 @@ object QualityManager {
         }
     }
 }
+
+
+data class QualityBudget(
+    val maxParticles: Int,
+    val renderScale: Float,
+    val targetFramesPerSecond: Int,
+    val simulationUpdatesPerSecond: Int
+)
+
+/**
+ * Conservative starting budgets. These values are configuration defaults, not benchmark claims.
+ * Device-specific tuning must be based on sustained physical-device measurements.
+ */
+fun QualityProfile.budget(): QualityBudget = when (this) {
+    QualityProfile.LOW -> QualityBudget(
+        maxParticles = 2_000,
+        renderScale = 0.65f,
+        targetFramesPerSecond = 30,
+        simulationUpdatesPerSecond = 30
+    )
+    QualityProfile.BALANCED -> QualityBudget(
+        maxParticles = 8_000,
+        renderScale = 0.80f,
+        targetFramesPerSecond = 45,
+        simulationUpdatesPerSecond = 45
+    )
+    QualityProfile.HIGH -> QualityBudget(
+        maxParticles = 20_000,
+        renderScale = 1.0f,
+        targetFramesPerSecond = 60,
+        simulationUpdatesPerSecond = 60
+    )
+    QualityProfile.ULTRA -> QualityBudget(
+        maxParticles = 40_000,
+        renderScale = 1.0f,
+        targetFramesPerSecond = 60,
+        simulationUpdatesPerSecond = 60
+    )
+}
