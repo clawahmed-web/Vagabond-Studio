@@ -100,14 +100,15 @@ class SceneEditorStateTest {
             it.copy(x = 120f, y = -80f, scale = 1.5f, rotationRadians = 0.75f, opacity = 0.4f)
         }
         assertTrue(transformed is SceneEditOutcome.Applied)
-        val node = (transformed as SceneEditOutcome.Applied).state.scene.nodes.single()
+        val transformedState = (transformed as SceneEditOutcome.Applied).state
+        val node = transformedState.scene.nodes.single()
         assertEquals(120f, node.x)
         assertEquals(-80f, node.y)
         assertEquals(1.5f, node.scale)
         assertEquals(0.75f, node.rotationRadians)
         assertEquals(0.4f, node.opacity)
 
-        val invalid = (transformed).state.updateNode("editable") { it.copy(scale = 0f) }
+        val invalid = transformedState.updateNode("editable") { it.copy(scale = 0f) }
         assertTrue(invalid is SceneEditOutcome.Rejected)
         assertEquals(1.5f, node.scale)
     }
