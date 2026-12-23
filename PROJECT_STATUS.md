@@ -2,9 +2,9 @@
 
 **Current milestone:** M009 — preview backend boundary and Vulkan capability preparation
 **Working branch:** `feature/gl-capability-diagnostics`
-**Latest verified commit:** `3d804c2e6dbff0f6d412911197ac52948134a6aa`
-**Latest CI:** [Android CI #286 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51381510506)
-**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,397,132 bytes, SHA-256 `87b014bd95a51a1a32f295612cdbbfec847b8867a9a142323f19b66e820cddad`.
+**Latest verified commit:** `0226c6df045f7e62313c4ec99e9d4ea00dfb2ba1`
+**Latest CI:** [Android CI #287 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51389033919)
+**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,397,213 bytes, SHA-256 `9fe0a91a3b13df6bbb2fe765bb3b401fde21fe9bd2b302f726453090531e92e`.
 **Physical-device validation:** Not performed.
 **Release APK:** Not signed; current artifact is a CI debug build.
 
@@ -65,3 +65,10 @@ Artifact metadata is the GitHub Actions archive digest, not a digest of the extr
 - Frame-pacing phase reset on display refresh-rate and target-FPS changes is committed as `3d804c2e6dbff0f6d412911197ac52948134a6aa`; CI #286 passed all native, Kotlin, APK assembly and artifact-upload stages.
 - Added `PreviewBackendController` as a UI-facing contract implemented by the existing GLES2 view. MainActivity now depends on the contract for preview lifecycle and scene/quality commands.
 - Added `docs/VULKAN_READINESS.md`; Vulkan remains unimplemented and GLES2 remains the active renderer.
+
+
+## M009 — native Vulkan inventory probe (CI pending)
+
+- Added a JNI probe for loader API version, VK_KHR_surface / VK_KHR_android_surface instance extensions, VkInstance creation, physical-device enumeration, graphics queue availability and VK_KHR_swapchain support.
+- Added Kotlin parsing and preview diagnostics; this inventory does not create VkSurfaceKHR or verify presentation.
+- GLES2 remains the only active renderer. The new head awaits CI before verification.

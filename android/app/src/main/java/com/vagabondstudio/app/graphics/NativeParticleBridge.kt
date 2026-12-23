@@ -40,4 +40,7 @@ internal class NativeParticleBridge {
     external fun updateInto(handle: Long, deltaSeconds: Float, snapshot: FloatBuffer): Int
 
     external fun destroy(handle: Long)
+
+    /** Returns the native Vulkan loader/device inventory; no Android surface is created. */
+    external fun probeVulkanCapabilities(): LongArray
 }

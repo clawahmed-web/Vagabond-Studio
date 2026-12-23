@@ -232,6 +232,12 @@ private class FlowerPreviewRenderer(
 
         val capabilities = runCatching { GlRuntimeProbe.capture() }.getOrNull()
         Handler(Looper.getMainLooper()).post { onCapabilitiesChanged(capabilities) }
+        val vulkanCapabilities = if (nativeParticleBridge.isAvailable) {
+            runCatching {
+                VulkanRuntimeCapabilities.fromNativeSnapshot(nativeParticleBridge.probeVulkanCapabilities())
+            }.getOrNull()
+        } else null
+        val vulkanSummary = vulkanCapabilities?.diagnosticSummary() ?: "Vulkan native probe unavailable"
         val rendererSelection = RendererBackendSelector.select(capabilities)
         maxTextureSize = capabilities?.maxTextureSize?.coerceAtLeast(1) ?: 2_048
         renderFramebuffer = 0; renderTexture = 0; renderTargetAvailable = false; blitProgram = 0
@@ -293,7 +299,7 @@ private class FlowerPreviewRenderer(
                 "${rendererSelection.explanation} " +
                     "${observedCapabilities.diagnosticSummary()} · " +
                     "${observedCapabilities.maxVertexAttributes} vertex attributes · " +
-                    "${observedCapabilities.maxCombinedTextureUnits} texture units"
+                    "${observedCapabilities.maxCombinedTextureUnits} texture units · $vulkanSummary"
             )
         }
     }

@@ -12,7 +12,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M006 | Android runtime telemetry and adaptive quality controller with hysteresis | Implemented; CI #278 passed |
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
 | M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
-| M009 | Backend-neutral preview lifecycle, Vulkan capability probe and verified GLES fallback | In progress; UI-facing contract added, Vulkan probe next |
+| M009 | Backend-neutral preview lifecycle, Vulkan capability inventory and verified GLES fallback | In progress; JNI loader/device inventory added, Android surface probe next |
 | M010 | Image import, glyph rendering, textures and material system | Planned |
 | M011 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
 | M012 | Optional online catalog/download/sync with offline resilience | Planned |
@@ -40,6 +40,6 @@ Implemented profile-driven off-screen RGBA framebuffer rendering and texture com
 
 1. Add phase-reset regression coverage for runtime refresh-rate and quality-target changes.
 2. Audit Vulkan availability and Android API integration without removing GLES2.
-3. Build a small Vulkan capability/device probe; the UI-facing preview contract is now in place.
+3. Build the Android-surface-specific Vulkan probe; loader/device inventory and the UI-facing preview contract are now in place.
 4. Add Vulkan rendering incrementally behind an explicit feature gate; retain tested GLES fallback.
 5. Validate on actual Android hardware before enabling Vulkan by default.

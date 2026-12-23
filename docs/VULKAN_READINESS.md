@@ -4,7 +4,7 @@
 
 - The production preview is OpenGL ES 2.0 hosted by Android `GLSurfaceView`.
 - `RendererBackendSelector` activates GLES2 only when the live context is compatible; a Vulkan preference currently falls back to GLES2 with an explicit unavailable status.
-- The application does not yet create a Vulkan instance/device, Android Vulkan surface, swapchain, command buffers, or a Vulkan renderer.
+- The application now performs a diagnostic-only Vulkan loader/instance/physical-device inventory. It does not create an Android Vulkan surface, swapchain, command buffers, or a Vulkan renderer.
 - Android API level and manifest feature declarations are not proof that a particular device has a usable Vulkan driver or presentation path.
 - CI validates compilation and unit tests, not physical GPU behavior.
 
@@ -25,8 +25,8 @@ A package feature declaration may be used as an early hint, never as the sole ca
 
 ## Safe implementation sequence
 
-1. Add a native Vulkan loader/device capability probe with structured failure reasons.
-2. Add tests for selector decisions using synthetic capability snapshots.
+1. Native Vulkan loader/device inventory is implemented; next add Android surface-specific validation with structured failure reasons.
+2. Add tests for capability parsing and selector decisions using synthetic snapshots.
 3. Create a distinct Android `SurfaceView`/native-window lifecycle for Vulkan; do not repurpose the GLES EGL surface.
 4. Prove instance/device/surface/swapchain creation and a minimal clear/triangle frame.
 5. Add scene rendering incrementally, retaining GLES2 fallback for every unsupported or failed Vulkan path.
@@ -34,4 +34,4 @@ A package feature declaration may be used as an early hint, never as the sole ca
 
 ## Release gates
 
-Vulkan remains opt-in until physical-device validation passes. GLES2 remains the reliable fallback. No Vulkan renderer or device support is claimed by this document or by the backend interface.
+Vulkan remains diagnostic-only and cannot be selected until surface validation, a real renderer, and physical-device validation pass. GLES2 remains the reliable fallback. No Vulkan renderer or device support is claimed by this document or by the backend interface.

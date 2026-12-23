@@ -1,9 +1,13 @@
 #include <jni.h>
+#if defined(__ANDROID__)
+#include <vulkan/vulkan.h>
+#endif
 
 #include "particles/particle_system.hpp"
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -119,3 +123,103 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_destroy(
         // Destruction is best-effort and must never unwind through the JNI ABI.
     }
 }
+
+
+#if defined(__ANDROID__)
+namespace {
+bool hasVulkanExtension(const std::vector<VkExtensionProperties>& extensions, const char* name) {
+    return std::any_of(extensions.begin(), extensions.end(), [name](const VkExtensionProperties& extension) {
+        return std::strcmp(extension.extensionName, name) == 0;
+    });
+}
+bool hasDeviceExtension(VkPhysicalDevice device, const char* name) {
+    std::uint32_t count = 0;
+    if (vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr) != VK_SUCCESS || count == 0) return false;
+    std::vector<VkExtensionProperties> extensions(count);
+    if (vkEnumerateDeviceExtensionProperties(device, nullptr, &count, extensions.data()) != VK_SUCCESS) return false;
+    return hasVulkanExtension(extensions, name);
+}
+} // namespace
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanCapabilities(JNIEnv* env, jobject) {
+    try {
+        // [loaderVersion, surfaceExt, androidSurfaceExt, deviceCount, deviceVersion,
+        //  graphicsQueue, swapchainExt, vendorId, deviceId, deviceType, instanceCreated]
+        jlong values[11] = {};
+        auto enumerateVersion = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(
+            vkGetInstanceProcAddr(VK_NULL_HANDLE, "vkEnumerateInstanceVersion"));
+        std::uint32_t loaderVersion = VK_API_VERSION_1_0;
+        if (enumerateVersion != nullptr && enumerateVersion(&loaderVersion) != VK_SUCCESS) loaderVersion = 0;
+        values[0] = static_cast<jlong>(loaderVersion);
+        if (loaderVersion != 0) {
+            std::uint32_t extensionCount = 0;
+            if (vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr) == VK_SUCCESS) {
+                std::vector<VkExtensionProperties> instanceExtensions(extensionCount);
+                if (extensionCount == 0 || vkEnumerateInstanceExtensionProperties(
+                        nullptr, &extensionCount, instanceExtensions.data()) == VK_SUCCESS) {
+                    values[1] = hasVulkanExtension(instanceExtensions, "VK_KHR_surface") ? 1 : 0;
+                    values[2] = hasVulkanExtension(instanceExtensions, "VK_KHR_android_surface") ? 1 : 0;
+                    VkApplicationInfo applicationInfo{};
+                    applicationInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+                    applicationInfo.pApplicationName = "Vagabond Studio";
+                    applicationInfo.applicationVersion = 1;
+                    applicationInfo.pEngineName = "Vagabond Engine";
+                    applicationInfo.engineVersion = 1;
+                    applicationInfo.apiVersion = VK_API_VERSION_1_0;
+                    VkInstanceCreateInfo createInfo{};
+                    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+                    createInfo.pApplicationInfo = &applicationInfo;
+                    VkInstance instance = VK_NULL_HANDLE;
+                    if (vkCreateInstance(&createInfo, nullptr, &instance) == VK_SUCCESS && instance != VK_NULL_HANDLE) {
+                        values[10] = 1;
+                        std::uint32_t deviceCount = 0;
+                        if (vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr) == VK_SUCCESS && deviceCount > 0) {
+                            std::vector<VkPhysicalDevice> devices(deviceCount);
+                            if (vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data()) == VK_SUCCESS) {
+                                values[3] = static_cast<jlong>(deviceCount);
+                                int bestCandidateScore = -1;
+                                std::uint32_t bestVersion = 0;
+                                for (VkPhysicalDevice device : devices) {
+                                    VkPhysicalDeviceProperties properties{};
+                                    vkGetPhysicalDeviceProperties(device, &properties);
+                                    std::uint32_t queueCount = 0;
+                                    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, nullptr);
+                                    std::vector<VkQueueFamilyProperties> queues(queueCount);
+                                    if (queueCount > 0) vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, queues.data());
+                                    const bool graphicsQueue = std::any_of(queues.begin(), queues.end(), [](const VkQueueFamilyProperties& queue) {
+                                        return queue.queueCount > 0 && (queue.queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0;
+                                    });
+                                    const bool swapchain = hasDeviceExtension(device, "VK_KHR_swapchain");
+                                    const int candidateScore = graphicsQueue && swapchain ? 1 : 0;
+                                    if (candidateScore > bestCandidateScore ||
+                                        (candidateScore == bestCandidateScore && properties.apiVersion >= bestVersion)) {
+                                        bestCandidateScore = candidateScore;
+                                        bestVersion = properties.apiVersion;
+                                        values[4] = static_cast<jlong>(properties.apiVersion);
+                                        values[5] = graphicsQueue ? 1 : 0;
+                                        values[6] = swapchain ? 1 : 0;
+                                        values[7] = static_cast<jlong>(properties.vendorID);
+                                        values[8] = static_cast<jlong>(properties.deviceID);
+                                        values[9] = static_cast<jlong>(properties.deviceType);
+                                    }
+                                }
+                            }
+                        }
+                        vkDestroyInstance(instance, nullptr);
+                    }
+                }
+            }
+        }
+        jlongArray result = env->NewLongArray(11);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+        return result;
+    } catch (...) {
+        // Native diagnostics are best-effort and must not unwind across the JNI ABI.
+        jlong emptySnapshot[11] = {};
+        jlongArray result = env->NewLongArray(11);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, emptySnapshot);
+        return result;
+    }
+}
+#endif

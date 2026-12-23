@@ -1,12 +1,18 @@
 # Next Task
 
-## M009 — runtime Vulkan capability probe
+## M009 — Android surface-specific Vulkan capability probe
 
-- Implement a native Vulkan loader/device probe with structured capability and failure data.
-- Validate API version, required extensions, graphics/present queue families, surface formats/present modes, formats, limits and required features.
-- Add selector tests for supported, unsupported and partial-capability cases.
-- Keep GLES2 as the active default and fallback; do not select Vulkan based only on package feature flags.
-- Run CI and preserve all existing project data and PR review state.
+- Add an Android native-window surface probe using a real Surface lifecycle.
+- Validate presentation support per queue family with vkGetPhysicalDeviceSurfaceSupportKHR.
+- Enumerate surface formats and present modes; verify swapchain image usage and required formats.
+- Add lifecycle tests for surface create/destroy/recreate and instance/device teardown.
+- Keep Vulkan diagnostic-only until surface and renderer implementation is real; GLES2 remains active fallback.
+
+## M010 — minimal Vulkan smoke renderer
+
+- Create a separate SurfaceView/Vulkan rendering thread.
+- Build instance/device/surface/swapchain and present a minimal clear frame.
+- Add explicit selector gating only after runtime surface validation and hardware tests.
 
 ## Hardware validation
 

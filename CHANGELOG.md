@@ -83,3 +83,11 @@
 - Added regression tests for frame-pacing phase reset on refresh-rate and target-FPS changes; all passed.
 - Added `PreviewBackendController` and adapted the existing GLES2 view and MainActivity to the abstraction.
 - Added Vulkan readiness documentation. Vulkan remains unimplemented; GLES2 remains the active backend.
+
+
+## 2026-12-23 — M009 native Vulkan inventory probe (CI pending)
+
+- Added Android NDK Vulkan loader/device enumeration through JNI.
+- Captures loader API, surface extension availability, instance creation, physical-device count, graphics queue presence, swapchain extension and device identifiers.
+- Added Kotlin snapshot parsing and regression tests for missing/partial capability states.
+- Probe does not create VkSurfaceKHR or validate presentation; GLES2 remains the only active renderer.

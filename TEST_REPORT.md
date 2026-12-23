@@ -1,9 +1,9 @@
 # Test Report
 
-## Latest verified CI — M008 hardening
+## Latest verified CI — M009 backend boundary
 
-- Commit: `3d804c2e6dbff0f6d412911197ac52948134a6aa`.
-- Workflow: [Android CI #286](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51381510506).
+- Commit: `0226c6df045f7e62313c4ec99e9d4ea00dfb2ba1`.
+- Workflow: [Android CI #287](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51389033919).
 - Result: **Passed**.
 - Native CMake build: passed.
 - Native CTest: passed.
@@ -11,8 +11,8 @@
 - Android debug APK assembly: passed.
 - Debug APK artifact upload: passed.
 - Artifact name: `vagabond-studio-debug-apk`.
-- Artifact archive size: 16,397,132 bytes.
-- Artifact archive digest: `sha256:87b014bd95a51a1a32f295612cdbbfec847b8867a9a142323f19b66e820cddad`.
+- Artifact archive size: 16,397,213 bytes.
+- Artifact archive digest: `sha256:9fe0a91a3b13df6bbb2fe765bb3b401fde21fe9bd2b302f726453090531e92e`.
 - The size and digest refer to the GitHub Actions ZIP artifact, not the extracted APK.
 - Artifact is a debug build, not a signed release APK.
 
@@ -53,3 +53,12 @@ No physical-device validation is recorded. HONOR 400 Pro remains an unconfirmed 
 ## M009 backend contract
 
 The preview-controller interface and MainActivity integration are being submitted for CI validation. This interface does not add Vulkan code or alter the GLES2 rendering implementation.
+
+
+## M009 native Vulkan inventory probe (pending CI)
+
+- Native JNI probe inventories loader API version, VK_KHR_surface / VK_KHR_android_surface instance extensions, VkInstance creation, physical-device count, graphics queue families and VK_KHR_swapchain device extension.
+- Kotlin parsing rejects incomplete snapshots and identifies candidates for further Android-surface testing.
+- Tests cover missing loader, failed instance, missing graphics queue, missing swapchain extension, missing Android surface extension and malformed input.
+- The probe deliberately does not claim presentation support: VkSurfaceKHR, surface formats, present modes and vkGetPhysicalDeviceSurfaceSupportKHR require a real Android native window and remain unimplemented.
+- Vulkan is not selectable; GLES2 remains the only renderer.
