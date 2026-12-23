@@ -6,7 +6,7 @@ Vagabond Studio is an offline-first Android visual studio for creating, editing 
 
 The development branch contains a Kotlin/Jetpack Compose editor, a native C++20/NDK/JNI core, an OpenGL ES 2.0 preview, six first-pass procedural scene node types, scene editing controls and local multi-project persistence with autosave and validated .vgs backup/restore.
 
-Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality selection, bounded native particle budgets, GLES2 render-target scaling and display-aware frame scheduling are implemented. M008 passed Android CI #285 on commit `4e8217761180aa55efca8b891e3799f8393ace1f` ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674)). The CI debug artifact archive is 16,397,124 bytes with SHA-256 `a3dffae5a0d7e432a9f2ef91259ad4a6e0ae30a08647d548f8027d4fafa25a7f`. This is archive metadata, not the extracted APK digest. There is no implemented Vulkan renderer, signed release APK or physical-device validation yet. See PROJECT_STATUS.md and TEST_REPORT.md.
+Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality selection, enforced native/GLES particle budgets, GLES2 render-target scaling and display-aware frame scheduling are implemented. The latest Vulkan loader/device inventory probe passed Android CI #288 on commit `120626147fdf5b8ab66cbe4925e0cab98a6a18e8` ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51396877563)). It is diagnostic-only: there is no Android surface/presentation validation or Vulkan renderer. GLES2 remains the only active renderer. The CI artifact is a debug APK archive, not a signed release; physical-device validation is still outstanding. See PROJECT_STATUS.md and TEST_REPORT.md.
 
 ## Product decisions
 
@@ -22,7 +22,7 @@ Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality sele
 - Kotlin and Jetpack Compose for UI and editor workflows.
 - C++20, Android NDK and CMake for bounded native scene/particle operations.
 - OpenGL ES 2.0 preview currently implemented on GLSurfaceView.
-- Vulkan is planned, not implemented.
+- Vulkan loader/device inventory exists for diagnostics only; no Vulkan surface, swapchain or renderer yet.
 - App-private project files and validated declarative scene documents; no arbitrary imported code execution.
 
 ## Safety and preservation

@@ -741,7 +741,7 @@ private fun StudioHome(
                     }
                 }
                 Text(
-                    "Profile targets (not yet enforced): ≤${budget.maxParticles} particles · ${(budget.renderScale * 100).toInt()}% render scale · ${budget.targetFramesPerSecond} FPS",
+                    "Active enforced preview budget: ≤${budget.maxParticles} particles · ${(budget.renderScale * 100).toInt()}% render scale · ${budget.targetFramesPerSecond} FPS",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
