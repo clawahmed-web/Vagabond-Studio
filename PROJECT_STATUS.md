@@ -1,7 +1,8 @@
 # Project Status
 
-**Current milestone:** M009 — Vulkan loader/device inventory and Android surface-specific presentation diagnostics implemented and CI-verified; M010 swapchain smoke renderer is next.
+**Current milestone:** M010 — deterministic swapchain policy planner added; first CI run exposed one incorrect test expectation, now corrected and awaiting CI re-run. No Vulkan swapchain or renderer exists.
 **Working branch:** `feature/gl-capability-diagnostics`
+**Current branch head before test correction:** `0d932b96acaf2d5f3c1d2d840d228d518692f031`
 **Latest verified commit:** `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`
 **Latest CI:** [Android CI #294 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148)
 **Debug artifact:** `vagabond-studio-debug-apk`, archive 16,431,613 bytes, SHA-256 `35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610` (ZIP archive, not extracted APK).
@@ -30,6 +31,10 @@
 - Lifecycle-aware Choreographer scheduling for 30/45/60 FPS targets, with phase reset on refresh-rate and target-FPS changes.
 - UI-facing `PreviewBackendController` contract implemented by the GLES2 view.
 - M009 native Vulkan inventory plus Android Surface diagnostic: temporary VkSurfaceKHR creation, graphics/present queue checks, surface capabilities, formats and present modes; diagnostic-only, no swapchain or renderer.
+
+## Latest attempted M010 CI (not passing)
+
+Android CI #295 ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51466050026)) passed native CMake/CTest and Kotlin compilation, but failed one Kotlin assertion: the test incorrectly rejected MAILBOX-only present-mode support. The test has been corrected to accept MAILBOX and still reject missing required image usage. APK assembly/upload were skipped. This run is not counted as a pass; CI #294 remains the latest verified baseline.
 
 ## M009 verified evidence
 

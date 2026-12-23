@@ -2,7 +2,7 @@
 
 ## M010 — minimal Vulkan smoke renderer
 
-**Latest CI baseline:** [Android CI #294 passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148). A pure Kotlin swapchain policy planner is being introduced first; it does not create Vulkan objects or enable the renderer.
+**Latest passing baseline:** [Android CI #294 passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148). CI #295 ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51466050026)) exposed one incorrect MAILBOX-only test expectation; corrected in the latest branch commit, pending CI.
 
 M009 loader/device inventory and Android Surface-specific diagnostics are implemented. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`. Continue with the first actual Vulkan rendering path; diagnostics alone do not make Vulkan an available renderer.
 

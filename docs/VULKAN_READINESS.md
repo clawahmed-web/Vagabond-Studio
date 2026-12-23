@@ -12,6 +12,10 @@
 - Android API level and manifest feature declarations are not proof that a particular device has a usable Vulkan driver or presentation path.
 - CI validates compilation and unit tests, not physical GPU behavior.
 
+## M010 policy-planning status
+
+A Kotlin-only swapchain policy planner has been added to choose a supported format, present mode, image count, extent, usage flags and composite-alpha flag from a supplied capability snapshot. It does not call Vulkan or own resources. CI #295 passed native CTest but failed one unit-test assertion because the test incorrectly rejected MAILBOX-only support; that expectation has been corrected and is awaiting CI re-run. The planner is not yet connected to live Vulkan capabilities.
+
 ## Integration boundary
 
 `PreviewBackendController` is the UI-facing command/lifecycle contract. The existing GLES2 view implements it; this is an architectural seam only and does not imply a Vulkan implementation. A future Vulkan backend must own its native window and all Vulkan resources on a dedicated rendering thread, handle surface recreation and teardown, and expose the same scene/quality/lifecycle operations.

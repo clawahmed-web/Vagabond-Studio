@@ -58,12 +58,14 @@ class VulkanSwapchainPolicyTest {
         assertEquals(3, plan.imageCount)
     }
 
-    @Test fun rejectsMissingRequiredUsageOrFifoPresentMode() {
+    @Test fun rejectsMissingRequiredUsageAndAcceptsMailboxOnlySupport() {
         assertNull(VulkanSwapchainPolicy.choose(support(usage = 0x1), 640, 480, emptyList()))
-        assertNull(VulkanSwapchainPolicy.choose(
+        val mailboxOnly = VulkanSwapchainPolicy.choose(
             support(modes = setOf(VulkanSwapchainPolicy.PresentMode.MAILBOX)),
             640, 480, emptyList()
-        ))
+        )
+        assertNotNull(mailboxOnly)
+        assertEquals(VulkanSwapchainPolicy.PresentMode.MAILBOX, mailboxOnly?.presentMode)
     }
 
     @Test fun rejectsInvalidCountsExtentsAndEmptyFormats() {

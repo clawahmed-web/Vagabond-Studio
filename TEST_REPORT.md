@@ -1,5 +1,16 @@
 # Test Report
 
+## Latest attempted CI — M010 planner (failed; correction committed separately)
+
+- Commit tested: `0d932b96acaf2d5f3c1d2d840d228d518692f031`.
+- Workflow: [Android CI #295](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51466050026).
+- Native CMake build and CTest: passed.
+- Kotlin compilation: passed; unit tests: 107 completed, 1 failed.
+- Failing assertion: `VulkanSwapchainPolicyTest.rejectsMissingRequiredUsageOrFifoPresentMode`, which incorrectly expected MAILBOX-only support to be rejected. The planner's MAILBOX selection is valid; the test is corrected in the next commit.
+- APK assembly and artifact upload: skipped after the unit-test failure.
+- This run is not a passing verification. Latest passing baseline remains CI #294 below.
+
+
 ## Latest verified CI — M009 regression coverage
 
 - Commit: `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — M010 swapchain policy tests; CI failure diagnosed
+
+- CI #295 on commit `0d932b96acaf2d5f3c1d2d840d228d518692f031` built native C++ and passed CTest, but Kotlin unit tests failed one assertion in `VulkanSwapchainPolicyTest`; APK assembly and artifact upload were skipped.
+- Failure was a faulty test expectation: the planner correctly accepts MAILBOX when it is the only advertised present mode, but the test incorrectly expected rejection. Corrected the test to assert MAILBOX selection while retaining rejection coverage for missing required image-usage flags.
+- The policy planner itself compiled in CI; the suite reported 107 tests completed with one failed assertion.
+- Previous verified baseline remains CI #294 on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`; the correction is not considered verified until the next CI run passes.
+
+
 ## 2026-12-24 — M009 verification closed; M010 planning foundation
 
 - Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload.

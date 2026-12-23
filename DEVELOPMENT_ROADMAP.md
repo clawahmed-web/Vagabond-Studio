@@ -13,7 +13,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
 | M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
 | M009 | Preview backend boundary, Vulkan inventory and Android surface diagnostics | Implemented; CI #294 passed; physical-device validation pending |
-| M010 | Minimal Vulkan swapchain smoke renderer | Planned; gated on separate render-thread and Surface lifecycle |
+| M010 | Minimal Vulkan swapchain smoke renderer | In progress: pure Kotlin swapchain policy planner added; CI #295 found one incorrect test expectation, corrected and awaiting re-run; no Vulkan objects/renderer yet |
 | M011 | Image import, glyph rendering, textures and material system | Planned |
 | M012 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
 | M013 | Optional online catalog/download/sync with offline resilience | Planned |
