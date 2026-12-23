@@ -53,6 +53,7 @@ private class FlowerPreviewRenderer(
     private var timeHandle = -1
     private var roundPointsHandle = -1
     private var transformHandle = -1
+    private var opacityHandle = -1
     private var petalBuffer: FloatBuffer? = null
     private var particleBuffer: FloatBuffer? = null
     private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
@@ -80,7 +81,10 @@ private class FlowerPreviewRenderer(
         timeHandle = GLES20.glGetUniformLocation(program, "uTime")
         roundPointsHandle = GLES20.glGetUniformLocation(program, "uRoundPoints")
         transformHandle = GLES20.glGetUniformLocation(program, "uTransform")
-        if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0 || transformHandle < 0) {
+        opacityHandle = GLES20.glGetUniformLocation(program, "uOpacity")
+        if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0 ||
+            transformHandle < 0 || opacityHandle < 0
+        ) {
             GLES20.glDeleteProgram(program)
             program = 0
             postStatus("OpenGL ES active; required shader inputs unavailable")
@@ -134,14 +138,16 @@ private class FlowerPreviewRenderer(
                         vertexCount = PETAL_VERTEX_COUNT,
                         mode = GLES20.GL_TRIANGLES,
                         roundPoints = false,
-                        transform = transform
+                        transform = transform,
+                        opacity = node.opacity
                     )
                     SceneNodeType.PARTICLE_EMITTER -> drawGeometry(
                         buffer = particleBuffer ?: return,
                         vertexCount = PARTICLE_COUNT,
                         mode = GLES20.GL_POINTS,
                         roundPoints = true,
-                        transform = transform
+                        transform = transform,
+                        opacity = node.opacity
                     )
                     // Other node types remain editable but are not drawn until their
                     // dedicated GLES geometry is implemented.
@@ -158,11 +164,13 @@ private class FlowerPreviewRenderer(
         vertexCount: Int,
         mode: Int,
         roundPoints: Boolean,
-        transform: FloatArray = IDENTITY_TRANSFORM
+        transform: FloatArray = IDENTITY_TRANSFORM,
+        opacity: Float = 1f
     ) {
         buffer.position(0)
         GLES20.glUniform1f(roundPointsHandle, if (roundPoints) 1f else 0f)
         GLES20.glUniformMatrix4fv(transformHandle, 1, false, transform, 0)
+        GLES20.glUniform1f(opacityHandle, opacity.coerceIn(0f, 1f))
 
         val positions = buffer.duplicate().apply { position(0) }
         val colors = buffer.duplicate().apply { position(2) }
@@ -339,12 +347,13 @@ private class FlowerPreviewRenderer(
             attribute vec4 aColor;
             uniform float uTime;
             uniform mat4 uTransform;
+            uniform float uOpacity;
             varying vec4 vColor;
             void main() {
                 vec2 p = aPosition;
                 gl_Position = uTransform * vec4(p, 0.0, 1.0);
                 gl_PointSize = 5.0 + 2.0 * (0.5 + 0.5 * sin(uTime * 2.0 + aPosition.x * 9.0));
-                vColor = aColor;
+                vColor = vec4(aColor.rgb, aColor.a * uOpacity);
             }
         """
 
