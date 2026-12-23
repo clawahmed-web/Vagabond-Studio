@@ -71,27 +71,37 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_updateInto(
     const jlong capacity = env->GetDirectBufferCapacity(snapshotBuffer);
     if (output == nullptr || capacity < 3) return 0;
 
-    std::lock_guard<std::mutex> lock(gParticleMutex);
-    const auto found = gParticleSystems.find(handle);
-    if (found == gParticleSystems.end()) return 0;
+    try {
+        std::lock_guard<std::mutex> lock(gParticleMutex);
+        const auto found = gParticleSystems.find(handle);
+        if (found == gParticleSystems.end()) return 0;
 
-    found->second->update(deltaSeconds);
-    const auto& particles = found->second->particles();
-    const auto maxCount = static_cast<std::size_t>(capacity / 3);
-    const auto count = std::min(particles.size(), maxCount);
-    for (std::size_t index = 0; index < count; ++index) {
-        const auto offset = index * 3U;
-        output[offset] = particles[index].position.x;
-        output[offset + 1U] = particles[index].position.y;
-        output[offset + 2U] = particles[index].opacity;
+        found->second->update(deltaSeconds);
+        const auto& particles = found->second->particles();
+        const auto maxCount = static_cast<std::size_t>(capacity / 3);
+        const auto count = std::min(particles.size(), maxCount);
+        for (std::size_t index = 0; index < count; ++index) {
+            const auto offset = index * 3U;
+            output[offset] = particles[index].position.x;
+            output[offset + 1U] = particles[index].position.y;
+            output[offset + 2U] = particles[index].opacity;
+        }
+        return static_cast<jint>(count);
+    } catch (...) {
+        // Keep native failures contained at the JNI boundary; the renderer treats
+        // a zero count as an empty frame and can continue rendering other layers.
+        return 0;
     }
-    return static_cast<jint>(count);
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_destroy(
     JNIEnv*, jobject, jlong handle) {
     if (handle <= 0) return;
-    std::lock_guard<std::mutex> lock(gParticleMutex);
-    gParticleSystems.erase(handle);
+    try {
+        std::lock_guard<std::mutex> lock(gParticleMutex);
+        gParticleSystems.erase(handle);
+    } catch (...) {
+        // Destruction is best-effort and must never unwind through the JNI ABI.
+    }
 }
