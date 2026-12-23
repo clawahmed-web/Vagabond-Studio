@@ -29,6 +29,12 @@ class SceneProjectStore(private val directory: File) {
     fun save(scene: SceneDocument) {
         val errors = scene.validate()
         require(errors.isEmpty()) { "Scene is invalid: ${errors.joinToString("; ")}" }
+        validateStringSize(scene.id, MAX_SCENE_ID_BYTES, "Scene id")
+        validateStringSize(scene.name, MAX_SCENE_NAME_BYTES, "Scene name")
+        scene.nodes.forEach { node ->
+            validateStringSize(node.id, MAX_NODE_ID_BYTES, "Node id")
+            node.parentId?.let { validateStringSize(it, MAX_NODE_ID_BYTES, "Parent id") }
+        }
 
         if (!directory.exists() && !directory.mkdirs()) {
             throw IOException("Unable to create project storage directory")
@@ -105,6 +111,12 @@ class SceneProjectStore(private val directory: File) {
         val errors = scene.validate()
         if (errors.isNotEmpty()) throw IOException("Stored project is invalid: ${errors.joinToString("; ")}")
         return scene
+    }
+
+    private fun validateStringSize(value: String, maximumBytes: Int, label: String) {
+        if (value.toByteArray(Charsets.UTF_8).size > maximumBytes) {
+            throw IOException("$label exceeds the storage limit")
+        }
     }
 
     private fun fileFor(sceneId: String): File {
@@ -191,6 +203,9 @@ class SceneProjectStore(private val directory: File) {
         private const val FORMAT_VERSION = 1
         private const val HEADER_BYTES = 20
         private const val MAX_PAYLOAD_BYTES = 4 * 1024 * 1024
+        private const val MAX_SCENE_ID_BYTES = 256
+        private const val MAX_SCENE_NAME_BYTES = 512
+        private const val MAX_NODE_ID_BYTES = 128
         private const val MAX_FILE_BYTES = HEADER_BYTES + MAX_PAYLOAD_BYTES
     }
 }
