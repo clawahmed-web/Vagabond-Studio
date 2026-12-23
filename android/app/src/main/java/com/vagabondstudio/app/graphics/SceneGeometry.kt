@@ -50,12 +50,13 @@ internal object SceneGeometry {
         return values.toFloatArray()
     }
 
-    fun ice(): FloatArray {
-        val values = ArrayList<Float>(ICE_VERTEX_COUNT * FLOATS_PER_VERTEX)
+    fun ice(facets: Int = ICE_FACETS): FloatArray {
+        val safeFacets = facets.coerceIn(4, 16)
+        val values = ArrayList<Float>(safeFacets * 3 * FLOATS_PER_VERTEX)
         val radius = 0.72f
-        for (facet in 0 until ICE_FACETS) {
-            val a0 = facet * (2f * PI / ICE_FACETS) - PI / 2f
-            val a1 = (facet + 1) * (2f * PI / ICE_FACETS) - PI / 2f
+        for (facet in 0 until safeFacets) {
+            val a0 = facet * (2f * PI / safeFacets) - PI / 2f
+            val a1 = (facet + 1) * (2f * PI / safeFacets) - PI / 2f
             val tint = if (facet % 2 == 0) 0.72f else 0.48f
             append(values, 0f, 0f, 0.68f, 0.91f, 1f, 0.96f)
             append(values, cos(a0) * radius, sin(a0) * radius, tint, 0.88f, 1f, 0.92f)
@@ -80,11 +81,12 @@ internal object SceneGeometry {
         return values.toFloatArray()
     }
 
-    fun pointCloud(): FloatArray {
-        val values = FloatArray(POINT_CLOUD_COUNT * FLOATS_PER_VERTEX)
-        for (index in 0 until POINT_CLOUD_COUNT) {
+    fun pointCloud(count: Int = POINT_CLOUD_COUNT): FloatArray {
+        val safeCount = count.coerceIn(16, POINT_CLOUD_COUNT)
+        val values = FloatArray(safeCount * FLOATS_PER_VERTEX)
+        for (index in 0 until safeCount) {
             val offset = index * FLOATS_PER_VERTEX
-            val t = index.toFloat() / POINT_CLOUD_COUNT
+            val t = index.toFloat() / safeCount
             val angle = index * 2.3999632f
             val radius = 0.08f + 0.78f * sqrt(t)
             values[offset] = cos(angle) * radius

@@ -17,6 +17,7 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.roundToInt
 
 /**
  * Minimal real OpenGL ES 2.0 preview renderer.
@@ -63,8 +64,10 @@ private class FlowerPreviewRenderer(
     private var particleBuffer: FloatBuffer? = null
     private var waterBuffer: FloatBuffer? = null
     private var iceBuffer: FloatBuffer? = null
+    private var iceBuffers: Map<Int, FloatBuffer> = emptyMap()
     private var glyphBuffer: FloatBuffer? = null
     private var pointCloudBuffer: FloatBuffer? = null
+    private var pointCloudBuffers: Map<Int, FloatBuffer> = emptyMap()
     private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
     private var startNanos = 0L
 
@@ -110,8 +113,10 @@ private class FlowerPreviewRenderer(
         particleBuffer = directFloatBuffer(particleData)
         waterBuffer = directFloatBuffer(createWaterGeometry())
         iceBuffer = directFloatBuffer(createIceGeometry())
+        iceBuffers = (4..16).associateWith { facets -> directFloatBuffer(SceneGeometry.ice(facets)) }
         glyphBuffer = directFloatBuffer(createGlyphGeometry())
         pointCloudBuffer = directFloatBuffer(createPointCloudGeometry())
+        pointCloudBuffers = (16..POINT_CLOUD_COUNT step 16).associateWith { count -> directFloatBuffer(SceneGeometry.pointCloud(count)) }
         startNanos = System.nanoTime()
 
         val version = GLES20.glGetString(GLES20.GL_VERSION) ?: "OpenGL ES"
@@ -192,9 +197,11 @@ private class FlowerPreviewRenderer(
                         effectIntensity = node.effectIntensity,
                         effectSpeed = node.effectSpeed
                     )
-                    SceneNodeType.ICE_CRYSTAL -> drawGeometry(
-                        buffer = iceBuffer ?: return,
-                        vertexCount = ICE_VERTEX_COUNT,
+                    SceneNodeType.ICE_CRYSTAL -> {
+                        val facets = (4f + node.effectIntensity * 12f).roundToInt().coerceIn(4, 16)
+                        drawGeometry(
+                        buffer = iceBuffers[facets] ?: iceBuffer ?: return,
+                        vertexCount = facets * 3,
                         mode = GLES20.GL_TRIANGLES,
                         roundPoints = false,
                         transform = transform,
@@ -203,6 +210,7 @@ private class FlowerPreviewRenderer(
                         tintGreen = node.tintGreen,
                         tintBlue = node.tintBlue
                     )
+                    }
                     SceneNodeType.IMAGE_GLYPH_FIELD -> drawGeometry(
                         buffer = glyphBuffer ?: return,
                         vertexCount = GLYPH_VERTEX_COUNT,
@@ -214,9 +222,12 @@ private class FlowerPreviewRenderer(
                         tintGreen = node.tintGreen,
                         tintBlue = node.tintBlue
                     )
-                    SceneNodeType.POINT_CLOUD -> drawGeometry(
-                        buffer = pointCloudBuffer ?: return,
-                        vertexCount = POINT_CLOUD_COUNT,
+                    SceneNodeType.POINT_CLOUD -> {
+                        val density = ((16f + node.effectIntensity * (POINT_CLOUD_COUNT - 16)) / 16f)
+                            .roundToInt().times(16).coerceIn(16, POINT_CLOUD_COUNT)
+                        drawGeometry(
+                        buffer = pointCloudBuffers[density] ?: pointCloudBuffer ?: return,
+                        vertexCount = density,
                         mode = GLES20.GL_POINTS,
                         roundPoints = true,
                         transform = transform,
@@ -225,6 +236,7 @@ private class FlowerPreviewRenderer(
                         tintGreen = node.tintGreen,
                         tintBlue = node.tintBlue
                     )
+                    }
                 }
             }
         }

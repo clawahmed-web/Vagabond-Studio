@@ -353,6 +353,22 @@ private fun StudioHome(
                                         TextButton(onClick = { adjustSelected { it.copy(effectSpeed = (it.effectSpeed + 0.25f).coerceAtMost(4f)) } }) { Text("+") }
                                     }
                                 }
+                                SceneNodeType.ICE_CRYSTAL -> {
+                                    val facets = (4f + selected.effectIntensity * 12f).toInt()
+                                    Text("Crystal facets: $facets", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 1f / 12f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity + 1f / 12f).coerceAtMost(1f)) } }) { Text("+") }
+                                    }
+                                }
+                                SceneNodeType.POINT_CLOUD -> {
+                                    val density = (16f + selected.effectIntensity * 112f).toInt()
+                                    Text("Point density: $density / 128", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 1f / 7f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity + 1f / 7f).coerceAtMost(1f)) } }) { Text("+") }
+                                    }
+                                }
                                 else -> Unit
                             }
                             Text("Blend mode", style = MaterialTheme.typography.labelMedium)

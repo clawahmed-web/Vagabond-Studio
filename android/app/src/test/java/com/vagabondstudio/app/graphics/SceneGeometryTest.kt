@@ -16,6 +16,17 @@ class SceneGeometryTest {
     }
 
     @Test
+    fun iceFacetCountAndPointCloudDensityAreConfigurableAndBounded() {
+        assertEquals(4 * 3, SceneGeometry.ice(4).size / SceneGeometry.FLOATS_PER_VERTEX)
+        assertEquals(16 * 3, SceneGeometry.ice(16).size / SceneGeometry.FLOATS_PER_VERTEX)
+        assertEquals(4 * 3, SceneGeometry.ice(1).size / SceneGeometry.FLOATS_PER_VERTEX)
+        assertEquals(16, SceneGeometry.pointCloud(16).size / SceneGeometry.FLOATS_PER_VERTEX)
+        assertEquals(128, SceneGeometry.pointCloud(128).size / SceneGeometry.FLOATS_PER_VERTEX)
+        assertEquals(16, SceneGeometry.pointCloud(1).size / SceneGeometry.FLOATS_PER_VERTEX)
+        assertEquals(128, SceneGeometry.pointCloud(200).size / SceneGeometry.FLOATS_PER_VERTEX)
+    }
+
+    @Test
     fun allGeometryValuesAreFiniteAndColorsStayNormalized() {
         val meshes = listOf(
             SceneGeometry.flower(), SceneGeometry.water(), SceneGeometry.ice(),

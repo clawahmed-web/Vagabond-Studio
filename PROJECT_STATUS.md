@@ -3,10 +3,10 @@
 **Current milestone:** Android editor foundation, versioned local-draft persistence, six-node GLES preview, hierarchical transforms, per-layer RGB tint and Normal/Multiply/Additive blending  
 **Working branch:** `feature/project-persistence`  
 **Pull request:** [#3 — Add safe local project save and recovery](https://github.com/clawahmed-web/Vagabond-Studio/pull/3)  
-**Latest fully verified CI:** run #214 passed on commit `231f36443eb48ad3acc6cc0230c85aa7a99d4876`; native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload all passed. Artifact: 15,862,855 bytes; SHA-256 `195a4182a8258d30f876d0f949cfa5c7a2220551ab5b358b3ed929d804762530`.
-**Latest verified feature:** once-per-frame scene hierarchy matrix resolution; run #214 verifies the current head. Water/particle effect controls and storage format v4 are awaiting CI.
+**Latest fully verified CI:** run #216 passed on commit `e188ca755f78fea42590fde6d22ee253d1dd1cbd`; native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload all passed. Artifact: 15,872,657 bytes; SHA-256 `977722acb05a19dc60607839015fe596bb2faeb1a24393452f02ebd37025241d`.
+**Latest verified feature:** water/particle effect controls and storage format v4, verified by CI #216. Ice facet and Point Cloud density controls are the next unverified change.
 **Latest follow-up changes:** scene hierarchy matrix resolution has been optimized to resolve all visible nodes once per frame; additional tests cover a 2,000-node chain. This follow-up is pending CI.  
-**APK:** [CI run #214 artifact](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51306246507) includes blend modes, storage v3 and hierarchy optimization; effect controls require a new build.  
+**APK:** [CI run #216 artifact](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51316304496) includes water/particle effect controls and storage v4. The new Ice/Point Cloud controls require a new build.  
 **Physical-device validation:** Not started
 
 ## Repository and review state
@@ -38,7 +38,7 @@
 ## Remaining implementation boundaries
 
 - Water and Ice are first-pass primitive geometry; Glyph Field is abstract procedural marks, not imported text/image glyphs; Point Cloud is a deterministic spiral. These are not final simulations.
-- Per-layer RGB tint and Normal/Multiply/Additive blend modes are implemented. Water wave amplitude/speed and particle size/motion speed are now exposed as effect-specific controls in source; v1-v3 projects migrate to safe defaults. These changes await CI and device validation. Ice facet-count and Point Cloud density controls remain unimplemented.
+- Per-layer RGB tint and Normal/Multiply/Additive blend modes are implemented. Water wave amplitude/speed, particle point size/pulse speed, Ice facet count and Point Cloud density are exposed as effect-specific controls in source. Ice geometry is generated from 4–16 facets; Point Cloud preview uses 16–128 points. The latest controls await CI and device validation.
 - The C++ particle simulation is not connected to the GLES draw path.
 - Vulkan and runtime backend selection/fallback are not implemented.
 - Quality selection is currently provisional; device telemetry, adaptive smoothing and hysteresis remain pending.
