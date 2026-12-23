@@ -40,7 +40,10 @@ class SceneProjectStoreTest {
                     type = SceneNodeType.PARTICLE_EMITTER,
                     parentId = "root",
                     opacity = 0.75f,
-                    visible = false
+                    visible = false,
+                    tintRed = 0.25f,
+                    tintGreen = 0.5f,
+                    tintBlue = 0.9f
                 )
             )
         )
@@ -59,6 +62,21 @@ class SceneProjectStoreTest {
     fun invalidSceneIsNotPersisted() {
         SceneProjectStore(directory).save(
             SceneDocument(id = "bad", name = "Invalid", width = 0, height = 100)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidTintIsRejectedBeforePersistence() {
+        SceneProjectStore(directory).save(
+            SceneDocument(
+                id = "bad-tint",
+                name = "Bad tint",
+                width = 64,
+                height = 64,
+                nodes = listOf(
+                    SceneNode("node", SceneNodeType.FLOWER, tintRed = 1.1f)
+                )
+            )
         )
     }
 
