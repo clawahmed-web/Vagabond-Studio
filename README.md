@@ -1,60 +1,50 @@
 # Vagabond Studio
 
-Vagabond Studio is an offline-first Android creative studio for building animated, particle-driven and image-derived visual scenes. It consolidates five visual experiment families—Vagabond, Ice Flower, Koi Pond, Flame Lily and Higanbana—behind one native Android application and a reusable graphics engine.
+Vagabond Studio is an offline-first Android visual studio for creating, editing and exporting procedural animated scenes without writing code. It brings five creative families—Vagabond, Ice Flower, Koi Pond, Flame Lily and Higanbana—into one native Android application.
 
-## Project status
+## Current implementation status
 
-**Stage:** Foundation / product and architecture specification  
-**Android application:** Not yet implemented  
-**APK:** Not yet built or tested  
-**Source-port status:** Not started; source licenses and assets must be audited first
+The development branch contains a Kotlin/Jetpack Compose editor, a native C++/JNI scene and particle core, a real OpenGL ES 2.0 preview, six first-pass procedural scene node types, scene editing controls, and local multi-project persistence with autosave and validated .vgs backup/restore.
 
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256ebed8 (CI run [#249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976)). A new runtime GLES capability diagnostics milestone is in progress; its CI result is pending. There is no verified Vulkan renderer, signed release APK, or physical-device validation yet. See PROJECT_STATUS.md.
 
-## Product principles
+## Product decisions
 
-- Offline creation, editing, saving and local export are core capabilities.
-- Online services are optional and must not block local workflows.
-- Prefer native Android components and a native graphics engine; do not assume desktop Python/Pygame/ModernGL code can run unchanged on Android.
-- Use Vulkan when supported and a tested OpenGL ES fallback where appropriate.
-- Adapt quality to device capability and thermal state, while allowing manual overrides.
-- Importable templates are declarative data, never arbitrary executable code.
-- Preserve user projects; never silently discard or overwrite user content.
-- Reuse code and assets only after reviewing each source repository's license and provenance.
+- **Platform:** Android is the primary deployment target.
+- **Distribution:** Direct APK only; no app-store dependency.
+- **Quality:** Automatic selection with manual Low, Balanced, High and Ultra controls.
+- **Connectivity:** Core creation and editing work offline; online features are optional.
+- **Audience:** Visual editor and declarative templates; no coding required for normal creative workflows.
+- **Device coverage:** Broad Android compatibility, including low-memory devices where APIs permit. HONOR 400 Pro is not confirmed as the final test device.
 
-## Source inspiration
+## Architecture
 
-The intended source projects are the public repositories `koinoxlovesentropy/vagabond`, `ice-flower`, `koi-pond`, `flame-lily` and `higanbana`. They are separate projects and are not presumed to grant compatible reuse rights. A source and asset audit is a release gate.
+- Kotlin and Jetpack Compose for UI and editor workflows.
+- C++20, Android NDK and CMake for bounded native scene/particle operations.
+- OpenGL ES 2.0 preview currently implemented in Kotlin on GLSurfaceView.
+- Vulkan is planned, not implemented.
+- App-private project files and validated declarative scene documents; no arbitrary imported code execution.
 
-## Proposed technology
+## Safety and preservation
 
-- Kotlin and Jetpack Compose for Android UI.
-- C++ with Android NDK and CMake for performance-critical engine components.
-- Vulkan with OpenGL ES fallback.
-- GLSL shaders, with SPIR-V compilation for Vulkan pipelines.
-- Room/SQLite for project metadata; app-private files for project assets.
-- DataStore for preferences; Kotlin coroutines and Flow for asynchronous work.
-- HTTPS for optional template and pack downloads.
-
-## Build status
-
-An initial Android Gradle/Compose application, JNI bridge, native scene/particle core and OpenGL ES preview now exist on the development branch. A first explicit local-draft save/recovery implementation and initial editor-to-GLES scene binding are under CI validation on `feature/project-persistence`. A baseline debug APK was built by CI before the latest preview/editor additions; it is not evidence for the current source. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact validation boundaries.
+- Offline project editing is not blocked by network access.
+- Imported projects are size-, version-, checksum- and schema-validated.
+- Corrupt project files are preserved for recovery; imports receive new IDs and cannot overwrite existing projects.
+- User projects and assets are never deleted as a performance optimization.
+- Upstream code and assets require license/provenance review; third-party artwork is not bundled without permission.
 
 ## Documentation
 
-- [Product specification](docs/PRODUCT_SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Graphics engine](docs/GRAPHICS_ENGINE.md)
-- [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
-- [OpenGL ES preview implementation](docs/GRAPHICS_ENGINE.md#3-opengl-es-20-preview--implemented-foundation)
-- [Scene editor foundation](docs/SCENE_EDITOR.md)
-- [Local project storage](docs/PROJECT_STORAGE.md)
-- [Scene-to-renderer binding](docs/RENDERER_BINDING.md)
-- [Adaptive quality](docs/QUALITY_SYSTEM.md)
-- [Initial performance budgets](docs/PERFORMANCE_BUDGETS.md)
-- [Template format and safety](docs/TEMPLATE_FORMAT.md)
-- [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
-- [Test plan](docs/TEST_PLAN.md)
-- [Native engine tests](docs/NATIVE_TESTS.md)
-- [Acceptance criteria](docs/ACCEPTANCE_CRITERIA.md)
-- [Roadmap](docs/ROADMAP.md)
+- Project status: PROJECT_STATUS.md
+- Development roadmap: DEVELOPMENT_ROADMAP.md
+- Changelog: CHANGELOG.md
+- Test report: TEST_REPORT.md
+- Next task: NEXT_TASK.md
+- Product specification: docs/PRODUCT_SPEC.md
+- Architecture: docs/ARCHITECTURE.md
+- Graphics engine: docs/GRAPHICS_ENGINE.md
+- Adaptive quality: docs/QUALITY_SYSTEM.md
+- Project storage: docs/PROJECT_STORAGE.md
+- Scene editor: docs/SCENE_EDITOR.md
+- Device compatibility: docs/DEVICE_COMPATIBILITY.md
+- Source audit: docs/SOURCE_AUDIT.md
