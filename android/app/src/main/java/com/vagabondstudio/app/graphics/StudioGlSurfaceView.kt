@@ -36,6 +36,11 @@ class StudioGlSurfaceView(
         queueEvent { renderer.updateScene(scene) }
     }
 
+    override fun onDetachedFromWindow() {
+        queueEvent { renderer.release() }
+        super.onDetachedFromWindow()
+    }
+
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
@@ -78,6 +83,15 @@ private class FlowerPreviewRenderer(
 
     fun updateScene(value: SceneDocument) {
         scene = value
+    }
+
+    fun release() {
+        if (nativeParticleHandle != 0L) {
+            nativeParticleBridge.destroy(nativeParticleHandle)
+            nativeParticleHandle = 0L
+        }
+        nativeParticleAvailable = false
+        activeParticleCount = 0
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -193,7 +207,7 @@ private class FlowerPreviewRenderer(
                     )
                     SceneNodeType.PARTICLE_EMITTER -> drawGeometry(
                         buffer = particleBuffer ?: return,
-                        vertexCount = PARTICLE_COUNT,
+                        vertexCount = activeParticleCount,
                         mode = GLES20.GL_POINTS,
                         roundPoints = true,
                         transform = transform,
@@ -343,7 +357,7 @@ private class FlowerPreviewRenderer(
                 val target = index * FLOATS_PER_VERTEX
                 particleData[target] = snapshot[source]
                 particleData[target + 1] = snapshot[source + 1]
-                particleData[target + 2] = 0.45f + 0.45f * ((index % 7) / 7f)
+                particleData[target + 2] = (snapshot[source + 2] / 2.5f).coerceIn(0.25f, 2f)
                 particleData[target + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
                 particleData[target + 4] = 0.85f
                 particleData[target + 5] = snapshot[source + 3].coerceIn(0f, 1f)
@@ -357,7 +371,7 @@ private class FlowerPreviewRenderer(
                 val radius = 0.48f + 0.10f * sin(seed * 1.71f)
                 particleData[offset] = cos(angle) * radius
                 particleData[offset + 1] = sin(angle) * radius
-                particleData[offset + 2] = 0.45f + 0.45f * ((index % 7) / 7f)
+                particleData[offset + 2] = 1f
                 particleData[offset + 3] = 0.65f + 0.30f * ((index % 5) / 5f)
                 particleData[offset + 4] = 0.85f
                 particleData[offset + 5] = 0.75f
@@ -531,7 +545,7 @@ private class FlowerPreviewRenderer(
                 }
                 gl_Position = uTransform * vec4(p, 0.0, 1.0);
                 float pulse = 0.5 + 0.5 * sin(uTime * max(uEffectSpeed, 0.1) + aPosition.x * 9.0);
-                gl_PointSize = uEffectType > 1.5 ? 3.0 + uEffectIntensity * 8.0 + pulse * 2.0 : 5.0 + 2.0 * pulse;
+                gl_PointSize = (uEffectType > 1.5 ? 3.0 + uEffectIntensity * 8.0 + pulse * 2.0 : 5.0 + 2.0 * pulse) * max(aColor.r, 0.25);
                 vColor = vec4(aColor.rgb * uTint, aColor.a * uOpacity);
             }
         """
