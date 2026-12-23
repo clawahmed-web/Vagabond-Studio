@@ -87,11 +87,14 @@ class SceneProjectStore(private val directory: File) {
             throw IOException("Project file size or type is invalid")
         }
 
+        var storedVersion = FORMAT_VERSION
         val payload = FileInputStream(source).use { fileInput ->
             DataInputStream(fileInput).use { input ->
                 if (input.readInt() != MAGIC) throw IOException("Project file signature is invalid")
-                val version = input.readInt()
-                if (version != FORMAT_VERSION) throw IOException("Unsupported project format version: $version")
+                storedVersion = input.readInt()
+                if (storedVersion !in MIN_SUPPORTED_FORMAT_VERSION..FORMAT_VERSION) {
+                    throw IOException("Unsupported project format version: $storedVersion")
+                }
                 val payloadLength = input.readInt()
                 if (payloadLength !in 1..MAX_PAYLOAD_BYTES || payloadLength != source.length().toInt() - HEADER_BYTES) {
                     throw IOException("Project payload length is invalid")
@@ -106,7 +109,7 @@ class SceneProjectStore(private val directory: File) {
             }
         }
 
-        val scene = decodeScene(payload)
+        val scene = decodeScene(payload, storedVersion)
         if (scene.id != sceneId) throw IOException("Project identity does not match the requested scene")
         val errors = scene.validate()
         if (errors.isNotEmpty()) throw IOException("Stored project is invalid: ${errors.joinToString("; ")}")
@@ -145,12 +148,15 @@ class SceneProjectStore(private val directory: File) {
                 output.writeFloat(node.rotationRadians)
                 output.writeFloat(node.opacity)
                 output.writeBoolean(node.visible)
+                output.writeFloat(node.tintRed)
+                output.writeFloat(node.tintGreen)
+                output.writeFloat(node.tintBlue)
             }
         }
         return bytes.toByteArray()
     }
 
-    private fun decodeScene(payload: ByteArray): SceneDocument {
+    private fun decodeScene(payload: ByteArray, formatVersion: Int): SceneDocument {
         try {
             DataInputStream(ByteArrayInputStream(payload)).use { input ->
                 val id = input.readUTF()
@@ -169,16 +175,28 @@ class SceneProjectStore(private val directory: File) {
                     val type = SceneNodeType.entries.getOrNull(typeIndex)
                         ?: throw IOException("Stored scene contains an unknown node type")
                     val parentId = if (input.readBoolean()) input.readUTF() else null
+                    val x = input.readFloat()
+                    val y = input.readFloat()
+                    val scale = input.readFloat()
+                    val rotation = input.readFloat()
+                    val opacity = input.readFloat()
+                    val visible = input.readBoolean()
+                    val tintRed = if (formatVersion >= 2) input.readFloat() else 1f
+                    val tintGreen = if (formatVersion >= 2) input.readFloat() else 1f
+                    val tintBlue = if (formatVersion >= 2) input.readFloat() else 1f
                     nodes += SceneNode(
                         id = nodeId,
                         type = type,
                         parentId = parentId,
-                        x = input.readFloat(),
-                        y = input.readFloat(),
-                        scale = input.readFloat(),
-                        rotationRadians = input.readFloat(),
-                        opacity = input.readFloat(),
-                        visible = input.readBoolean()
+                        x = x,
+                        y = y,
+                        scale = scale,
+                        rotationRadians = rotation,
+                        opacity = opacity,
+                        visible = visible,
+                        tintRed = tintRed,
+                        tintGreen = tintGreen,
+                        tintBlue = tintBlue
                     )
                 }
                 if (input.read() != -1) throw IOException("Unexpected data inside project payload")
@@ -200,7 +218,8 @@ class SceneProjectStore(private val directory: File) {
 
     companion object {
         private const val MAGIC = 0x56475343 // VGSC
-        private const val FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = 2
+        private const val MIN_SUPPORTED_FORMAT_VERSION = 1
         private const val HEADER_BYTES = 20
         private const val MAX_PAYLOAD_BYTES = 4 * 1024 * 1024
         private const val MAX_SCENE_ID_BYTES = 256
