@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.vagabondstudio.app.model.SceneDocument
+import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import java.nio.ByteBuffer
@@ -142,6 +143,7 @@ private class FlowerPreviewRenderer(
             updateParticles(elapsed)
             activeScene.nodes.asSequence().filter { it.visible }.forEach { node ->
                 val transform = SceneTransform.worldMatrix(activeScene, node) ?: return@forEach
+                applyBlendMode(node.blendMode)
                 when (node.type) {
                     SceneNodeType.FLOWER -> drawGeometry(
                         buffer = petalBuffer ?: return,
@@ -214,6 +216,24 @@ private class FlowerPreviewRenderer(
         }
 
         GLES20.glUseProgram(0)
+    }
+
+    /** Selects an ES 2.0 fixed-function blend equation for the current layer. */
+    private fun applyBlendMode(blendMode: SceneBlendMode) {
+        when (blendMode) {
+            SceneBlendMode.NORMAL -> GLES20.glBlendFuncSeparate(
+                GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+                GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA
+            )
+            SceneBlendMode.MULTIPLY -> GLES20.glBlendFuncSeparate(
+                GLES20.GL_DST_COLOR, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+                GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA
+            )
+            SceneBlendMode.ADDITIVE -> GLES20.glBlendFuncSeparate(
+                GLES20.GL_SRC_ALPHA, GLES20.GL_ONE,
+                GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA
+            )
+        }
     }
 
     private fun drawGeometry(
