@@ -2,6 +2,7 @@ package com.vagabondstudio.app.editor
 
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
+import java.util.ArrayDeque
 
 sealed interface SceneEditOutcome {
     data class Applied(val state: SceneEditorState) : SceneEditOutcome
@@ -41,16 +42,17 @@ data class SceneEditorState(
             return SceneEditOutcome.Rejected(listOf("Node does not exist"))
         }
 
+        val childrenByParent = scene.nodes.filter { it.parentId != null }.groupBy { it.parentId!! }
         val removedIds = mutableSetOf(nodeId)
-        var changed: Boolean
-        do {
-            changed = false
-            scene.nodes.forEach { node ->
-                if (node.parentId != null && node.parentId in removedIds && removedIds.add(node.id)) {
-                    changed = true
-                }
+        val pending = ArrayDeque<String>()
+        pending.addLast(nodeId)
+
+        while (pending.isNotEmpty()) {
+            val parentId = pending.removeFirst()
+            childrenByParent[parentId].orEmpty().forEach { child ->
+                if (removedIds.add(child.id)) pending.addLast(child.id)
             }
-        } while (changed)
+        }
 
         return applyCandidate(scene.copy(nodes = scene.nodes.filterNot { it.id in removedIds }))
     }
