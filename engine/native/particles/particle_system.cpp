@@ -8,6 +8,19 @@ namespace vagabond {
 
 ParticleSystem::ParticleSystem(ParticleEmitterConfig config)
     : config_(config), randomState_(config.randomSeed == 0 ? 1U : config.randomSeed) {
+    if (!std::isfinite(config_.origin.x)) config_.origin.x = 0.0F;
+    if (!std::isfinite(config_.origin.y)) config_.origin.y = 0.0F;
+    if (!std::isfinite(config_.acceleration.x)) config_.acceleration.x = 0.0F;
+    if (!std::isfinite(config_.acceleration.y)) config_.acceleration.y = 0.0F;
+    if (!std::isfinite(config_.directionRadians)) config_.directionRadians = 0.0F;
+    if (!std::isfinite(config_.emissionRate)) config_.emissionRate = 0.0F;
+    if (!std::isfinite(config_.lifetimeMin)) config_.lifetimeMin = 0.5F;
+    if (!std::isfinite(config_.lifetimeMax)) config_.lifetimeMax = 2.0F;
+    if (!std::isfinite(config_.speedMin)) config_.speedMin = 0.0F;
+    if (!std::isfinite(config_.speedMax)) config_.speedMax = 0.0F;
+    if (!std::isfinite(config_.spreadRadians)) config_.spreadRadians = 0.0F;
+    if (!std::isfinite(config_.particleSize)) config_.particleSize = 1.0F;
+
     config_.emissionRate = std::clamp(config_.emissionRate, 0.0F, 20'000.0F);
     config_.lifetimeMin = std::clamp(config_.lifetimeMin, 0.02F, 120.0F);
     config_.lifetimeMax = std::clamp(config_.lifetimeMax, config_.lifetimeMin, 120.0F);
