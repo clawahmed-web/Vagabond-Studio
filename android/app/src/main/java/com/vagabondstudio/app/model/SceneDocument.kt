@@ -1,8 +1,7 @@
 package com.vagabondstudio.app.model
 
 /**
- * Versioned scene document for the first editor milestones.
- * Imported documents must pass validation before they reach the renderer.
+ * Versioned scene document. Imported documents must pass validation before reaching the renderer.
  */
 data class SceneDocument(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
@@ -36,16 +35,17 @@ data class SceneDocument(
             }
             if (!node.x.isFinite() || !node.y.isFinite() ||
                 !node.scale.isFinite() || !node.rotationRadians.isFinite()
-            ) {
-                add("Node $index contains a non-finite transform")
-            }
-            if (node.scale <= 0f) add("Node $index scale must be positive")
+            ) add("Node $index contains a non-finite transform")
+            if (node.scale !in 0.01f..100f) add("Node $index scale is outside the supported range")
+            if (!node.red.isFinite() || node.red !in 0f..1f ||
+                !node.green.isFinite() || node.green !in 0f..1f ||
+                !node.blue.isFinite() || node.blue !in 0f..1f
+            ) add("Node $index color channels must be between 0 and 1")
             if (node.parentId != null && node.parentId !in nodeById) {
                 add("Node $index references a missing parent")
             }
         }
 
-        // Walk each parent chain. The visited set makes malformed cyclic imports bounded.
         nodes.forEach { start ->
             val visited = mutableSetOf<String>()
             var current: SceneNode? = start
@@ -71,7 +71,10 @@ data class SceneNode(
     val scale: Float = 1f,
     val rotationRadians: Float = 0f,
     val opacity: Float = 1f,
-    val visible: Boolean = true
+    val visible: Boolean = true,
+    val red: Float = 1f,
+    val green: Float = 1f,
+    val blue: Float = 1f
 )
 
 enum class SceneNodeType {
