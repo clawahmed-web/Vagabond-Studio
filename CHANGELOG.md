@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-23 — M008 render scaling and frame pacing (CI pending)
+
+- Added profile-driven GLES2 off-screen framebuffer rendering and a texture-composite pass.
+- Added aspect-ratio-preserving render-target sizing with GL texture-limit clamping and full-resolution fallback.
+- Switched GLSurfaceView to on-demand rendering and added lifecycle-aware Choreographer frame scheduling.
+- Added display-refresh-aware phase accumulation for 30 / 45 / 60 FPS targets without catch-up bursts.
+- Added JVM tests for render-target sizing and frame-pacing policy.
+- Physical-device visual, performance and responsiveness validation remains outstanding.
+
+# Changelog
+
 ## 2026-12-23 — M004 started
 
 - Added a runtime OpenGL ES capability model and GL-thread probe.

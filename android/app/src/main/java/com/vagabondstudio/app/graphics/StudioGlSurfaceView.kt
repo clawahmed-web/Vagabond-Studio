@@ -6,6 +6,7 @@ import android.opengl.GLSurfaceView
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Choreographer
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneNode
@@ -39,6 +40,17 @@ class StudioGlSurfaceView(
         onCapabilitiesChanged
     )
     private val previewReleased = AtomicBoolean(false)
+    private val framePacingPolicy = FramePacingPolicy()
+    @Volatile private var targetFramesPerSecond = 60
+    @Volatile private var frameSchedulerActive = false
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!frameSchedulerActive) return
+            val refreshRate = display?.refreshRate?.roundToInt()?.coerceIn(1, 240) ?: 60
+            if (framePacingPolicy.shouldRequestRender(frameTimeNanos, targetFramesPerSecond, refreshRate)) requestRender()
+            if (frameSchedulerActive) Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
 
     fun updateScene(scene: SceneDocument) {
         if (previewReleased.get()) return
@@ -47,12 +59,37 @@ class StudioGlSurfaceView(
         }
     }
 
-    fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int, renderScale: Float) {
+    fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int, renderScale: Float, targetFps: Int) {
         if (previewReleased.get()) return
+        targetFramesPerSecond = targetFps.coerceIn(1, 60)
         queueEvent {
             if (!previewReleased.get()) renderer.updateQualityBudget(maxParticles, simulationUpdatesPerSecond, renderScale)
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        startFrameScheduler()
+    }
+
+    override fun onPause() {
+        stopFrameScheduler()
+        super.onPause()
+    }
+
+    private fun startFrameScheduler() {
+        if (frameSchedulerActive || previewReleased.get()) return
+        frameSchedulerActive = true
+        framePacingPolicy.reset()
+        Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    private fun stopFrameScheduler() {
+        frameSchedulerActive = false
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
+        framePacingPolicy.reset()
+    }
+
 
     /**
      * Enqueues native simulation cleanup on the GL thread.
@@ -64,6 +101,7 @@ class StudioGlSurfaceView(
     }
 
     override fun onDetachedFromWindow() {
+        stopFrameScheduler()
         releasePreview()
         super.onDetachedFromWindow()
     }
@@ -72,7 +110,7 @@ class StudioGlSurfaceView(
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
         setRenderer(renderer)
-        renderMode = RENDERMODE_CONTINUOUSLY
+        renderMode = RENDERMODE_WHEN_DIRTY
     }
 }
 

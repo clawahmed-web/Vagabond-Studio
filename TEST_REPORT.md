@@ -80,3 +80,17 @@ The latest branch changes include the telemetry pipeline and UI integration. No 
 - Render target sizing tests added for aspect ratio, texture-size clamping, invalid values and full-scale behavior.
 - CI for the M008 head is pending; no physical-device visual/performance validation is claimed.
 - Display frame pacing remains unimplemented.
+
+
+## M007 verified CI and artifact metadata
+
+- Commit: `b1ba35b2701e94bc70fcd0711341985803c92e08`; Android CI #282 passed native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload.
+- Run: https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51369298365
+- Artifact: `vagabond-studio-debug-apk`; archive size 16,392,570 bytes (ZIP archive, not raw APK size).
+- SHA-256: `f1b8458b57f2f88dce2e111329f8026679bfc4646fa557e08765410e49b46c86`.
+
+## M008 validation status
+
+- Implemented GLES2 off-screen render-target scaling, texture composite, safe full-resolution fallback, and lifecycle-aware display-refresh frame scheduling.
+- JVM tests cover scaling dimensions and frame-pacing phase behavior.
+- CI for the latest M008 head is pending; no physical-device visual/performance validation is claimed.

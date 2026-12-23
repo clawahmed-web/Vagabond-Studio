@@ -58,3 +58,8 @@ The selected quality profile now configures bounded preview particle counts in b
 ### Profile-driven render resolution
 
 Low and Balanced preview profiles now render scene content into an OpenGL ES 2.0 off-screen framebuffer at their configured render scale, then present the result to the surface. Framebuffer completeness and device texture limits are checked; unsupported or incomplete targets fall back to full-resolution rendering. High and Ultra remain at full resolution. Target display FPS pacing is still pending.
+
+
+### Profile-driven preview resolution and frame scheduling
+
+Low/Balanced render the scene into a scaled GLES2 framebuffer and composite it to the display; framebuffer or shader failures fall back to full resolution. Preview requests use a lifecycle-aware Choreographer scheduler with display-refresh-aware 30 / 45 / 60 FPS targets. This is a scheduling target, not a guarantee of sustained physical-device FPS; hardware validation remains required.

@@ -47,15 +47,14 @@
 - UI reports measured frame time/FPS, available memory and thermal state.
 - JVM tests cover tier classification, bounded frame-time sampling, invalid samples and quality hysteresis.
 
-## Important limitation — budgets are not yet enforced
+## M007 — particle and simulation budgets verified
 
-The UI now labels particle count and render scale as profile targets, not active guarantees. The preview's current particle capacity is still fixed by the scene geometry/native simulation implementation; dynamic particle caps, render-target resolution scaling and simulation cadence are not yet connected to the selected profile. Do not describe those controls as implemented until M007 supplies and tests the real renderer-side changes.
+M007 passed Android CI #282 on commit `b1ba35b2701e94bc70fcd0711341985803c92e08`. The selected profile now enforces particle limits in native simulation and GLES drawing, and simulation cadence is bounded at 30 / 45 / 60 updates per second.
 
 ## Not implemented / not validated
 
 - Vulkan renderer.
-- Runtime enforcement of particle budgets, render resolution scaling and simulation cadence.
-- Frame pacing against a selected target FPS.
+- Display frame pacing and scaled-rendering visual/performance validation on physical devices (current feature-branch implementation awaits CI and hardware validation).
 - Battery-aware policy and sustained thermal adaptation validation.
 - Independent concurrent particle emitters.
 - Full water/ice simulations, real glyph/font rendering, image import and image-to-scene processing.
@@ -65,32 +64,28 @@ The UI now labels particle count and render scale as profile targets, not active
 
 ## Next actions
 
-1. Verify the latest branch head with CI; fix compile/test failures before adding more code.
-2. Complete M004/M005 CI validation and test EGL context recreation on hardware when available.
-3. Finish M006 validation, including thermal API behavior on Android 10+ and fallback behavior on older versions.
-4. Implement M007: enforce renderer-side particle caps, actual render-target scaling and simulation update cadence.
-5. Add frame pacing only after measuring actual frame intervals and validating responsiveness.
-6. Implement Vulkan in a separate milestone with a verified GLES fallback.
-7. Run device tests on confirmed hardware; HONOR 400 Pro remains unconfirmed as the final test device.
+1. Verify M008/M009 CI on the latest feature head and resolve failures.
+2. Inspect the debug APK artifact and record archive size and digest.
+3. Validate framebuffer output, target frame rates, touch responsiveness, memory and thermal behavior on confirmed physical devices.
+4. Measure sustained performance before tuning profile defaults.
+5. Implement Vulkan as a separate backend with a verified GLES fallback.
+6. Continue image import, glyph rendering, textures, timeline and export milestones.
 
+## M007 implementation and CI verification
 
-## M007 implementation update — awaiting CI
+- Verified commit `b1ba35b2701e94bc70fcd0711341985803c92e08`; Android CI #282 passed native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload.
+- Enforced profile particle limits: Low 96, Balanced 256, High 768, Ultra 2,000.
+- Native capacity changes in place; lowering the cap trims excess live particles.
+- Renderer buffers and native/fallback draw counts are bounded by the active profile.
+- Simulation stepping is bounded at 30 / 45 / 60 updates per second.
+- Physical-device performance validation remains outstanding.
 
-- Latest verified CI before M007: commit e396706ecf082f8e089c4f85335bf02da55a5220, Android CI #278 passed native CMake/CTest, Kotlin tests, debug APK assembly and artifact upload.
-- Current M007 branch head: c35170215e76010eb8c1b39ff07b4191cd227d78.
-- Particle limits are now wired from the selected Compose quality profile to the GL renderer and native simulation: Low 96, Balanced 256, High 768, Ultra 2,000.
-- Native capacity can be changed in place; reducing the cap trims excess live particles without recreating the emitter.
-- The GL renderer allocates bounded 2,000-particle buffers and clamps native and fallback draw counts to the active profile.
-- Simulation updates are accumulated at the profile's 30 / 45 / 60 updates-per-second rate with a bounded accumulator and capped delta.
-- New Kotlin budget assertions and native live-capacity regression test are included. M007 is not verified until CI passes for its exact head.
-- Render-target scaling and display frame pacing remain unimplemented. No physical-device test has been performed.
+## M008 — render scaling and frame pacing (implementation checkpoint)
 
-
-## M008 — GLES2 render-target scaling (implementation checkpoint)
-
-- The active quality profile's renderScale now reaches the renderer on the GL thread.
-- Low/Balanced profiles allocate an RGBA texture-backed GLES2 framebuffer, render the scene at scaled dimensions, then composite it to the surface with a dedicated blit shader.
-- Requested dimensions preserve aspect ratio and clamp to the observed GL maximum texture size.
-- Framebuffer incompleteness, object-allocation failure, unavailable blit shader, and full-scale profiles use the full-resolution path.
-- Automated sizing tests cover scale math, max-texture clamping, invalid inputs and full scale. CI for this checkpoint is pending.
-- Display frame pacing is not implemented; GLSurfaceView remains continuous.
+- Low/Balanced profiles render to an RGBA texture-backed GLES2 framebuffer at their configured scale, then composite to the surface using a dedicated shader.
+- Dimensions preserve aspect ratio and clamp to the GL maximum texture size.
+- Framebuffer/shader/allocation failures fall back to full-resolution rendering.
+- GL resources are released on the GL thread; the composite pass is isolated from scene blend modes.
+- GLSurfaceView uses on-demand rendering. A lifecycle-aware Choreographer scheduler applies 30 / 45 / 60 FPS targets using a display-refresh-aware phase accumulator without catch-up bursts.
+- JVM tests cover render-target sizing and frame-pacing policy. Latest code is awaiting CI.
+- Physical-device visual, responsiveness, FPS, memory and thermal validation is outstanding.
