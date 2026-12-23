@@ -40,3 +40,13 @@
 - Added Kotlin quality-budget assertions and native capacity-change regression coverage.
 - Render-target scaling and display frame pacing remain deferred.
 
+# Changelog
+
+## 2026-12-23 — M008 GLES2 render-target scaling (CI pending)
+
+- Applied Low/Balanced render-scale settings using an RGBA texture-backed GLES2 framebuffer.
+- Added a full-screen texture composite pass to present scaled scene rendering.
+- Added maximum-texture-size clamping, aspect-ratio-preserving sizing and full-resolution fallback for framebuffer/shader/allocation failures.
+- Added JVM tests for target dimensions and invalid inputs.
+- Display frame pacing remains unimplemented.
+

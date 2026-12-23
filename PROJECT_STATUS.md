@@ -84,3 +84,13 @@ The UI now labels particle count and render scale as profile targets, not active
 - Simulation updates are accumulated at the profile's 30 / 45 / 60 updates-per-second rate with a bounded accumulator and capped delta.
 - New Kotlin budget assertions and native live-capacity regression test are included. M007 is not verified until CI passes for its exact head.
 - Render-target scaling and display frame pacing remain unimplemented. No physical-device test has been performed.
+
+
+## M008 — GLES2 render-target scaling (implementation checkpoint)
+
+- The active quality profile's renderScale now reaches the renderer on the GL thread.
+- Low/Balanced profiles allocate an RGBA texture-backed GLES2 framebuffer, render the scene at scaled dimensions, then composite it to the surface with a dedicated blit shader.
+- Requested dimensions preserve aspect ratio and clamp to the observed GL maximum texture size.
+- Framebuffer incompleteness, object-allocation failure, unavailable blit shader, and full-scale profiles use the full-resolution path.
+- Automated sizing tests cover scale math, max-texture clamping, invalid inputs and full scale. CI for this checkpoint is pending.
+- Display frame pacing is not implemented; GLSurfaceView remains continuous.

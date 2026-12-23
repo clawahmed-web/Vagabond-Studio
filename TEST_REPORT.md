@@ -66,3 +66,17 @@ The latest branch changes include the telemetry pipeline and UI integration. No 
 - Includes live native capacity mutation, renderer-side particle bounds, profile-driven simulation cadence and regression tests.
 - CI for this exact implementation is pending. Do not report M007 as passing until its run completes.
 - Render-target scaling, display frame pacing and physical-device validation remain outstanding.
+
+
+## M007 CI verification
+
+- Commit: `b1ba35b2701e94bc70fcd0711341985803c92e08`.
+- Android CI #282: passed — native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload.
+- Run: https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51369298365
+
+## M008 validation status
+
+- GLES2 off-screen framebuffer scaling and blit presentation are implemented in the feature branch.
+- Render target sizing tests added for aspect ratio, texture-size clamping, invalid values and full-scale behavior.
+- CI for the M008 head is pending; no physical-device visual/performance validation is claimed.
+- Display frame pacing remains unimplemented.

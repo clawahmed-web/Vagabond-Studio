@@ -24,3 +24,12 @@ M008: implement Vulkan as a real backend and retain tested GLES fallback. M009: 
 ## Current continuation — M007
 
 Implemented in code and awaiting CI: live particle caps (96 / 256 / 768 / 2,000), in-place native capacity changes, renderer draw bounds, and bounded 30 / 45 / 60 Hz simulation stepping. Next: verify CI for the current branch head; then implement GLES2 off-screen render-target scaling with a safe full-resolution fallback, followed by lifecycle-aware display frame pacing. Do not claim render scaling or target FPS enforcement before implementation and tests.
+
+
+## M008 — validate scaled render targets and implement display frame pacing
+
+- Run CI for the GLES2 framebuffer implementation and resolve any failures.
+- Inspect APK artifact and verify no regression in native/JVM tests.
+- Add lifecycle-aware target-FPS scheduling (30/45/60) with requestRender rather than a permanently continuous GLSurfaceView loop; avoid catch-up bursts and stop callbacks while paused/detached.
+- Add deterministic pacing-policy tests and verify user interaction responsiveness.
+- Physical-device validation remains required before claiming performance improvement.

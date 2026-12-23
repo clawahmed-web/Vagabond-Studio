@@ -47,10 +47,10 @@ class StudioGlSurfaceView(
         }
     }
 
-    fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int) {
+    fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int, renderScale: Float) {
         if (previewReleased.get()) return
         queueEvent {
-            if (!previewReleased.get()) renderer.updateQualityBudget(maxParticles, simulationUpdatesPerSecond)
+            if (!previewReleased.get()) renderer.updateQualityBudget(maxParticles, simulationUpdatesPerSecond, renderScale)
         }
     }
 
@@ -118,6 +118,21 @@ private class FlowerPreviewRenderer(
     private var activeEmitterNodeId: String? = null
     private var configuredEmitterSignature: EmitterSignature? = null
     private var released = false
+    private var surfaceWidth = 1
+    private var surfaceHeight = 1
+    private var renderScale = 1f
+    private var maxTextureSize = 2_048
+    private var renderFramebuffer = 0
+    private var renderTexture = 0
+    private var renderTargetWidth = 1
+    private var renderTargetHeight = 1
+    private var blitProgram = 0
+    private var blitPositionHandle = -1
+    private var blitSamplerHandle = -1
+    private var renderTargetAvailable = false
+    private val blitQuadBuffer = ByteBuffer.allocateDirect(8 * Float.SIZE_BYTES).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
+        put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0)
+    }
 
     private data class EmitterSignature(
         val nodeId: String?,
@@ -137,18 +152,19 @@ private class FlowerPreviewRenderer(
         configureNativeEmitter(value)
     }
 
-    fun updateQualityBudget(maxParticles: Int, updatesPerSecond: Int) {
+    fun updateQualityBudget(maxParticles: Int, updatesPerSecond: Int, requestedRenderScale: Float) {
         if (released) return
         val boundedParticles = maxParticles.coerceIn(1, MAX_RENDERED_PARTICLES)
         val boundedUpdates = updatesPerSecond.coerceIn(1, 60)
-        if (boundedParticles == activeParticleBudget && boundedUpdates == simulationUpdatesPerSecond) return
+        val boundedScale = if (requestedRenderScale.isFinite()) requestedRenderScale.coerceIn(0.5f, 1f) else 1f
+        if (boundedParticles == activeParticleBudget && boundedUpdates == simulationUpdatesPerSecond && boundedScale == renderScale) return
         activeParticleBudget = boundedParticles
         simulationUpdatesPerSecond = boundedUpdates
+        renderScale = boundedScale
         simulationAccumulatorSeconds = 1.0f / simulationUpdatesPerSecond
-        if (nativeParticleHandle != 0L && nativeParticleAvailable) {
-            nativeParticleBridge.setMaxParticles(nativeParticleHandle, activeParticleBudget)
-        }
-        postStatus("Quality budget active · $activeParticleBudget particles · $simulationUpdatesPerSecond simulation updates/sec")
+        if (nativeParticleHandle != 0L && nativeParticleAvailable) nativeParticleBridge.setMaxParticles(nativeParticleHandle, activeParticleBudget)
+        if (surfaceWidth > 1 && surfaceHeight > 1) configureRenderTarget(surfaceWidth, surfaceHeight)
+        postStatus("Quality budget active · $activeParticleBudget particles · $simulationUpdatesPerSecond simulation updates/sec · ${(renderScale * 100).roundToInt()}% render scale")
     }
 
     fun release() {
@@ -173,6 +189,8 @@ private class FlowerPreviewRenderer(
         val capabilities = runCatching { GlRuntimeProbe.capture() }.getOrNull()
         Handler(Looper.getMainLooper()).post { onCapabilitiesChanged(capabilities) }
         val rendererSelection = RendererBackendSelector.select(capabilities)
+        maxTextureSize = capabilities?.maxTextureSize?.coerceAtLeast(1) ?: 2_048
+        renderFramebuffer = 0; renderTexture = 0; renderTargetAvailable = false; blitProgram = 0
         if (rendererSelection.backend == ActiveRendererBackend.NONE) {
             postStatus(rendererSelection.explanation)
             return
@@ -184,6 +202,9 @@ private class FlowerPreviewRenderer(
             postStatus("OpenGL ES available; preview shader setup failed")
             return
         }
+        blitProgram = createProgram(BLIT_VERTEX_SHADER, BLIT_FRAGMENT_SHADER)
+        blitPositionHandle = if (blitProgram != 0) GLES20.glGetAttribLocation(blitProgram, "aPosition") else -1
+        blitSamplerHandle = if (blitProgram != 0) GLES20.glGetUniformLocation(blitProgram, "uTexture") else -1
 
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
         colorHandle = GLES20.glGetAttribLocation(program, "aColor")
@@ -281,12 +302,20 @@ private class FlowerPreviewRenderer(
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        GLES20.glViewport(0, 0, width.coerceAtLeast(1), height.coerceAtLeast(1))
+        surfaceWidth = width.coerceAtLeast(1); surfaceHeight = height.coerceAtLeast(1)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+        configureRenderTarget(surfaceWidth, surfaceHeight)
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         if (released || program == 0) return
+        val offscreenActive = beginRenderTarget()
+        if (!offscreenActive) {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        }
 
         val frameNanos = System.nanoTime()
         val frameDurationNanos = (frameNanos - lastFrameNanos).coerceAtLeast(0L)
@@ -418,6 +447,67 @@ private class FlowerPreviewRenderer(
         }
 
         GLES20.glUseProgram(0)
+        if (offscreenActive) presentRenderTarget()
+    }
+
+    private fun configureRenderTarget(width: Int, height: Int) {
+        releaseRenderTarget()
+        if (renderScale >= 0.999f || blitProgram == 0 || blitPositionHandle < 0 || blitSamplerHandle < 0) return
+        val dimensions = RenderTargetSizing.calculate(width, height, renderScale, maxTextureSize)
+        val textures = IntArray(1); val framebuffers = IntArray(1)
+        GLES20.glGenTextures(1, textures, 0); GLES20.glGenFramebuffers(1, framebuffers, 0)
+        if (textures[0] == 0 || framebuffers[0] == 0) {
+            if (textures[0] != 0) GLES20.glDeleteTextures(1, textures, 0)
+            if (framebuffers[0] != 0) GLES20.glDeleteFramebuffers(1, framebuffers, 0)
+            postStatus("Scaled render target unavailable; using full-resolution preview"); return
+        }
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[0])
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, dimensions.width, dimensions.height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, framebuffers[0])
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, textures[0], 0)
+        val complete = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) == GLES20.GL_FRAMEBUFFER_COMPLETE
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+        if (!complete) {
+            GLES20.glDeleteTextures(1, textures, 0); GLES20.glDeleteFramebuffers(1, framebuffers, 0)
+            postStatus("Scaled framebuffer incomplete; using full-resolution preview"); return
+        }
+        renderTexture = textures[0]; renderFramebuffer = framebuffers[0]
+        renderTargetWidth = dimensions.width; renderTargetHeight = dimensions.height
+        renderTargetAvailable = true
+        postStatus("Scaled render target active · ${dimensions.width}×${dimensions.height}")
+    }
+
+    private fun beginRenderTarget(): Boolean {
+        if (!renderTargetAvailable || renderFramebuffer == 0) return false
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, renderFramebuffer)
+        GLES20.glViewport(0, 0, renderTargetWidth, renderTargetHeight)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        return true
+    }
+
+    private fun presentRenderTarget() {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        GLES20.glUseProgram(blitProgram)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, renderTexture)
+        GLES20.glUniform1i(blitSamplerHandle, 0)
+        blitQuadBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(blitPositionHandle)
+        GLES20.glVertexAttribPointer(blitPositionHandle, 2, GLES20.GL_FLOAT, false, 0, blitQuadBuffer)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisableVertexAttribArray(blitPositionHandle)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0); GLES20.glUseProgram(0)
+    }
+
+    private fun releaseRenderTarget() {
+        if (renderTexture != 0) GLES20.glDeleteTextures(1, intArrayOf(renderTexture), 0)
+        if (renderFramebuffer != 0) GLES20.glDeleteFramebuffers(1, intArrayOf(renderFramebuffer), 0)
+        renderTexture = 0; renderFramebuffer = 0; renderTargetAvailable = false
     }
 
     /** Selects an ES 2.0 fixed-function blend equation for the current layer. */
@@ -669,6 +759,17 @@ private class FlowerPreviewRenderer(
         private const val MAX_RENDERED_PARTICLES = 2_000
         private const val PARTICLE_SNAPSHOT_STRIDE = 3
         private const val PARTICLE_MAX_DELTA_SECONDS = 0.05f
+        private const val BLIT_VERTEX_SHADER = """
+            attribute vec2 aPosition;
+            varying vec2 vTexCoord;
+            void main() { vTexCoord = (aPosition + 1.0) * 0.5; gl_Position = vec4(aPosition, 0.0, 1.0); }
+        """
+        private const val BLIT_FRAGMENT_SHADER = """
+            precision mediump float;
+            uniform sampler2D uTexture;
+            varying vec2 vTexCoord;
+            void main() { gl_FragColor = texture2D(uTexture, vTexCoord); }
+        """
         private const val PERFORMANCE_PUBLISH_INTERVAL_NANOS = 2_000_000_000L
         private const val FLOATS_PER_VERTEX = SceneGeometry.FLOATS_PER_VERTEX
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES

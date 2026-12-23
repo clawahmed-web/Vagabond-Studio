@@ -30,3 +30,8 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 ## M007 implementation checkpoint (2026-12-23)
 
 Particle caps and simulation cadence are implemented in the development branch and await CI verification. Render-target scaling and display frame pacing remain incomplete. Latest verified pre-M007 CI: [Android CI #278](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51366381542).
+
+
+## M008 checkpoint — GLES2 render-target scaling
+
+Implemented in the feature branch: quality-profile render scale is applied through an off-screen RGBA framebuffer and a texture-composite pass. Dimension sizing respects aspect ratio and maximum texture size; incomplete targets fall back to full resolution. New JVM tests cover the sizing policy. Awaiting CI verification. Display frame pacing remains a separate unfinished milestone.

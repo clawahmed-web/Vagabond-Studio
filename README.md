@@ -53,3 +53,8 @@ The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256
 ### Adaptive preview budgets
 
 The selected quality profile now configures bounded preview particle counts in both the native simulation and GLES draw path: 96 / 256 / 768 / 2,000 for Low / Balanced / High / Ultra. Simulation stepping follows a bounded 30 / 45 / 60 updates-per-second budget. Render-target scaling and display frame pacing remain planned work and are not currently enforced.
+
+
+### Profile-driven render resolution
+
+Low and Balanced preview profiles now render scene content into an OpenGL ES 2.0 off-screen framebuffer at their configured render scale, then present the result to the surface. Framebuffer completeness and device texture limits are checked; unsupported or incomplete targets fall back to full-resolution rendering. High and Ultra remain at full resolution. Target display FPS pacing is still pending.
