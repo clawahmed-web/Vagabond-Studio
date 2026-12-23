@@ -52,5 +52,6 @@ Build instructions will be added with the first compilable Android Gradle projec
 - [Template format and safety](docs/TEMPLATE_FORMAT.md)
 - [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
 - [Test plan](docs/TEST_PLAN.md)
+- [Native engine tests](docs/NATIVE_TESTS.md)
 - [Acceptance criteria](docs/ACCEPTANCE_CRITERIA.md)
 - [Roadmap](docs/ROADMAP.md)
