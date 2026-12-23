@@ -114,6 +114,28 @@ class SceneEditorStateTest {
     }
 
     @Test
+    fun layerTintCanBeEditedAndUndoRestoresPreviousColor() {
+        val initial = (SceneEditorState(emptyScene()).addNode(
+            SceneNode("tint-node", SceneNodeType.ICE_CRYSTAL)
+        ) as SceneEditOutcome.Applied).state
+
+        val tinted = initial.updateNode("tint-node") {
+            it.copy(tintRed = 0.2f, tintGreen = 0.6f, tintBlue = 0.9f)
+        }
+        assertTrue(tinted is SceneEditOutcome.Applied)
+        val tintedState = (tinted as SceneEditOutcome.Applied).state
+        val node = tintedState.scene.nodes.single()
+        assertEquals(0.2f, node.tintRed)
+        assertEquals(0.6f, node.tintGreen)
+        assertEquals(0.9f, node.tintBlue)
+
+        val restored = tintedState.undo().scene.nodes.single()
+        assertEquals(1f, restored.tintRed)
+        assertEquals(1f, restored.tintGreen)
+        assertEquals(1f, restored.tintBlue)
+    }
+
+    @Test
     fun newEditClearsRedoHistory() {
         val initial = SceneEditorState(emptyScene())
         val first = (initial.addNode(
