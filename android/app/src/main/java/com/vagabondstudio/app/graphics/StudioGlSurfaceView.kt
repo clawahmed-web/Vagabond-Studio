@@ -65,7 +65,8 @@ class StudioGlSurfaceView(
 
 private class FlowerPreviewRenderer(
     private val onStatusChanged: (String) -> Unit,
-    private val onPerformanceSample: (Double?) -> Unit
+    private val onPerformanceSample: (Double?) -> Unit,
+    private val onCapabilitiesChanged: (GlRuntimeCapabilities?) -> Unit
 ) : GLSurfaceView.Renderer {
 
     private var program = 0
@@ -140,6 +141,7 @@ private class FlowerPreviewRenderer(
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
 
         val capabilities = runCatching { GlRuntimeProbe.capture() }.getOrNull()
+        Handler(Looper.getMainLooper()).post { onCapabilitiesChanged(capabilities) }
         val rendererSelection = RendererBackendSelector.select(capabilities)
         if (rendererSelection.backend == ActiveRendererBackend.NONE) {
             postStatus(rendererSelection.explanation)
