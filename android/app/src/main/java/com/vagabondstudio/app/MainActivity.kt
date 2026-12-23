@@ -128,6 +128,19 @@ private fun StudioHome(
     var nameDialogTarget by remember { mutableStateOf<Pair<SceneDocument, String>?>(null) }
     var nameDialogValue by remember { mutableStateOf("") }
     var deleteDialogTarget by remember { mutableStateOf<SceneDocument?>(null) }
+    fun refreshProjectCatalog() {
+        runCatching { projectStore.listProjects() }
+            .onSuccess {
+                projectCatalog = it
+                catalogMessage = if (it.corruptFiles > 0) {
+                    "${it.projects.size} projects · ${it.corruptFiles} damaged file(s) preserved"
+                } else {
+                    "${it.projects.size} saved project(s)"
+                }
+            }
+            .onFailure { catalogMessage = "Library scan failed: ${it.message}" }
+    }
+
     var pendingExportBytes by remember { mutableStateOf<ByteArray?>(null) }
     val context = LocalContext.current
     val exportLauncher = rememberLauncherForActivityResult(
@@ -184,19 +197,6 @@ private fun StudioHome(
         }
     }
     val budget = selectedProfile.budget()
-
-    fun refreshProjectCatalog() {
-        runCatching { projectStore.listProjects() }
-            .onSuccess {
-                projectCatalog = it
-                catalogMessage = if (it.corruptFiles > 0) {
-                    "${it.projects.size} projects · ${it.corruptFiles} damaged file(s) preserved"
-                } else {
-                    "${it.projects.size} saved project(s)"
-                }
-            }
-            .onFailure { catalogMessage = "Library scan failed: ${it.message}" }
-    }
 
     fun openProject(projectId: String) {
         runCatching { projectStore.load(projectId) }
@@ -674,7 +674,7 @@ private fun StudioHome(
                 Text("Engine status", style = MaterialTheme.typography.titleMedium)
                 Text(engineStatus, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Scene persistence and live GLES scene submission are implemented. Export remains a future milestone.",
+                    "Scene persistence, live GLES scene submission and validated project backup/restore are implemented.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
