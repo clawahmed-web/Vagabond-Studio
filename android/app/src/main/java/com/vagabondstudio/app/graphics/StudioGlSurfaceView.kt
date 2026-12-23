@@ -26,14 +26,14 @@ class StudioGlSurfaceView(
     private val onStatusChanged: (String) -> Unit = {}
 ) : GLSurfaceView(context) {
 
+    private val renderer = FlowerPreviewRenderer(onStatusChanged)
+
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
         setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
     }
-
-    private val renderer = FlowerPreviewRenderer(onStatusChanged)
 
     fun submitScene(scene: SceneDocument) {
         queueEvent { renderer.updateScene(scene) }
