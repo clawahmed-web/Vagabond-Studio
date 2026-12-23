@@ -4,7 +4,7 @@
 **Working branch:** `setup/android-foundation`  
 **Pull request:** [#1 — Set up Android foundation and upstream source audit](https://github.com/clawahmed-web/Vagabond-Studio/pull/1)  
 **Latest branch commit:** tracked by the open pull request head; verify the current SHA before each release build.  
-**Latest-source APK:** Not yet build-verified  
+**Latest-source APK:** Not yet build-verified; the successful artifact is from an earlier foundation commit  
 **Physical-device validation:** Not started
 
 ## Repository
@@ -20,6 +20,7 @@
 - [x] Reviewed MIT code-license files, README behavior and direct requirements files in the five upstream repositories.
 - [x] Android Gradle project with Kotlin, Jetpack Compose and CMake/NDK.
 - [x] Initial Compose home screen and JNI status bridge.
+- [x] Compose layer list supports adding, reordering, showing/hiding and removing layers, plus undo/redo.
 - [x] Native C++ scene graph with hierarchy and transform validation.
 - [x] Kotlin versioned scene document with schema, dimension, transform, parent-reference and cycle validation.
 - [x] Bounded deterministic C++ particle simulation with sanitized emitter configuration.
@@ -29,6 +30,8 @@
 - [x] Initial Compose layer controls for add, reorder, show/hide, remove, undo and redo.
 - [x] Unit tests for quality policy and scene validation.
 - [x] Host-native CMake/CTest suite for scene graph validation and deterministic bounded particles.
+- [x] Local host CMake/CTest execution: 1 test target passed (7 native test cases).
+- [x] Local Kotlin compiler check and smoke tests for scene model, editor history/cascade removal and quality policy passed.
 - [x] Real OpenGL ES 2.0 preview using GLSurfaceView, app-shipped shaders, a procedural six-petal test scene and 96 animated points.
 - [x] Preview status reports GL version/renderer; UI exposes initial Auto/Manual quality selection.
 - [x] GitHub Actions workflow configured for Kotlin tests, host-native CTest, Android debug APK assembly and artifact upload.
