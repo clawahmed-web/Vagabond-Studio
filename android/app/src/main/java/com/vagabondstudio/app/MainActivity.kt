@@ -737,7 +737,7 @@ private fun StudioHome(
                     }
                 }
                 Text(
-                    "${budget.maxParticles} particle budget · ${(budget.renderScale * 100).toInt()}% render scale · ${budget.targetFramesPerSecond} FPS target",
+                    "Profile targets (not yet enforced): ≤${budget.maxParticles} particles · ${(budget.renderScale * 100).toInt()}% render scale · ${budget.targetFramesPerSecond} FPS",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
