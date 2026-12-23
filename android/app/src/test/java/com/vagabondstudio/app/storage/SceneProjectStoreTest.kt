@@ -1,0 +1,90 @@
+package com.vagabondstudio.app.storage
+
+import com.vagabondstudio.app.model.SceneDocument
+import com.vagabondstudio.app.model.SceneNode
+import com.vagabondstudio.app.model.SceneNodeType
+import java.io.IOException
+import java.nio.file.Files
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SceneProjectStoreTest {
+    private val directory = Files.createTempDirectory("vagabond-project-store").toFile()
+
+    @After
+    fun cleanUp() {
+        directory.deleteRecursively()
+    }
+
+    @Test
+    fun savesAndRestoresSceneIncludingHierarchyAndUnicode() {
+        val store = SceneProjectStore(directory)
+        val original = SceneDocument(
+            id = "local-draft",
+            name = "زهرة / Flower",
+            width = 1080,
+            height = 1920,
+            nodes = listOf(
+                SceneNode(
+                    id = "root",
+                    type = SceneNodeType.FLOWER,
+                    x = 0.25f,
+                    y = -0.5f,
+                    scale = 1.25f
+                ),
+                SceneNode(
+                    id = "particles",
+                    type = SceneNodeType.PARTICLE_EMITTER,
+                    parentId = "root",
+                    opacity = 0.75f,
+                    visible = false
+                )
+            )
+        )
+
+        store.save(original)
+
+        assertEquals(original, store.load("local-draft"))
+    }
+
+    @Test
+    fun missingProjectReturnsNull() {
+        assertNull(SceneProjectStore(directory).load("not-created"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidSceneIsNotPersisted() {
+        SceneProjectStore(directory).save(
+            SceneDocument(id = "bad", name = "Invalid", width = 0, height = 100)
+        )
+    }
+
+    @Test(expected = IOException::class)
+    fun checksumMismatchIsRejected() {
+        val store = SceneProjectStore(directory)
+        store.save(SceneDocument(id = "checksum", name = "Checksum", width = 64, height = 64))
+        val file = directory.listFiles()?.singleOrNull()
+            ?: throw AssertionError("Expected exactly one stored project")
+        val bytes = file.readBytes()
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0x01).toByte()
+        file.writeBytes(bytes)
+
+        store.load("checksum")
+    }
+
+    @Test
+    fun replacingProjectKeepsOnlyLatestValidSnapshot() {
+        val store = SceneProjectStore(directory)
+        val first = SceneDocument(id = "draft", name = "First", width = 100, height = 100)
+        val second = first.copy(name = "Second")
+
+        store.save(first)
+        store.save(second)
+
+        assertEquals("Second", store.load("draft")?.name)
+        assertTrue(directory.listFiles()?.size == 1)
+    }
+}
