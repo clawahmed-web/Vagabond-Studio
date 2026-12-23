@@ -11,7 +11,7 @@ enum class QualityProfile(val rank: Int) {
 }
 
 enum class GraphicsTier { ENTRY, MID, HIGH }
-enum class ThermalPressure { NONE, LIGHT, MODERATE, SEVERE }
+enum class ThermalPressure { NONE, LIGHT, MODERATE, SEVERE, UNKNOWN }
 
 data class RuntimeSnapshot(
     val graphicsTier: GraphicsTier,
@@ -49,7 +49,7 @@ object QualityManager {
                 QualityProfile.BALANCED
             } else baseline
             ThermalPressure.LIGHT -> if (baseline == QualityProfile.ULTRA) QualityProfile.HIGH else baseline
-            ThermalPressure.NONE, ThermalPressure.SEVERE -> baseline
+            ThermalPressure.NONE, ThermalPressure.UNKNOWN, ThermalPressure.SEVERE -> baseline
         }
 
         if (runtime.availableMemoryMb < 350) {
