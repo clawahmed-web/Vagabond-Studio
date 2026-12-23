@@ -47,6 +47,7 @@ import com.vagabondstudio.app.quality.QualityProfile
 import com.vagabondstudio.app.quality.AndroidRuntimeTelemetry
 import com.vagabondstudio.app.quality.QualityManager
 import com.vagabondstudio.app.quality.QualityRequest
+import com.vagabondstudio.app.quality.QualityHysteresis
 import com.vagabondstudio.app.storage.ProjectCatalog
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
@@ -250,7 +251,18 @@ private fun StudioHome(
         }
     }
     val qualityRequest = if (automaticQuality) QualityRequest.Automatic else QualityRequest.Manual(selectedProfile)
-    val effectiveProfile = QualityManager.recommend(qualityRequest, runtimeSnapshot)
+    val qualityHysteresis = remember { QualityHysteresis(QualityProfile.BALANCED) }
+    var effectiveProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
+    LaunchedEffect(qualityRequest, runtimeSnapshot) {
+        val candidate = QualityManager.recommend(qualityRequest, runtimeSnapshot)
+        val emergency = runtimeSnapshot.thermalPressure == com.vagabondstudio.app.quality.ThermalPressure.SEVERE ||
+            runtimeSnapshot.availableMemoryMb < 180
+        effectiveProfile = if (automaticQuality) {
+            qualityHysteresis.update(candidate, emergency)
+        } else {
+            qualityHysteresis.force(candidate)
+        }
+    }
     val budget = effectiveProfile.budget()
 
     fun openProject(projectId: String) {
