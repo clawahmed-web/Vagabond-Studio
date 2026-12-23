@@ -21,6 +21,8 @@ The Android app now includes a real `GLSurfaceView` renderer using OpenGL ES 2.0
 - The Activity clears its preview reference only when the released view is still the currently registered instance, avoiding an older view release clearing a newer preview.
 - Keeps the GLES 2 feature optional at manifest level so the package is not filtered solely by that declaration.
 
+The active GLES context is also queried on the GL thread for its reported API version, vendor, renderer, shading-language version, maximum texture size, vertex-attribute count, varying-vector count, fragment-uniform-vector count, combined texture-unit count and extension count. The current preview status surfaces a compact subset of these observed limits. This is a diagnostic inventory only: it does not select Vulkan, classify devices by brand, or claim that adaptive quality telemetry is complete.
+
 The renderer consumes immutable scene snapshots and resolves parent-child world matrices once per frame. It supports first-pass user-authored layer types, per-layer transforms, opacity, tint and blend modes. It still does not implement imported textures, off-screen render targets or export.
 
 ## 4. Vulkan path
