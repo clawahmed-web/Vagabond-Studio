@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +106,10 @@ private fun StudioHome(
         )
     }
     var editorState by remember { mutableStateOf(SceneEditorState(initialScene)) }
+    var activePreview by remember { mutableStateOf<StudioGlSurfaceView?>(null) }
+    LaunchedEffect(editorState.scene, activePreview) {
+        activePreview?.updateScene(editorState.scene)
+    }
     var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
     val budget = selectedProfile.budget()
 
@@ -157,13 +162,14 @@ private fun StudioHome(
                     modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->
                         StudioGlSurfaceView(context) { status -> graphicsStatus = status }.also {
+                            activePreview = it
                             onPreviewCreated(it)
                             it.onResume()
                         }
                     }
                 )
                 Text(
-                    "Renderer smoke-test scene. The editable layer list is not connected to drawing yet.",
+                    "Live scene preview. Visible editor layers are submitted to the OpenGL ES render thread.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -260,7 +266,7 @@ private fun StudioHome(
                 }
                 Text(editorMessage, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Saved projects recover on launch. Unsaved edits remain in memory; preview binding is upcoming.",
+                    "Saved projects recover on launch. Unsaved edits remain in memory until saved.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -325,7 +331,7 @@ private fun StudioHome(
                 Text("Engine status", style = MaterialTheme.typography.titleMedium)
                 Text(engineStatus, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Scene persistence, renderer binding and export are the next milestones.",
+                    "Scene persistence and live GLES scene submission are implemented. Export remains a future milestone.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
