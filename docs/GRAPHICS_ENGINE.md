@@ -6,15 +6,9 @@ The engine renders interactive procedural scenes and provides reusable image-pro
 
 ## 2. Backend abstraction
 
-Expose a stable renderer contract covering:
-- Initialization and capability query.
-- Surface attach, resize, pause, resume and destruction.
-- Resource upload and release.
-- Frame begin, scene submission and frame end.
-- Off-screen render targets and readback for export.
-- Device-loss and context-loss recovery.
+A backend-neutral `IRenderBackend` contract is now defined for initialization, surface attachment/resizing, frame begin/submit, pause, release and shutdown. It also exposes a capability snapshot. Concrete Vulkan and OpenGL ES implementations are not yet present.
 
-Backend selection must be capability-based, not brand-name-based.
+All backend calls must run on a dedicated render thread. Android surface lifecycle changes must be serialized with renderer teardown and recreation.
 
 ## 3. Vulkan path
 
@@ -28,9 +22,13 @@ Provide a fallback renderer using the highest suitable OpenGL ES version support
 
 A scene contains ordered layers and nodes. Nodes have stable IDs, transforms, visibility, opacity, blend configuration and typed component data. Parent-child transforms must be deterministic. Avoid unbounded node counts and detect cycles during import.
 
+The first native scene graph data model now includes stable numeric IDs, parent references, transforms, opacity and visibility. Its validator checks node-count limits, duplicate/zero IDs, missing parents, non-finite transforms, invalid scale/opacity and hierarchy cycles. A corresponding Kotlin scene document validates the serialized/UI-side model. These are data-validation foundations; rendering, transforms-to-world matrices and editing operations remain future work.
+
 ## 6. Particle system
 
-Particle emitters define spawn region, rate, lifetime, velocity, acceleration, size, color and optional turbulence. Simulation should support bounded particle counts, deterministic seeds for reproducible exports and quality-scaled update rates. GPU simulation is optional; CPU fallback must be budgeted.
+A bounded deterministic CPU particle simulation is now included as an engine primitive. It uses a seeded xorshift generator, configurable origin/emission/lifetime/speed/spread/acceleration, delta-time clamping and a hard allocation ceiling. It exposes particle state to a future renderer but does not draw particles or upload GPU buffers yet.
+
+The particle system is intentionally conservative: scene-specific budgets must be selected by the quality manager. Do not copy desktop source particle counts as mobile defaults.
 
 ## 7. Water and ice
 
