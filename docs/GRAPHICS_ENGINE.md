@@ -37,7 +37,7 @@ The native scene graph validator checks node-count limits, duplicate/zero IDs, m
 
 ## 7. Particle system
 
-A bounded deterministic CPU particle simulation is included as an engine primitive. It uses a seeded xorshift generator, configurable origin/emission/lifetime/speed/spread/acceleration, delta-time clamping and a hard allocation ceiling. A JNI bridge exposes create/update/destroy handles and returns a bounded interleaved snapshot (position, size, opacity) to Kotlin. The GLSurfaceView advances the simulation on its GL thread with delta time clamped to 50 ms, then packs the snapshot into its preallocated GLES vertex buffer. Particle capacity is bounded by the preview's configured count; a procedural Kotlin fallback is retained when the native library is unavailable. CI and physical-device validation of this bridge are still pending.
+A bounded deterministic CPU particle simulation is included as an engine primitive. It uses a seeded xorshift generator, configurable origin/emission/lifetime/speed/spread/acceleration, delta-time clamping and a hard allocation ceiling. A JNI bridge exposes create/update/destroy handles and writes bounded position/opacity triples directly into a reusable Kotlin direct FloatBuffer (no per-frame Java array allocation). The GLSurfaceView advances the simulation on its GL thread with delta time clamped to 50 ms, then packs the snapshot into its preallocated GLES vertex buffer. Particle capacity is bounded by the preview's configured count; a procedural Kotlin fallback is retained when the native library is unavailable. CI and physical-device validation of this bridge are still pending.
 
 ## 8. Water and ice
 
