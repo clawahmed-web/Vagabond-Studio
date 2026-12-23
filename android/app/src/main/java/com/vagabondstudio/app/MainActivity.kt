@@ -31,6 +31,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.vagabondstudio.app.editor.SceneEditOutcome
 import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
+import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
@@ -330,6 +331,17 @@ private fun StudioHome(
                                 Text("Blue ${(selected.tintBlue * 100).toInt()}%", modifier = Modifier.weight(1f))
                                 TextButton(onClick = { adjustSelected { it.copy(tintBlue = (it.tintBlue - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
                                 TextButton(onClick = { adjustSelected { it.copy(tintBlue = (it.tintBlue + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
+                            }
+                            Text("Blend mode", style = MaterialTheme.typography.labelMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                SceneBlendMode.entries.forEach { blend ->
+                                    TextButton(
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { adjustSelected { it.copy(blendMode = blend) } }
+                                    ) {
+                                        Text(if (selected.blendMode == blend) "• ${blend.name.lowercase()}" else blend.name.lowercase())
+                                    }
+                                }
                             }
                         }
                     }
