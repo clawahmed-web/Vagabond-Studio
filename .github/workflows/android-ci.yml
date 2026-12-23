@@ -1,8 +1,6 @@
 name: Android CI
 
 on:
-  push:
-    branches: [main, "setup/**", "feature/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -38,10 +36,10 @@ jobs:
             exit 1
           fi
           echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
       - name: Accept Android SDK licenses
-        run: yes | "${{ steps.sdk.outputs.sdkmanager }}" --licenses
+        shell: bash
+        run: "${{ steps.sdk.outputs.sdkmanager }}" --licenses < <(yes)
 
       - name: Install Android SDK and native toolchain
         run: |
