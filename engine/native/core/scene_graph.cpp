@@ -1,10 +1,9 @@
 #include "scene_graph.hpp"
 
 #include <cmath>
-#include <functional>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace vagabond {
 
@@ -32,12 +31,12 @@ std::vector<std::string> SceneGraph::validate() const {
         if (!byId.emplace(node.id, &node).second) {
             errors.emplace_back("node ids must be unique");
         }
-        const auto& t = node.transform;
-        if (!std::isfinite(t.x) || !std::isfinite(t.y) ||
-            !std::isfinite(t.scale) || !std::isfinite(t.rotationRadians)) {
+        const auto& transform = node.transform;
+        if (!std::isfinite(transform.x) || !std::isfinite(transform.y) ||
+            !std::isfinite(transform.scale) || !std::isfinite(transform.rotationRadians)) {
             errors.emplace_back("node transform must contain finite values");
         }
-        if (t.scale < kMinScale) {
+        if (transform.scale < kMinScale) {
             errors.emplace_back("node scale must be positive");
         }
         if (!std::isfinite(node.opacity) || node.opacity < 0.0F || node.opacity > 1.0F) {
@@ -51,40 +50,46 @@ std::vector<std::string> SceneGraph::validate() const {
         }
     }
 
-    // Three-color DFS detects parent cycles without recursive traversal of scene data.
-    enum class Mark : std::uint8_t { Unvisited, Visiting, Visited };
+    // Iterative parent-chain traversal avoids recursion on untrusted imported hierarchies.
+    enum class Mark : unsigned char { Unvisited, Visiting, Visited };
     std::unordered_map<std::uint64_t, Mark> marks;
     marks.reserve(byId.size());
-    for (const auto& [id, unused] : byId) {
-        (void)unused;
-        marks.emplace(id, Mark::Unvisited);
+    for (const auto& entry : byId) {
+        marks.emplace(entry.first, Mark::Unvisited);
     }
-
-    std::function<bool(std::uint64_t)> visit = [&](std::uint64_t id) {
-        auto mark = marks.find(id);
-        if (mark == marks.end()) return false;
-        if (mark->second == Mark::Visiting) return true;
-        if (mark->second == Mark::Visited) return false;
-
-        mark->second = Mark::Visiting;
-        const auto* node = byId.at(id);
-        if (node->parentId != 0 && byId.contains(node->parentId) && visit(node->parentId)) {
-            return true;
-        }
-        mark->second = Mark::Visited;
-        return false;
-    };
 
     bool cycleFound = false;
-    for (const auto& [id, unused] : byId) {
-        (void)unused;
-        if (visit(id)) {
-            cycleFound = true;
-            break;
-        }
-    }
-    if (cycleFound) errors.emplace_back("scene hierarchy contains a cycle");
+    std::vector<std::uint64_t> path;
+    path.reserve(byId.size());
 
+    for (const auto& entry : byId) {
+        const auto startId = entry.first;
+        if (marks.at(startId) == Mark::Visited) continue;
+
+        path.clear();
+        auto currentId = startId;
+        while (currentId != 0) {
+            const auto mark = marks.find(currentId);
+            if (mark == marks.end()) break; // Missing parent is reported above.
+            if (mark->second == Mark::Visiting) {
+                cycleFound = true;
+                break;
+            }
+            if (mark->second == Mark::Visited) break;
+
+            mark->second = Mark::Visiting;
+            path.push_back(currentId);
+            const auto* currentNode = byId.at(currentId);
+            currentId = currentNode->parentId;
+        }
+
+        for (const auto visitedId : path) {
+            marks.at(visitedId) = Mark::Visited;
+        }
+        if (cycleFound) break;
+    }
+
+    if (cycleFound) errors.emplace_back("scene hierarchy contains a cycle");
     return errors;
 }
 
