@@ -345,6 +345,31 @@ private fun StudioHome(
                                     }
                                 }
                                 SceneNodeType.PARTICLE_EMITTER -> {
+                                    Text("Emission rate: ${selected.emissionRate.toInt()} particles/sec", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(emissionRate = (it.emissionRate - 10f).coerceAtLeast(0f)) } }) { Text("−10") }
+                                        TextButton(onClick = { adjustSelected { it.copy(emissionRate = (it.emissionRate + 10f).coerceAtMost(20_000f)) } }) { Text("+10") }
+                                    }
+                                    Text("Lifetime: ${"%.2f".format(selected.lifetimeMin)}–${"%.2f".format(selected.lifetimeMax)} sec", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(lifetimeMin = (it.lifetimeMin - 0.1f).coerceAtLeast(0.02f), lifetimeMax = (it.lifetimeMax - 0.1f).coerceAtLeast(it.lifetimeMin - 0.1f).coerceAtLeast(0.02f)) } }) { Text("Shorter") }
+                                        TextButton(onClick = { adjustSelected { it.copy(lifetimeMin = (it.lifetimeMin + 0.1f).coerceAtMost(it.lifetimeMax), lifetimeMax = (it.lifetimeMax + 0.1f).coerceAtMost(120f)) } }) { Text("Longer") }
+                                    }
+                                    Text("Speed: ${"%.2f".format(selected.speedMin)}–${"%.2f".format(selected.speedMax)}", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(speedMin = (it.speedMin - 0.05f).coerceAtLeast(0f), speedMax = (it.speedMax - 0.05f).coerceAtLeast(it.speedMin - 0.05f).coerceAtLeast(0f)) } }) { Text("−") }
+                                        TextButton(onClick = { adjustSelected { it.copy(speedMin = (it.speedMin + 0.05f).coerceAtMost(it.speedMax), speedMax = (it.speedMax + 0.05f).coerceAtMost(100_000f)) } }) { Text("+") }
+                                    }
+                                    Text("Direction: ${(selected.directionRadians * 180f / Math.PI.toFloat()).toInt()}°", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(directionRadians = it.directionRadians - Math.PI.toFloat() / 12f) } }) { Text("−15°") }
+                                        TextButton(onClick = { adjustSelected { it.copy(directionRadians = it.directionRadians + Math.PI.toFloat() / 12f) } }) { Text("+15°") }
+                                    }
+                                    Text("Spread: ${(selected.spreadRadians * 180f / Math.PI.toFloat()).toInt()}°", style = MaterialTheme.typography.labelMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = { adjustSelected { it.copy(spreadRadians = (it.spreadRadians - Math.PI.toFloat() / 12f).coerceAtLeast(0f)) } }) { Text("−15°") }
+                                        TextButton(onClick = { adjustSelected { it.copy(spreadRadians = (it.spreadRadians + Math.PI.toFloat() / 12f).coerceAtMost(2f * Math.PI.toFloat())) } }) { Text("+15°") }
+                                    }
                                     Text("Particle size: ${(3f + selected.effectIntensity * 8f).toInt()} px", style = MaterialTheme.typography.labelMedium)
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 0.05f).coerceAtLeast(0f)) } }) { Text("−") }

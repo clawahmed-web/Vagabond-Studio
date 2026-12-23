@@ -28,7 +28,9 @@ internal class NativeParticleBridge {
         speedMin: Float,
         speedMax: Float,
         particleSize: Float,
-        randomSeed: Int
+        randomSeed: Int,
+        directionRadians: Float,
+        spreadRadians: Float
     ): Long
 
     /** Writes x/y/opacity triples into [snapshot] and returns the number of particles written. */

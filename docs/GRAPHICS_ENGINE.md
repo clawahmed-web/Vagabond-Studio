@@ -62,3 +62,8 @@ Only app-shipped, reviewed shader assets are compiled. Validate shader version c
 ## 13. Performance budgets
 
 Every effect declares approximate CPU, GPU, memory and render-target costs. The quality manager can reduce particle count, resolution scale, reflection complexity, blur passes and update frequency. Enforce hard caps to avoid runaway allocations.
+
+
+## Particle emitter settings and JNI
+
+The scene format v5 stores rate, lifetime range, speed range, direction and angular spread. The preview passes those values through the JNI create call into the native `ParticleEmitterConfig`. The first visible emitter is the single simulation owner in this milestone; independent concurrent emitters are not implemented. Reconfiguration occurs on scene updates only when the selected emitter's configuration changes, not in the per-frame draw loop.

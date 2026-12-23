@@ -25,7 +25,8 @@ extern "C" JNIEXPORT jlong JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_create(
     JNIEnv*, jobject, jint maxParticles, jfloat emissionRate,
     jfloat lifetimeMin, jfloat lifetimeMax, jfloat speedMin,
-    jfloat speedMax, jfloat particleSize, jint randomSeed) {
+    jfloat speedMax, jfloat particleSize, jint randomSeed,
+    jfloat directionRadians, jfloat spreadRadians) {
     vagabond::ParticleEmitterConfig config;
     config.maxParticles = static_cast<std::size_t>(std::clamp(maxParticles, 1, 2'000));
     config.emissionRate = emissionRate;
@@ -34,6 +35,8 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_create(
     config.speedMin = speedMin;
     config.speedMax = speedMax;
     config.particleSize = particleSize;
+    config.directionRadians = directionRadians;
+    config.spreadRadians = spreadRadians;
     config.randomSeed = static_cast<std::uint32_t>(randomSeed);
 
     auto system = std::make_unique<vagabond::ParticleSystem>(config);

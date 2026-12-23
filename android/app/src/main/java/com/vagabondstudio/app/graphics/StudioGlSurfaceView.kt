@@ -81,9 +81,24 @@ private class FlowerPreviewRenderer(
     private var nativeParticleHandle = 0L
     private var nativeParticleAvailable = false
     private var activeParticleCount = 0
+    private var activeEmitterNodeId: String? = null
+    private var configuredEmitterSignature: EmitterSignature? = null
+
+    private data class EmitterSignature(
+        val nodeId: String?,
+        val emissionRate: Float,
+        val lifetimeMin: Float,
+        val lifetimeMax: Float,
+        val speedMin: Float,
+        val speedMax: Float,
+        val directionRadians: Float,
+        val spreadRadians: Float,
+        val particleSize: Float
+    )
 
     fun updateScene(value: SceneDocument) {
         scene = value
+        configureNativeEmitter(value)
     }
 
     fun release() {
@@ -93,6 +108,8 @@ private class FlowerPreviewRenderer(
         }
         nativeParticleAvailable = false
         activeParticleCount = 0
+        activeEmitterNodeId = null
+        configuredEmitterSignature = null
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -138,25 +155,60 @@ private class FlowerPreviewRenderer(
         glyphBuffer = directFloatBuffer(createGlyphGeometry())
         pointCloudBuffer = directFloatBuffer(createPointCloudGeometry())
         pointCloudBuffers = (16..POINT_CLOUD_COUNT step 16).associateWith { count -> directFloatBuffer(SceneGeometry.pointCloud(count)) }
-        if (nativeParticleHandle == 0L && nativeParticleBridge.isAvailable) {
-            nativeParticleHandle = nativeParticleBridge.create(
-                maxParticles = PARTICLE_COUNT,
-                emissionRate = 90f,
-                lifetimeMin = 0.8f,
-                lifetimeMax = 2.4f,
-                speedMin = 0.12f,
-                speedMax = 0.48f,
-                particleSize = 2.5f,
-                randomSeed = 0x51A7E123
-            )
-        }
-        nativeParticleAvailable = nativeParticleHandle != 0L
+        configureNativeEmitter(scene)
         startNanos = System.nanoTime()
         lastFrameNanos = startNanos
 
         val version = GLES20.glGetString(GLES20.GL_VERSION) ?: "OpenGL ES"
         val renderer = GLES20.glGetString(GLES20.GL_RENDERER) ?: "GPU"
         postStatus("$version · $renderer")
+    }
+
+
+    /**
+     * One bounded native simulation is currently shared by the preview.
+     * The first visible emitter owns its configuration; later emitters are not
+     * rendered as duplicate copies of the same particle snapshot.
+     */
+    private fun configureNativeEmitter(value: SceneDocument?) {
+        val emitter = value?.nodes?.firstOrNull {
+            it.type == SceneNodeType.PARTICLE_EMITTER && it.visible
+        }
+        val signature = EmitterSignature(
+            nodeId = emitter?.id,
+            emissionRate = emitter?.emissionRate ?: 90f,
+            lifetimeMin = emitter?.lifetimeMin ?: 0.8f,
+            lifetimeMax = emitter?.lifetimeMax ?: 2.4f,
+            speedMin = emitter?.speedMin ?: 0.12f,
+            speedMax = emitter?.speedMax ?: 0.48f,
+            directionRadians = emitter?.directionRadians ?: -1.5707964f,
+            spreadRadians = emitter?.spreadRadians ?: 6.2831855f,
+            particleSize = emitter?.let { 3f + it.effectIntensity * 8f } ?: 5f
+        )
+        if (signature == configuredEmitterSignature && nativeParticleHandle != 0L) return
+        if (nativeParticleHandle != 0L) {
+            nativeParticleBridge.destroy(nativeParticleHandle)
+            nativeParticleHandle = 0L
+        }
+        activeEmitterNodeId = signature.nodeId
+        configuredEmitterSignature = signature
+        if (!nativeParticleBridge.isAvailable) {
+            nativeParticleAvailable = false
+            return
+        }
+        nativeParticleHandle = nativeParticleBridge.create(
+            maxParticles = PARTICLE_COUNT,
+            emissionRate = signature.emissionRate,
+            lifetimeMin = signature.lifetimeMin,
+            lifetimeMax = signature.lifetimeMax,
+            speedMin = signature.speedMin,
+            speedMax = signature.speedMax,
+            particleSize = signature.particleSize,
+            randomSeed = 0x51A7E123,
+            directionRadians = signature.directionRadians,
+            spreadRadians = signature.spreadRadians
+        )
+        nativeParticleAvailable = nativeParticleHandle != 0L
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -207,20 +259,24 @@ private class FlowerPreviewRenderer(
                         tintGreen = node.tintGreen,
                         tintBlue = node.tintBlue
                     )
-                    SceneNodeType.PARTICLE_EMITTER -> drawGeometry(
-                        buffer = particleBuffer ?: return,
-                        vertexCount = activeParticleCount,
-                        mode = GLES20.GL_POINTS,
-                        roundPoints = true,
-                        transform = transform,
-                        opacity = node.opacity,
-                        tintRed = node.tintRed,
-                        tintGreen = node.tintGreen,
-                        tintBlue = node.tintBlue,
-                        effectType = 2f,
-                        effectIntensity = node.effectIntensity,
-                        effectSpeed = node.effectSpeed
-                    )
+                    SceneNodeType.PARTICLE_EMITTER -> {
+                        if (node.id == activeEmitterNodeId) {
+                            drawGeometry(
+                                buffer = particleBuffer ?: return,
+                                vertexCount = activeParticleCount,
+                                mode = GLES20.GL_POINTS,
+                                roundPoints = true,
+                                transform = transform,
+                                opacity = node.opacity,
+                                tintRed = node.tintRed,
+                                tintGreen = node.tintGreen,
+                                tintBlue = node.tintBlue,
+                                effectType = 2f,
+                                effectIntensity = node.effectIntensity,
+                                effectSpeed = node.effectSpeed
+                            )
+                        }
+                    }
                     SceneNodeType.WATER_SURFACE -> drawGeometry(
                         buffer = waterBuffer ?: return,
                         vertexCount = WATER_VERTEX_COUNT,

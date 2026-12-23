@@ -61,3 +61,12 @@
 
 - Storage format v5 now models and persists per-node particle emitter rate, lifetime, speed, direction and spread with v1–v4 migration defaults.
 - The new emitter values are data-only at this stage. The inspector and JNI renderer still use their existing fixed native configuration until a follow-up integration change is completed and validated.
+
+
+## Particle emitter runtime integration (new, awaiting CI)
+
+- The first visible Particle Emitter now supplies its v5 emission rate, lifetime range, speed range, direction and spread to the native simulation.
+- JNI create signature now carries direction and spread into ParticleEmitterConfig.
+- Inspector exposes bounded controls for rate, lifetime, speed, direction and spread. Scene updates reconfigure the native handle only when the emitter signature changes, not every rendered frame.
+- Current renderer intentionally supports one active native simulation: the first visible emitter owns the shared particle snapshot; additional emitter layers are not yet independent simulations.
+- Physical-device behavior and this integration remain unverified until CI and device testing complete.
