@@ -38,11 +38,15 @@ import kotlinx.coroutines.delay
 import com.vagabondstudio.app.editor.SceneEditOutcome
 import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
+import com.vagabondstudio.app.graphics.GlRuntimeCapabilities
 import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
+import com.vagabondstudio.app.quality.AndroidRuntimeTelemetry
+import com.vagabondstudio.app.quality.QualityManager
+import com.vagabondstudio.app.quality.QualityRequest
 import com.vagabondstudio.app.storage.ProjectCatalog
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
@@ -104,7 +108,17 @@ private fun StudioHome(
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    var averageFrameTimeMs by remember { mutableStateOf<Double?>(null) }
+    var glCapabilities by remember { mutableStateOf<GlRuntimeCapabilities?>(null) }
     val context = LocalContext.current
+    val runtimeTelemetry = remember(context) { AndroidRuntimeTelemetry(context) }
+    var runtimeSnapshot by remember(context) { mutableStateOf(runtimeTelemetry.snapshot(null, null)) }
+    LaunchedEffect(averageFrameTimeMs, glCapabilities) {
+        while (true) {
+            runtimeSnapshot = runtimeTelemetry.snapshot(glCapabilities, averageFrameTimeMs)
+            delay(2_000)
+        }
+    }
     val sessionPreferences = remember(context) {
         context.getSharedPreferences("vagabond_session", Context.MODE_PRIVATE)
     }
@@ -235,7 +249,9 @@ private fun StudioHome(
             }
         }
     }
-    val budget = selectedProfile.budget()
+    val qualityRequest = if (automaticQuality) QualityRequest.Automatic else QualityRequest.Manual(selectedProfile)
+    val effectiveProfile = QualityManager.recommend(qualityRequest, runtimeSnapshot)
+    val budget = effectiveProfile.budget()
 
     fun openProject(projectId: String) {
         runCatching { projectStore.load(projectId) }
@@ -305,7 +321,12 @@ private fun StudioHome(
                 AndroidView(
                     modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->
-                        StudioGlSurfaceView(context) { status -> graphicsStatus = status }.also {
+                        StudioGlSurfaceView(
+                            context = context,
+                            onStatusChanged = { status -> graphicsStatus = status },
+                            onPerformanceSample = { sample -> averageFrameTimeMs = sample },
+                            onCapabilitiesChanged = { capabilities -> glCapabilities = capabilities }
+                        ).also {
                             activePreview = it
                             onPreviewCreated(it)
                             it.onResume()
@@ -678,8 +699,8 @@ private fun StudioHome(
                         Text(if (automaticQuality) "Auto ✓" else "Auto")
                     }
                     Text(
-                        if (automaticQuality) "Startup Balanced profile"
-                        else "Manual profile selected",
+                        if (automaticQuality) "Auto · " + effectiveProfile.name.lowercase().replaceFirstChar { it.uppercase() }
+                        else "Manual · " + effectiveProfile.name.lowercase().replaceFirstChar { it.uppercase() },
                         modifier = Modifier.weight(2f),
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -708,7 +729,12 @@ private fun StudioHome(
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    "Budgets are provisional. Live device telemetry and automatic adaptation are not connected yet.",
+                    "Live: " + (averageFrameTimeMs?.let { String.format("%.1f ms / %d FPS", it, (1000.0 / it).toInt()) } ?: "collecting frame samples") +
+                        " · ${runtimeSnapshot.availableMemoryMb} MB available · thermal ${runtimeSnapshot.thermalPressure.name.lowercase()}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    "Auto quality uses observed GLES limits, available memory, rolling GL frame time and Android thermal status. Manual profiles remain subject to emergency safety caps.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
