@@ -77,8 +77,15 @@ data class SceneNode(
     val visible: Boolean = true,
     val tintRed: Float = 1f,
     val tintGreen: Float = 1f,
-    val tintBlue: Float = 1f
+    val tintBlue: Float = 1f,
+    val blendMode: SceneBlendMode = SceneBlendMode.NORMAL
 )
+
+enum class SceneBlendMode {
+    NORMAL,
+    MULTIPLY,
+    ADDITIVE
+}
 
 enum class SceneNodeType {
     PARTICLE_EMITTER,
