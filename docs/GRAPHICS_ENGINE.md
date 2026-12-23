@@ -91,3 +91,8 @@ Particle handles are positive opaque IDs. Allocation wraps safely at the signed 
 ## Renderer selection and fallback boundary
 
 The preview now evaluates a small backend-selection policy against the actual current EGL context before compiling the preview program. The only selectable backend is the implemented GLES 2.0 path. Missing or incompatible contexts produce an explicit no-backend diagnostic instead of a false success state. A Vulkan preference is deliberately mapped to GLES 2.0 with a visible fallback reason because no Vulkan renderer exists yet. This is a policy boundary and regression-tested fallback contract, not multi-backend rendering or Vulkan support.
+
+
+## Backend status
+
+The active renderer remains GLES2 on GLSurfaceView, including the M008 off-screen render-target path. `PreviewBackendController` now defines the UI-facing command and lifecycle boundary, but no Vulkan surface, loader/device probe, swapchain, or Vulkan rendering path exists yet.

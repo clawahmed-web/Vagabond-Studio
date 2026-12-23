@@ -75,3 +75,11 @@
 - Frame-pacing phase now resets when display refresh rate or target FPS changes, preventing phase carried over from a previous display/profile mode.
 - Added regression coverage for refresh-rate transitions, quality-target transitions and reset behavior.
 - CI verification for this hardening commit is pending.
+
+
+## 2026-12-23 — M008 hardening verified / M009 boundary
+
+- Android CI #286 passed native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload on `3d804c2e6dbff0f6d412911197ac52948134a6aa`.
+- Added regression tests for frame-pacing phase reset on refresh-rate and target-FPS changes; all passed.
+- Added `PreviewBackendController` and adapted the existing GLES2 view and MainActivity to the abstraction.
+- Added Vulkan readiness documentation. Vulkan remains unimplemented; GLES2 remains the active backend.

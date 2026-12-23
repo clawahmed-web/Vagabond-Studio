@@ -1,9 +1,9 @@
 # Test Report
 
-## Latest verified CI — M008
+## Latest verified CI — M008 hardening
 
-- Commit: `4e8217761180aa55efca8b891e3799f8393ace1f`.
-- Workflow: [Android CI #285](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674).
+- Commit: `3d804c2e6dbff0f6d412911197ac52948134a6aa`.
+- Workflow: [Android CI #286](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51381510506).
 - Result: **Passed**.
 - Native CMake build: passed.
 - Native CTest: passed.
@@ -11,8 +11,8 @@
 - Android debug APK assembly: passed.
 - Debug APK artifact upload: passed.
 - Artifact name: `vagabond-studio-debug-apk`.
-- Artifact archive size: 16,397,124 bytes.
-- Artifact archive digest: `sha256:a3dffae5a0d7e432a9f2ef91259ad4a6e0ae30a08647d548f8027d4fafa25a7f`.
+- Artifact archive size: 16,397,132 bytes.
+- Artifact archive digest: `sha256:87b014bd95a51a1a32f295612cdbbfec847b8867a9a142323f19b66e820cddad`.
 - The size and digest refer to the GitHub Actions ZIP artifact, not the extracted APK.
 - Artifact is a debug build, not a signed release APK.
 
@@ -41,3 +41,15 @@
 ## Device status
 
 No physical-device validation is recorded. HONOR 400 Pro remains an unconfirmed test-device assumption.
+
+
+## M008 frame-pacing regression tests
+
+- Refresh-rate changes reset the vsync phase.
+- Target-FPS changes reset the vsync phase.
+- Explicit reset clears remembered refresh-rate and target configuration.
+- All three tests passed in CI #286.
+
+## M009 backend contract
+
+The preview-controller interface and MainActivity integration are being submitted for CI validation. This interface does not add Vulkan code or alter the GLES2 rendering implementation.

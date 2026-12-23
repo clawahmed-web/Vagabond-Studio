@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import com.vagabondstudio.app.editor.SceneEditOutcome
 import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
+import com.vagabondstudio.app.graphics.PreviewBackendController
 import com.vagabondstudio.app.graphics.GlRuntimeCapabilities
 import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneDocument
@@ -56,7 +57,7 @@ import kotlin.math.roundToInt
 import com.vagabondstudio.app.quality.budget
 
 class MainActivity : ComponentActivity() {
-    private var previewView: StudioGlSurfaceView? = null
+    private var previewView: PreviewBackendController? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,11 +80,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        previewView?.onResume()
+        previewView?.resumeRendering()
     }
 
     override fun onPause() {
-        previewView?.onPause()
+        previewView?.pauseRendering()
         super.onPause()
     }
 
@@ -103,8 +104,8 @@ private external fun nativeEngineStatus(): String
 private fun StudioHome(
     engineStatus: String,
     projectStore: SceneProjectStore,
-    onPreviewCreated: (StudioGlSurfaceView) -> Unit,
-    onPreviewReleased: (StudioGlSurfaceView) -> Unit
+    onPreviewCreated: (PreviewBackendController) -> Unit,
+    onPreviewReleased: (PreviewBackendController) -> Unit
 ) {
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
@@ -148,7 +149,7 @@ private fun StudioHome(
         )
     }
     var editorState by remember { mutableStateOf(SceneEditorState(initialScene)) }
-    var activePreview by remember { mutableStateOf<StudioGlSurfaceView?>(null) }
+    var activePreview by remember { mutableStateOf<PreviewBackendController?>(null) }
     LaunchedEffect(editorState.scene, activePreview) {
         activePreview?.updateScene(editorState.scene)
     }

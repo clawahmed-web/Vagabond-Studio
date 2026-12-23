@@ -1,20 +1,15 @@
 # Next Task
 
-## M008 hardening — refresh-rate and target changes
+## M009 — runtime Vulkan capability probe
 
-- Reset the frame-pacing phase whenever the observed display refresh rate or requested FPS target changes.
-- Add regression tests for 60-to-90 Hz transitions, quality-profile target changes and scheduler reset.
-- Run Android CI on the exact feature-branch head; record the result and artifact metadata.
-- Keep the hardware-validation caveat explicit; do not infer sustained FPS from unit tests.
+- Implement a native Vulkan loader/device probe with structured capability and failure data.
+- Validate API version, required extensions, graphics/present queue families, surface formats/present modes, formats, limits and required features.
+- Add selector tests for supported, unsupported and partial-capability cases.
+- Keep GLES2 as the active default and fallback; do not select Vulkan based only on package feature flags.
+- Run CI and preserve all existing project data and PR review state.
 
-## M009 — Vulkan readiness audit
+## Hardware validation
 
-- Inspect minSdk/targetSdk, NDK/Vulkan headers and loader availability, supported Android API levels and extension strategy.
-- Define a backend-neutral surface lifecycle and capability model without destabilizing the existing GLES2 renderer.
-- Identify shader-language conversion and resource-lifetime requirements.
-- Add capability detection and a clean Vulkan-unavailable fallback before attempting a full renderer.
-- Keep Vulkan opt-in until tested on actual supported devices; GLES2 remains the reliable fallback.
-
-## Later milestones
-
-M010: image import, glyph rendering, textures and materials. M011: timeline/keyframes and export. M012: optional online catalog and sync. M013: multi-device validation, performance/thermal testing and signed direct APK.
+- Confirm the physical test device before claiming device support.
+- Validate EGL context recreation, render-target orientation, blending, pause/resume, rotation, frame pacing, memory, battery and thermal behavior on hardware.
+- No signed release APK exists yet.

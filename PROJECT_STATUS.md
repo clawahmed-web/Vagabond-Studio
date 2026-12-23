@@ -1,10 +1,10 @@
 # Project Status
 
-**Current milestone:** M008 — GLES2 render scaling and display-aware frame pacing
+**Current milestone:** M009 — preview backend boundary and Vulkan capability preparation
 **Working branch:** `feature/gl-capability-diagnostics`
-**Latest verified commit:** `4e8217761180aa55efca8b891e3799f8393ace1f`
-**Latest CI:** [Android CI #285 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674)
-**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,397,124 bytes, SHA-256 `a3dffae5a0d7e432a9f2ef91259ad4a6e0ae30a08647d548f8027d4fafa25a7f`.
+**Latest verified commit:** `3d804c2e6dbff0f6d412911197ac52948134a6aa`
+**Latest CI:** [Android CI #286 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51381510506)
+**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,397,132 bytes, SHA-256 `87b014bd95a51a1a32f295612cdbbfec847b8867a9a142323f19b66e820cddad`.
 **Physical-device validation:** Not performed.
 **Release APK:** Not signed; current artifact is a CI debug build.
 
@@ -58,3 +58,10 @@ Artifact metadata is the GitHub Actions archive digest, not a digest of the extr
 3. Audit Android Vulkan prerequisites, minimum SDK, device support, shader/resource architecture and backend lifecycle before implementation.
 4. Implement Vulkan as a separate backend only after a tested selection/fallback contract; keep GLES2 operational.
 5. Continue image import, glyph rendering, textures/materials, timeline and export after graphics-backend foundations.
+
+
+## M008 hardening and M009 preparation
+
+- Frame-pacing phase reset on display refresh-rate and target-FPS changes is committed as `3d804c2e6dbff0f6d412911197ac52948134a6aa`; CI #286 passed all native, Kotlin, APK assembly and artifact-upload stages.
+- Added `PreviewBackendController` as a UI-facing contract implemented by the existing GLES2 view. MainActivity now depends on the contract for preview lifecycle and scene/quality commands.
+- Added `docs/VULKAN_READINESS.md`; Vulkan remains unimplemented and GLES2 remains the active renderer.

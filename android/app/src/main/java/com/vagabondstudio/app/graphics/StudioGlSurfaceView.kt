@@ -32,7 +32,7 @@ class StudioGlSurfaceView(
     private val onStatusChanged: (String) -> Unit = {},
     private val onPerformanceSample: (Double?) -> Unit = {},
     private val onCapabilitiesChanged: (GlRuntimeCapabilities?) -> Unit = {}
-) : GLSurfaceView(context) {
+) : GLSurfaceView(context), PreviewBackendController {
 
     private val renderer = FlowerPreviewRenderer(
         onStatusChanged,
@@ -52,20 +52,24 @@ class StudioGlSurfaceView(
         }
     }
 
-    fun updateScene(scene: SceneDocument) {
+    override fun updateScene(scene: SceneDocument) {
         if (previewReleased.get()) return
         queueEvent {
             if (!previewReleased.get()) renderer.updateScene(scene)
         }
     }
 
-    fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int, renderScale: Float, targetFps: Int) {
+    override fun updateQualityBudget(maxParticles: Int, simulationUpdatesPerSecond: Int, renderScale: Float, targetFps: Int) {
         if (previewReleased.get()) return
         targetFramesPerSecond = targetFps.coerceIn(1, 60)
         queueEvent {
             if (!previewReleased.get()) renderer.updateQualityBudget(maxParticles, simulationUpdatesPerSecond, renderScale)
         }
     }
+
+    override fun resumeRendering() = onResume()
+
+    override fun pauseRendering() = onPause()
 
     override fun onResume() {
         super.onResume()
@@ -95,7 +99,7 @@ class StudioGlSurfaceView(
      * Enqueues native simulation cleanup on the GL thread.
      * Call before onPause() when the view is permanently removed.
      */
-    fun releasePreview() {
+    override fun releasePreview() {
         if (!previewReleased.compareAndSet(false, true)) return
         queueEvent { renderer.release() }
     }

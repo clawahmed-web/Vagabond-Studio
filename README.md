@@ -42,6 +42,7 @@ Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality sele
 - Next task: NEXT_TASK.md
 - Product specification: docs/PRODUCT_SPEC.md
 - Architecture: docs/ARCHITECTURE.md
+- Vulkan readiness and backend integration: docs/VULKAN_READINESS.md
 - Graphics engine: docs/GRAPHICS_ENGINE.md
 - Adaptive quality: docs/QUALITY_SYSTEM.md
 - Project storage: docs/PROJECT_STORAGE.md
