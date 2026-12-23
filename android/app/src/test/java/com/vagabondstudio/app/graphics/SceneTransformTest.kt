@@ -93,6 +93,28 @@ class SceneTransformTest {
     }
 
     @Test
+    fun foreignNodeWithMatchingIdDoesNotBorrowSceneMatrix() {
+        val owned = SceneNode("same-id", SceneNodeType.FLOWER, x = 100f)
+        val foreign = SceneNode("same-id", SceneNodeType.FLOWER, x = 400f)
+        assertNull(SceneTransform.worldMatrix(scene(listOf(owned)), foreign))
+    }
+
+    @Test
+    fun cyclicParentChainDoesNotProduceWorldMatrices() {
+        val first = SceneNode("first", SceneNodeType.FLOWER, parentId = "second")
+        val second = SceneNode("second", SceneNodeType.FLOWER, parentId = "first")
+        val matrices = SceneTransform.resolveWorldMatrices(scene(listOf(first, second)))
+        assertEquals(0, matrices.size)
+        assertNull(SceneTransform.worldMatrix(scene(listOf(first, second)), first))
+    }
+
+    @Test
+    fun missingParentDoesNotProduceWorldMatrix() {
+        val orphan = SceneNode("orphan", SceneNodeType.FLOWER, parentId = "missing-parent")
+        assertNull(SceneTransform.worldMatrix(scene(listOf(orphan)), orphan))
+    }
+
+    @Test
     fun missingNodeDoesNotProduceWorldMatrix() {
         val present = SceneNode("present", SceneNodeType.FLOWER)
         val absent = SceneNode("absent", SceneNodeType.FLOWER)

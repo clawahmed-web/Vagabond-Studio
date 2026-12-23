@@ -11,6 +11,8 @@ import kotlin.math.sin
  */
 internal object SceneTransform {
     fun worldMatrix(scene: SceneDocument, node: SceneNode): FloatArray? {
+        // A matching ID is not sufficient: callers must pass the actual node owned by this scene.
+        if (scene.nodes.none { it === node }) return null
         return resolveWorldMatrices(scene)[node.id]
     }
 

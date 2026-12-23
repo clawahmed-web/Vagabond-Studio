@@ -39,6 +39,7 @@ import com.vagabondstudio.app.quality.QualityProfile
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
 import java.util.UUID
+import kotlin.math.roundToInt
 import com.vagabondstudio.app.quality.budget
 
 class MainActivity : ComponentActivity() {
@@ -354,7 +355,7 @@ private fun StudioHome(
                                     }
                                 }
                                 SceneNodeType.ICE_CRYSTAL -> {
-                                    val facets = (4f + selected.effectIntensity * 12f).toInt()
+                                    val facets = (4f + selected.effectIntensity * 12f).roundToInt().coerceIn(4, 16)
                                     Text("Crystal facets: $facets", style = MaterialTheme.typography.labelMedium)
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 1f / 12f).coerceAtLeast(0f)) } }) { Text("−") }
@@ -362,7 +363,7 @@ private fun StudioHome(
                                     }
                                 }
                                 SceneNodeType.POINT_CLOUD -> {
-                                    val density = (16f + selected.effectIntensity * 112f).toInt()
+                                    val density = (((16f + selected.effectIntensity * 112f) / 16f).roundToInt() * 16).coerceIn(16, 128)
                                     Text("Point density: $density / 128", style = MaterialTheme.typography.labelMedium)
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TextButton(onClick = { adjustSelected { it.copy(effectIntensity = (it.effectIntensity - 1f / 7f).coerceAtLeast(0f)) } }) { Text("−") }
