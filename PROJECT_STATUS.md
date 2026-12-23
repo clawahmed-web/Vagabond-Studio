@@ -1,52 +1,66 @@
 # Project Status
 
-**Current milestone:** Repository and specification foundation  
-**Current branch:** main  
-**Android source:** Not yet created  
-**APK:** Not built  
+**Current milestone:** Android foundation and native engine skeleton  
+**Working branch:** `setup/android-foundation`  
+**Pull request:** [#1 — Set up Android foundation and upstream source audit](https://github.com/clawahmed-web/Vagabond-Studio/pull/1)  
+**Android source:** Initial Compose app and C++ engine skeleton committed  
+**APK:** Not yet build-verified  
 **Physical-device validation:** Not started
 
-## Repository verification
+## Repository
 
 - Repository: `clawahmed-web/Vagabond-Studio`
-- Visibility: Public
 - Default branch: `main`
-- Write/admin access: verified
-- Initial repository state: empty at setup
+- Working branch: `setup/android-foundation`
+- Initial repository was empty; work is isolated in a draft PR until CI passes.
 
-## Completed in this milestone
+## Completed
 
-- [x] Product specification drafted.
-- [x] Proposed Android/native architecture documented.
-- [x] Graphics backend and engine requirements documented.
-- [x] Adaptive quality policy documented.
-- [x] Safe declarative template format documented.
-- [x] Compatibility, test plan, acceptance criteria and roadmap documented.
+- [x] Product and architecture specification.
+- [x] Graphics engine, adaptive quality, template safety and compatibility design.
+- [x] Test plan, acceptance criteria, roadmap and source-port matrix.
+- [x] Checked MIT code-license files, README files and direct requirements files in all five upstream repositories.
+- [x] Documented portability risks and third-party artwork/font/music restrictions.
+- [x] Android Gradle project skeleton with Kotlin, Jetpack Compose and CMake/NDK.
+- [x] Initial app entry screen with honest placeholder status.
+- [x] JNI bridge library and native scene-graph validation module.
+- [x] Versioned Kotlin scene document with bounds, transform, parent-reference and cycle validation.
+- [x] Unit tests for basic scene validation and hierarchy validation.
+- [x] Initial pure Kotlin quality-selection policy and unit tests.
+- [x] GitHub Actions workflow configured to run unit tests and assemble a debug APK on the draft PR.
+
+## Current implementation boundaries
+
+- The C++ scene graph is a validation/data foundation, not a renderer.
+- The render-backend interface is a contract only; concrete Vulkan and OpenGL ES implementations are pending.
+- Quality policy is pure logic; Android telemetry collection, smoothing and hysteresis are pending.
+- The editor canvas, layer controls, timeline, persistence, template importer and export pipeline are not implemented.
+- No source artwork or upstream media assets have been copied.
+
+## CI history
+
+- First CI attempt failed in Android SDK setup because an obsolete `tools` SDK package was requested before Gradle ran.
+- The workflow was changed to locate the runner-provided command-line tools directly and install explicit SDK/NDK packages.
+- The corrected workflow must complete successfully before the foundation is considered build-verified.
 
 ## Not yet completed
 
-- [ ] Audit source code and licenses in all five upstream repositories.
-- [ ] Establish Android Gradle project.
-- [ ] Implement Compose UI.
-- [ ] Implement NDK/CMake native bridge.
-- [ ] Implement Vulkan/OpenGL ES renderer.
-- [ ] Implement scene graph and first working scene.
-- [ ] Implement project persistence and export.
-- [ ] Build debug APK.
-- [ ] Run emulator and physical-device tests.
-- [ ] Produce signed release APK.
-
-## Critical constraints
-
-1. Do not assume upstream repositories or assets are reusable until licenses and provenance are checked.
-2. Do not ship copyrighted manga or other third-party artwork without permission.
-3. Do not execute scripts or arbitrary shader code from imported packs.
-4. Preserve offline editing and user projects.
-5. Do not claim build/test success without reproducible evidence.
+- [ ] Successful unit-test and debug APK CI run.
+- [ ] Full per-file upstream source and transitive dependency review.
+- [ ] Font and media provenance review.
+- [ ] Concrete Vulkan capability detection and renderer.
+- [ ] OpenGL ES fallback renderer.
+- [ ] Render-thread and Android surface lifecycle integration.
+- [ ] Runtime adaptive quality telemetry and hysteresis.
+- [ ] Scene editor UI and project persistence.
+- [ ] Five functioning visual scene families.
+- [ ] PNG/GIF/MP4 export.
+- [ ] HONOR 400 Pro physical-device installation and sustained testing.
 
 ## Next actions
 
-1. Audit each upstream repository's license, source layout, dependencies and asset provenance.
-2. Record a reuse/reimplementation matrix.
-3. Create the Android Gradle/Compose/NDK foundation.
-4. Add CI build verification before expanding engine features.
+1. Get the corrected CI workflow green and fix compile/test errors.
+2. Add Android lifecycle-aware render surface and graphics capability detection.
+3. Implement minimal OpenGL ES clear-color renderer, then Vulkan initialization.
+4. Add project persistence and a first editable scene.
+5. Port the five scene families incrementally with bounded quality budgets.
