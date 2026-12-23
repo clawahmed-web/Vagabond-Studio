@@ -46,7 +46,7 @@ data class SceneEditorState(
         do {
             changed = false
             scene.nodes.forEach { node ->
-                if (node.parentId in removedIds && removedIds.add(node.id)) {
+                if (node.parentId != null && node.parentId in removedIds && removedIds.add(node.id)) {
                     changed = true
                 }
             }
