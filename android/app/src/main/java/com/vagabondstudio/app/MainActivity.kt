@@ -307,7 +307,7 @@ private fun StudioHome(
                     Slider(value = node.y.coerceIn(-500f, 500f), onValueChange = { value -> updateSelected { it.copy(y = value) } }, valueRange = -500f..500f)
                     Text("Scale · ${"%.2f".format(node.scale)}", style = MaterialTheme.typography.bodySmall)
                     Slider(value = node.scale.coerceIn(0.1f, 4f), onValueChange = { value -> updateSelected { it.copy(scale = value) } }, valueRange = 0.1f..4f)
-                    Text("Rotation · ${node.rotationRadians.toInt()}°", style = MaterialTheme.typography.bodySmall)
+                    Text("Rotation · ${Math.toDegrees(node.rotationRadians.toDouble()).toInt()}°", style = MaterialTheme.typography.bodySmall)
                     Slider(value = node.rotationRadians.coerceIn(-3.14f, 3.14f), onValueChange = { value -> updateSelected { it.copy(rotationRadians = value) } }, valueRange = -3.14f..3.14f)
                     Text("Opacity · ${(node.opacity * 100).toInt()}%", style = MaterialTheme.typography.bodySmall)
                     Slider(value = node.opacity, onValueChange = { value -> updateSelected { it.copy(opacity = value) } }, valueRange = 0f..1f)
