@@ -34,6 +34,8 @@ import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
+import com.vagabondstudio.app.storage.SceneProjectStore
+import java.io.File
 import com.vagabondstudio.app.quality.budget
 import java.util.UUID
 
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     StudioHome(
                         engineStatus = engineStatus,
+                        projectStore = SceneProjectStore(File(filesDir, "projects")),
                         onPreviewCreated = { previewView = it }
                     )
                 }
@@ -80,14 +83,22 @@ private external fun nativeEngineStatus(): String
 @Composable
 private fun StudioHome(
     engineStatus: String,
+    projectStore: SceneProjectStore,
     onPreviewCreated: (StudioGlSurfaceView) -> Unit
 ) {
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    val storedSceneResult = remember { runCatching { projectStore.load("local-draft") } }
+    var storageMessage by remember {
+        mutableStateOf(
+            storedSceneResult.exceptionOrNull()?.let { "Saved project could not be loaded: ${it.message}" }
+                ?: if (storedSceneResult.getOrNull() != null) "Recovered saved project." else "No saved project yet."
+        )
+    }
     val initialScene = remember {
-        SceneDocument(
-            id = "draft-${UUID.randomUUID()}",
+        storedSceneResult.getOrNull() ?: SceneDocument(
+            id = "local-draft",
             name = "Untitled Scene",
             width = 1080,
             height = 1920
@@ -200,6 +211,18 @@ private fun StudioHome(
                     ) { Text("Redo") }
                 }
 
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        try {
+                            projectStore.save(editorState.scene)
+                            storageMessage = "Project saved locally."
+                        } catch (failure: Exception) {
+                            storageMessage = "Save failed: ${failure.message ?: "unknown storage error"}"
+                        }
+                    }
+                ) { Text("Save Project") }
+                Text(storageMessage, style = MaterialTheme.typography.bodySmall)
                 Text("Layers (${editorState.scene.nodes.size})", style = MaterialTheme.typography.titleSmall)
                 if (editorState.scene.nodes.isEmpty()) {
                     Text("No layers yet.", style = MaterialTheme.typography.bodySmall)
