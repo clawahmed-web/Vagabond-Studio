@@ -28,7 +28,17 @@ object SceneBinaryCodec {
         val errors = scene.validate()
         require(errors.isEmpty()) { "Invalid scene: ${errors.joinToString("; ")}" }
 
-        val payloadBytes = ByteArrayOutputStream()
+        val estimatedPayloadBytes = 24L +
+            encodedStringSize(scene.id) + encodedStringSize(scene.name) +
+            scene.nodes.sumOf { node ->
+                encodedStringSize(node.id) + encodedStringSize(node.type.name) + 21L +
+                    (node.parentId?.let(::encodedStringSize) ?: 0L)
+            }
+        require(estimatedPayloadBytes + HEADER_BYTES <= MAX_FILE_BYTES) {
+            "Scene file exceeds the maximum size"
+        }
+
+        val payloadBytes = ByteArrayOutputStream(estimatedPayloadBytes.toInt())
         DataOutputStream(payloadBytes).use { output ->
             output.writeInt(scene.schemaVersion)
             writeString(output, scene.id)
@@ -126,6 +136,12 @@ object SceneBinaryCodec {
         val errors = scene.validate()
         require(errors.isEmpty()) { "Decoded scene is invalid: ${errors.joinToString("; ")}" }
         return scene
+    }
+
+    private fun encodedStringSize(value: String): Long {
+        val size = value.toByteArray(Charsets.UTF_8).size
+        require(size <= MAX_STRING_BYTES) { "Scene text field is too large" }
+        return 4L + size
     }
 
     private fun writeString(output: DataOutputStream, value: String) {
