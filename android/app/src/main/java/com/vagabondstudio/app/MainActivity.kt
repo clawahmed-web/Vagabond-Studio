@@ -254,7 +254,7 @@ private fun StudioHome(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(
                         modifier = Modifier.weight(1f),
-                        onClick = { automaticQuality = true }
+                        onClick = { automaticQuality = true; selectedProfile = QualityProfile.BALANCED }
                     ) {
                         Text(if (automaticQuality) "Auto ✓" else "Auto")
                     }
