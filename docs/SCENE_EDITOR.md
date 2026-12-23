@@ -15,7 +15,7 @@ The domain layer is independent of Compose and validates every candidate documen
 
 - The layer list is held in memory while editing. The current single local draft can now be explicitly saved and recovered on next launch; unsaved edits are still lost if the process terminates.
 - The live OpenGL ES preview now consumes scene snapshots from the editor on its dedicated GL thread. Visible Flower and Particle Emitter nodes render with node translation, scale and rotation. The other node types remain editable but are not yet drawn; see [RENDERER_BINDING.md](RENDERER_BINDING.md).
-- There is no property inspector for position, scale, rotation, opacity, color or effect-specific parameters.
+- A basic property inspector now adjusts X/Y position, scale, rotation and opacity. Color, material and effect-specific controls are not implemented yet.
 - The first persistence milestone stores one fixed local draft only; there is no multi-project library, autosave, rename, duplicate or delete workflow.
 - There is no timeline, keyframe editor, grouping UI or multi-select.
 - Undo/redo snapshots are bounded by count, not yet by measured memory cost.
@@ -23,7 +23,7 @@ The domain layer is independent of Compose and validates every candidate documen
 ## Next editor milestones
 
 1. Add dedicated GLES geometry for Water, Ice, Glyph Field and Point Cloud nodes.
-2. Compose parent-child transforms and implement a validated property inspector.
+2. Compose parent-child transforms and expand the inspector with color, material and effect-specific controls.
 3. Expand the first local-draft storage implementation into a multi-project library with autosave and crash-recovery tests.
 4. Add selection, grouping and layer drag/reorder.
 5. Add timeline/keyframes after the static editor model is stable.
