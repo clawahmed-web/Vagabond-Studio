@@ -28,10 +28,16 @@ import kotlin.math.roundToInt
  */
 class StudioGlSurfaceView(
     context: Context,
-    private val onStatusChanged: (String) -> Unit = {}
+    private val onStatusChanged: (String) -> Unit = {},
+    private val onPerformanceSample: (Double?) -> Unit = {},
+    private val onCapabilitiesChanged: (GlRuntimeCapabilities?) -> Unit = {}
 ) : GLSurfaceView(context) {
 
-    private val renderer = FlowerPreviewRenderer(onStatusChanged, onPerformanceSample)
+    private val renderer = FlowerPreviewRenderer(
+        onStatusChanged,
+        onPerformanceSample,
+        onCapabilitiesChanged
+    )
     private val previewReleased = AtomicBoolean(false)
 
     fun updateScene(scene: SceneDocument) {
