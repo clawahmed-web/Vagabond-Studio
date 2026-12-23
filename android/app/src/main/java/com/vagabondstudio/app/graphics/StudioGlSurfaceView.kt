@@ -150,7 +150,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = false,
                         transform = transform,
                         opacity = node.opacity,
-                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
+                        tintRed = node.tintRed,
+                        tintGreen = node.tintGreen,
+                        tintBlue = node.tintBlue
                     )
                     SceneNodeType.PARTICLE_EMITTER -> drawGeometry(
                         buffer = particleBuffer ?: return,
@@ -159,7 +161,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = true,
                         transform = transform,
                         opacity = node.opacity,
-                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
+                        tintRed = node.tintRed,
+                        tintGreen = node.tintGreen,
+                        tintBlue = node.tintBlue
                     )
                     SceneNodeType.WATER_SURFACE -> drawGeometry(
                         buffer = waterBuffer ?: return,
@@ -168,7 +172,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = false,
                         transform = transform,
                         opacity = node.opacity,
-                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
+                        tintRed = node.tintRed,
+                        tintGreen = node.tintGreen,
+                        tintBlue = node.tintBlue
                     )
                     SceneNodeType.ICE_CRYSTAL -> drawGeometry(
                         buffer = iceBuffer ?: return,
@@ -177,7 +183,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = false,
                         transform = transform,
                         opacity = node.opacity,
-                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
+                        tintRed = node.tintRed,
+                        tintGreen = node.tintGreen,
+                        tintBlue = node.tintBlue
                     )
                     SceneNodeType.IMAGE_GLYPH_FIELD -> drawGeometry(
                         buffer = glyphBuffer ?: return,
@@ -186,7 +194,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = false,
                         transform = transform,
                         opacity = node.opacity,
-                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
+                        tintRed = node.tintRed,
+                        tintGreen = node.tintGreen,
+                        tintBlue = node.tintBlue
                     )
                     SceneNodeType.POINT_CLOUD -> drawGeometry(
                         buffer = pointCloudBuffer ?: return,
@@ -195,7 +205,9 @@ private class FlowerPreviewRenderer(
                         roundPoints = true,
                         transform = transform,
                         opacity = node.opacity,
-                        tint = floatArrayOf(node.tintRed, node.tintGreen, node.tintBlue)
+                        tintRed = node.tintRed,
+                        tintGreen = node.tintGreen,
+                        tintBlue = node.tintBlue
                     )
                 }
             }
@@ -211,7 +223,9 @@ private class FlowerPreviewRenderer(
         roundPoints: Boolean,
         transform: FloatArray = IDENTITY_TRANSFORM,
         opacity: Float = 1f,
-        tint: FloatArray = WHITE_TINT
+        tintRed: Float = 1f,
+        tintGreen: Float = 1f,
+        tintBlue: Float = 1f
     ) {
         buffer.position(0)
         GLES20.glUniform1f(roundPointsHandle, if (roundPoints) 1f else 0f)
@@ -219,9 +233,9 @@ private class FlowerPreviewRenderer(
         GLES20.glUniform1f(opacityHandle, opacity.coerceIn(0f, 1f))
         GLES20.glUniform3f(
             tintHandle,
-            tint.getOrElse(0) { 1f }.coerceIn(0f, 1f),
-            tint.getOrElse(1) { 1f }.coerceIn(0f, 1f),
-            tint.getOrElse(2) { 1f }.coerceIn(0f, 1f)
+            tintRed.coerceIn(0f, 1f),
+            tintGreen.coerceIn(0f, 1f),
+            tintBlue.coerceIn(0f, 1f)
         )
 
         val positions = buffer.duplicate().apply { position(0) }
@@ -395,7 +409,6 @@ private class FlowerPreviewRenderer(
         private const val FLOATS_PER_VERTEX = SceneGeometry.FLOATS_PER_VERTEX
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES
         private const val PI_F = 3.14159265f
-        private val WHITE_TINT = floatArrayOf(1f, 1f, 1f)
         private val IDENTITY_TRANSFORM = floatArrayOf(
             1f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f,
