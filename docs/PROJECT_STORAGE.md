@@ -27,3 +27,8 @@ A corrupt or unsupported saved project is reported and the Save Project action i
 ## Validation
 
 Unit tests cover round-trip restoration (including Unicode and parent-child nodes), missing projects, invalid documents, checksum corruption and replacement of an existing valid snapshot. CI results must be checked for the exact commit before calling this milestone build-verified.
+
+
+## Format v5 — emitter configuration
+
+Format v5 adds per-node particle-emitter settings: emission rate, lifetime minimum/maximum, speed minimum/maximum, direction and angular spread. Formats v1–v4 remain readable and receive conservative default emitter values. Scene validation rejects non-finite values and invalid ranges before encoding. These fields are persisted now; renderer/JNI controls are a separate integration step and must not be described as active until wired and tested.

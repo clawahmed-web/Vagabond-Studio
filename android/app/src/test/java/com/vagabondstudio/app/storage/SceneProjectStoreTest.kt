@@ -51,7 +51,14 @@ class SceneProjectStoreTest {
                     tintBlue = 0.9f,
                     blendMode = SceneBlendMode.MULTIPLY,
                     effectIntensity = 0.8f,
-                    effectSpeed = 2.5f
+                    effectSpeed = 2.5f,
+                    emissionRate = 240f,
+                    lifetimeMin = 0.4f,
+                    lifetimeMax = 3.2f,
+                    speedMin = 0.05f,
+                    speedMax = 0.9f,
+                    directionRadians = 1.2f,
+                    spreadRadians = 2.4f
                 )
             )
         )
@@ -270,6 +277,65 @@ class SceneProjectStoreTest {
 
         assertTrue("Corrupt project replacement must fail", failure is IOException)
         assertTrue("Corrupt source bytes must remain untouched", file.readBytes().contentEquals(corrupted))
+    }
+
+
+    @Test
+    fun legacyFormatV4LoadsWithDefaultEmitterConfiguration() {
+        val sceneId = "legacy-v4"
+        val payloadBytes = ByteArrayOutputStream()
+        DataOutputStream(payloadBytes).use { output ->
+            output.writeUTF(sceneId); output.writeUTF("Effect legacy project")
+            output.writeInt(320); output.writeInt(480); output.writeInt(1)
+            output.writeUTF("legacy-emitter"); output.writeInt(SceneNodeType.PARTICLE_EMITTER.ordinal)
+            output.writeBoolean(false)
+            output.writeFloat(0f); output.writeFloat(0f); output.writeFloat(1f)
+            output.writeFloat(0f); output.writeFloat(1f); output.writeBoolean(true)
+            output.writeFloat(1f); output.writeFloat(1f); output.writeFloat(1f)
+            output.writeInt(SceneBlendMode.NORMAL.ordinal)
+            output.writeFloat(0.5f); output.writeFloat(1f)
+        }
+        val payload = payloadBytes.toByteArray()
+        val checksum = CRC32().apply { update(payload) }.value
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(sceneId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val legacyFile = java.io.File(directory, "$digest.vgs")
+        DataOutputStream(legacyFile.outputStream()).use { output ->
+            output.writeInt(0x56475343); output.writeInt(4)
+            output.writeInt(payload.size); output.writeLong(checksum); output.write(payload)
+        }
+
+        val node = SceneProjectStore(directory).load(sceneId)!!.nodes.single()
+        assertEquals(90f, node.emissionRate)
+        assertEquals(0.8f, node.lifetimeMin)
+        assertEquals(2.4f, node.lifetimeMax)
+        assertEquals(0.12f, node.speedMin)
+        assertEquals(0.48f, node.speedMax)
+        assertEquals(-1.5707964f, node.directionRadians)
+        assertEquals(6.2831855f, node.spreadRadians)
+    }
+
+    @Test
+    fun invalidParticleEmitterRangesAreRejectedBeforePersistence() {
+        val invalid = listOf(
+            SceneNode("rate", SceneNodeType.PARTICLE_EMITTER, emissionRate = 20_001f),
+            SceneNode("life", SceneNodeType.PARTICLE_EMITTER, lifetimeMin = 3f, lifetimeMax = 2f),
+            SceneNode("speed", SceneNodeType.PARTICLE_EMITTER, speedMin = 2f, speedMax = 1f),
+            SceneNode("spread", SceneNodeType.PARTICLE_EMITTER, spreadRadians = 7f),
+            SceneNode("direction", SceneNodeType.PARTICLE_EMITTER, directionRadians = Float.NaN)
+        )
+        invalid.forEachIndexed { index, node ->
+            val scene = SceneDocument(
+                id = "invalid-emitter-$index",
+                name = "Invalid emitter",
+                width = 64,
+                height = 64,
+                nodes = listOf(node)
+            )
+            val failure = runCatching { SceneProjectStore(directory).save(scene) }.exceptionOrNull()
+            assertTrue("Invalid emitter configuration $index must be rejected", failure is IllegalArgumentException)
+        }
     }
 
     @Test(expected = IOException::class)

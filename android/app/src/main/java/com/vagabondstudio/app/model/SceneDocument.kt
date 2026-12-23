@@ -43,6 +43,18 @@ data class SceneDocument(
             if (!node.effectSpeed.isFinite() || node.effectSpeed !in 0f..4f) {
                 add("Node $index effect speed must be between 0 and 4")
             }
+            if (!node.emissionRate.isFinite() || node.emissionRate !in 0f..20_000f) {
+                add("Node $index emission rate must be between 0 and 20000")
+            }
+            if (!node.lifetimeMin.isFinite() || node.lifetimeMin !in 0.02f..120f ||
+                !node.lifetimeMax.isFinite() || node.lifetimeMax !in node.lifetimeMin..120f
+            ) add("Node $index particle lifetime range is invalid")
+            if (!node.speedMin.isFinite() || node.speedMin !in 0f..100_000f ||
+                !node.speedMax.isFinite() || node.speedMax !in node.speedMin..100_000f
+            ) add("Node $index particle speed range is invalid")
+            if (!node.directionRadians.isFinite() ||
+                !node.spreadRadians.isFinite() || node.spreadRadians !in 0f..6.2831855f
+            ) add("Node $index particle direction or spread is invalid")
             if (!node.x.isFinite() || !node.y.isFinite() ||
                 !node.scale.isFinite() || !node.rotationRadians.isFinite()
             ) {
@@ -86,7 +98,14 @@ data class SceneNode(
     val tintBlue: Float = 1f,
     val blendMode: SceneBlendMode = SceneBlendMode.NORMAL,
     val effectIntensity: Float = 0.5f,
-    val effectSpeed: Float = 1f
+    val effectSpeed: Float = 1f,
+    val emissionRate: Float = 90f,
+    val lifetimeMin: Float = 0.8f,
+    val lifetimeMax: Float = 2.4f,
+    val speedMin: Float = 0.12f,
+    val speedMax: Float = 0.48f,
+    val directionRadians: Float = -1.5707964f,
+    val spreadRadians: Float = 6.2831855f
 )
 
 enum class SceneBlendMode {

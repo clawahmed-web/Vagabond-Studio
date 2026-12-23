@@ -159,6 +159,13 @@ class SceneProjectStore(private val directory: File) {
                 output.writeInt(node.blendMode.ordinal)
                 output.writeFloat(node.effectIntensity)
                 output.writeFloat(node.effectSpeed)
+                output.writeFloat(node.emissionRate)
+                output.writeFloat(node.lifetimeMin)
+                output.writeFloat(node.lifetimeMax)
+                output.writeFloat(node.speedMin)
+                output.writeFloat(node.speedMax)
+                output.writeFloat(node.directionRadians)
+                output.writeFloat(node.spreadRadians)
             }
         }
         return bytes.toByteArray()
@@ -197,6 +204,13 @@ class SceneProjectStore(private val directory: File) {
                         ?: throw IOException("Stored scene contains an unknown blend mode")
                     val effectIntensity = if (formatVersion >= 4) input.readFloat() else 0.5f
                     val effectSpeed = if (formatVersion >= 4) input.readFloat() else 1f
+                    val emissionRate = if (formatVersion >= 5) input.readFloat() else 90f
+                    val lifetimeMin = if (formatVersion >= 5) input.readFloat() else 0.8f
+                    val lifetimeMax = if (formatVersion >= 5) input.readFloat() else 2.4f
+                    val speedMin = if (formatVersion >= 5) input.readFloat() else 0.12f
+                    val speedMax = if (formatVersion >= 5) input.readFloat() else 0.48f
+                    val directionRadians = if (formatVersion >= 5) input.readFloat() else -1.5707964f
+                    val spreadRadians = if (formatVersion >= 5) input.readFloat() else 6.2831855f
                     nodes += SceneNode(
                         id = nodeId,
                         type = type,
@@ -212,7 +226,14 @@ class SceneProjectStore(private val directory: File) {
                         tintBlue = tintBlue,
                         blendMode = blendMode,
                         effectIntensity = effectIntensity,
-                        effectSpeed = effectSpeed
+                        effectSpeed = effectSpeed,
+                        emissionRate = emissionRate,
+                        lifetimeMin = lifetimeMin,
+                        lifetimeMax = lifetimeMax,
+                        speedMin = speedMin,
+                        speedMax = speedMax,
+                        directionRadians = directionRadians,
+                        spreadRadians = spreadRadians
                     )
                 }
                 if (input.read() != -1) throw IOException("Unexpected data inside project payload")
@@ -234,7 +255,7 @@ class SceneProjectStore(private val directory: File) {
 
     companion object {
         private const val MAGIC = 0x56475343 // VGSC
-        private const val FORMAT_VERSION = 4
+        private const val FORMAT_VERSION = 5
         private const val MIN_SUPPORTED_FORMAT_VERSION = 1
         private const val HEADER_BYTES = 20
         private const val MAX_PAYLOAD_BYTES = 4 * 1024 * 1024

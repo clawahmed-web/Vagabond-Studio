@@ -55,3 +55,9 @@
 4. Test GL lifecycle/context recreation and native particle behavior on physical Android devices.
 5. Implement telemetry-driven quality adaptation and capability-gated graphics backends.
 6. Add image/template import, timeline and export workflows.
+
+
+## Next implementation increment (in progress)
+
+- Storage format v5 now models and persists per-node particle emitter rate, lifetime, speed, direction and spread with v1–v4 migration defaults.
+- The new emitter values are data-only at this stage. The inspector and JNI renderer still use their existing fixed native configuration until a follow-up integration change is completed and validated.
