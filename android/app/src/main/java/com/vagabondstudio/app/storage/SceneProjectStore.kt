@@ -74,7 +74,7 @@ class SceneProjectStore(private val rootDirectory: File) {
             .filter { it.isFile && it.name.endsWith(EXTENSION) }
             .map { it.name.removeSuffix(EXTENSION) }
             .filter { ID_PATTERN.matches(it) }
-            .sorted()
+            .sortedByDescending { id -> File(rootDirectory, id + EXTENSION).lastModified() }
             .toList()
 
     @Synchronized
