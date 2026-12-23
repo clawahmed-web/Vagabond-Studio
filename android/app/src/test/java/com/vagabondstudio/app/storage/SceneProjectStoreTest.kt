@@ -118,7 +118,7 @@ class SceneProjectStoreTest {
     @Test
     fun codecRejectsUnsupportedFormatVersionAndInvalidPayloadLength() {
         val versionBytes = SceneBinaryCodec.encode(scene())
-        versionBytes[5] = 2
+        versionBytes[5] = 3
         assertFalse(runCatching { SceneBinaryCodec.decode(versionBytes) }.isSuccess)
 
         val lengthBytes = SceneBinaryCodec.encode(scene())
