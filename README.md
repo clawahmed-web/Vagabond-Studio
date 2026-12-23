@@ -6,7 +6,7 @@ Vagabond Studio is an offline-first Android visual studio for creating, editing 
 
 The development branch contains a Kotlin/Jetpack Compose editor, a native C++/JNI scene and particle core, a real OpenGL ES 2.0 preview, six first-pass procedural scene node types, scene editing controls, and local multi-project persistence with autosave and validated .vgs backup/restore.
 
-The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256ebed8 (CI run [#249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976)). A new runtime GLES capability diagnostics milestone is in progress; its CI result is pending. There is no verified Vulkan renderer, signed release APK, or physical-device validation yet. See PROJECT_STATUS.md.
+The latest fully verified baseline is commit 7c3894346856677c76dc738990bd1ecf256ebed8 (CI run [#249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976)). Development now includes runtime GLES diagnostics, Android memory/thermal sampling, rolling GL frame-time measurement and a hysteresis-based quality selector; these new changes are awaiting CI verification. Profile particle/render-scale values remain targets and are not yet enforced by the renderer. There is no verified Vulkan renderer, signed release APK, or physical-device validation yet. See PROJECT_STATUS.md.
 
 ## Product decisions
 

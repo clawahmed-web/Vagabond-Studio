@@ -18,3 +18,14 @@
 - Explicit Vulkan preference currently falls back to GLES 2.0 with a clear explanation; no Vulkan renderer is claimed.
 - Added selector regression tests and gated preview startup on the selected compatible backend.
 - Latest branch CI remains pending.
+
+## 2026-12-23 — M006 runtime quality integration started
+
+- Added Android available-memory sampling and thermal-status collection; unsupported thermal APIs are reported as unknown.
+- Added graphics-tier classification using observed GLES limits and Android memory class.
+- Added a bounded rolling 60-frame GL frame-time window and a two-second telemetry callback.
+- Connected live device signals to automatic profile selection while preserving manual controls and emergency caps.
+- Added hysteresis: two confirmations for downshifts and three for upgrades; emergency pressure bypasses the delay.
+- Added JVM tests for telemetry classification, frame-time sampling and hysteresis.
+- Profile particle and render-scale budgets are still targets only; actual renderer enforcement is M007.
+- Latest branch CI and APK build are pending.

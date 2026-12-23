@@ -1,20 +1,21 @@
 # Project Status
 
-**Current milestone:** M004 — runtime OpenGL ES capability diagnostics  
+**Current milestone:** M006 — Android runtime telemetry and adaptive quality integration  
 **Working branch:** feature/gl-capability-diagnostics  
 **Previous integration branch:** feature/project-persistence  
 **Latest verified baseline:** 7c3894346856677c76dc738990bd1ecf256ebed8  
 **Baseline CI:** [Run #249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976) — native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed. Artifact archive: 16,372,751 bytes; SHA-256 d0a0be12dc7aac7d4ae19a4bd59342fbfe4149cb07519f33b0f2b72633f5fb67.  
-**Current branch validation:** Pending; the new capability-probe commits have not yet completed CI.  
+**Current branch validation:** Pending; latest telemetry, renderer selection and diagnostics changes are not yet CI-verified.  
 **Physical-device validation:** Not performed.  
 **Release APK:** Not built or signed.
 
 ## Repository and review state
 
-- Default branch is main; it is behind the development branch and its README/status are stale.
-- PR #3 remains open and unmerged; it targets setup/android-foundation, not main. Do not merge or retarget it without explicit approval.
-- This milestone branches from the tested development head to preserve PR #3 and its history.
+- Default branch is main; the development work is isolated from main.
+- PR #3 remains open and unmerged; it targets setup/android-foundation.
+- PR #4 remains open and targets feature/project-persistence.
 - Android ABIs configured: arm64-v8a, armeabi-v7a, x86_64. This is build configuration; device execution on each ABI is not yet validated.
+- No destructive branch operation or merge was performed.
 
 ## Implemented in verified baseline
 
@@ -26,32 +27,48 @@
 - Portable .vgs import/export with validation and new IDs on import.
 - Pure Kotlin quality policy and provisional Low/Balanced/High/Ultra budgets.
 
-## M004 work in progress
+## M004/M005 implementation added; CI pending
 
-- Added a runtime OpenGL ES capability model and render-thread probe for reported version, vendor, renderer, shading language, texture limit, vertex attributes, varying vectors, fragment uniform vectors, texture units and extension count.
-- Added JVM tests for GL version parsing, capability flags and diagnostic formatting.
-- Added an explicit renderer-selection contract. The implemented GLES 2.0 backend is selected only when the live context reports compatibility; Vulkan requests explicitly fall back to GLES 2.0 rather than claiming Vulkan support.
-- Added selector tests for automatic selection, explicit Vulkan fallback and incompatible/missing contexts.
-- Wired capability selection and live diagnostics into preview initialization. The selector is a tested fallback boundary, not a Vulkan implementation.
-- CI verification is pending for the latest branch head.
+- Runtime GLES capability model and render-thread probe for API version, vendor, renderer, shading language, texture limit, shader limits, texture units and extension count.
+- Capability-driven selection of the only implemented renderer, GLES 2.0.
+- Explicit Vulkan preference falls back to GLES 2.0 with an honest unavailable message; this is not a Vulkan implementation.
+- Missing/incompatible GLES context is reported as no active backend rather than false success.
+- JVM tests cover version parsing, capability reporting, selection and fallback.
+
+## M006 implementation added; CI pending
+
+- Android runtime memory sampling through ActivityManager.
+- Thermal status sampling through PowerManager on Android 10+; older/unsupported devices report UNKNOWN rather than falsely reporting no thermal pressure.
+- Graphics tier classification based on observed GLES limits and Android app memory class, not device marketing name.
+- Rolling bounded 60-frame GL frame-time window, published to the UI every two seconds.
+- Automatic profile selection now consumes observed graphics tier, available memory, average GL frame time and thermal pressure.
+- Manual Low/Balanced/High/Ultra choice remains available and is immediately applied subject to safety caps.
+- Automatic changes use hysteresis: two consecutive downshift recommendations and three consecutive upshift recommendations; severe thermal or critically low memory bypasses the delay.
+- UI reports measured frame time/FPS, available memory and thermal state.
+- JVM tests cover tier classification, bounded frame-time sampling, invalid samples and quality hysteresis.
+
+## Important limitation — budgets are not yet enforced
+
+The UI now labels particle count and render scale as profile targets, not active guarantees. The preview's current particle capacity is still fixed by the scene geometry/native simulation implementation; dynamic particle caps, render-target resolution scaling and simulation cadence are not yet connected to the selected profile. Do not describe those controls as implemented until M007 supplies and tests the real renderer-side changes.
 
 ## Not implemented / not validated
 
-- Vulkan renderer and runtime backend selection.
-- Full renderer abstraction wired to multiple real backends.
-- Runtime Android memory/thermal/frame-time telemetry and hysteresis-driven quality controller.
-- Quality budgets applied to actual render resolution, particle caps and simulation cadence.
-- Independent concurrent particle emitters; multiple emitters currently share one native simulation.
+- Vulkan renderer.
+- Runtime enforcement of particle budgets, render resolution scaling and simulation cadence.
+- Frame pacing against a selected target FPS.
+- Battery-aware policy and sustained thermal adaptation validation.
+- Independent concurrent particle emitters.
 - Full water/ice simulations, real glyph/font rendering, image import and image-to-scene processing.
 - Timeline/keyframes and PNG/GIF/MP4 export.
-- Online catalog/download/sync workflows; core local workflows are designed to remain offline-first.
-- Physical-device testing, sustained performance/thermal tests and release signing.
+- Online catalog/download/sync workflows; core local workflows remain designed offline-first.
+- Physical-device testing, sustained performance/thermal tests, per-ABI execution testing and release signing.
 
 ## Next actions
 
-1. Verify M004 with CI and fix any compile/test failures.
-2. Add a capability-driven renderer selection boundary; keep GLES as the only claimed working backend until Vulkan is implemented and tested.
-3. Implement runtime telemetry collection and connect it to the existing quality policy.
-4. Apply quality budgets to actual render work, including frame pacing and resolution scaling.
-5. Implement Vulkan in a separate, testable milestone with a verified GLES fallback.
-6. Run device tests on confirmed hardware; HONOR 400 Pro remains unconfirmed as the final test device.
+1. Verify the latest branch head with CI; fix compile/test failures before adding more code.
+2. Complete M004/M005 CI validation and test EGL context recreation on hardware when available.
+3. Finish M006 validation, including thermal API behavior on Android 10+ and fallback behavior on older versions.
+4. Implement M007: enforce renderer-side particle caps, actual render-target scaling and simulation update cadence.
+5. Add frame pacing only after measuring actual frame intervals and validating responsiveness.
+6. Implement Vulkan in a separate milestone with a verified GLES fallback.
+7. Run device tests on confirmed hardware; HONOR 400 Pro remains unconfirmed as the final test device.

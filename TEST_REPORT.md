@@ -37,3 +37,14 @@ No physical-device validation is recorded. HONOR 400 Pro remains an unconfirmed 
 - Missing or GLES 1.x context rejection without falsely reporting a renderer.
 
 Latest branch head: 7dfb5098e9ab3c14fdd8a32e5b8c0ff0febaca98. CI run #263 is queued; earlier run #260 remains in progress on an older head. Do not report these new tests as passed until run #263 completes.
+
+## M006 tests added — awaiting CI
+
+- Graphics-tier classification across constrained, mid and higher capability combinations.
+- Rolling frame-time average, bounded sample count and invalid-duration rejection.
+- Quality hysteresis downshift, upshift, noisy-sample reset, emergency bypass and immediate manual override.
+- Existing QualityManager tests continue to cover memory and thermal caps and frame-time recommendations.
+
+Android framework telemetry collection itself has not been instrumented on physical devices. The unit tests cover the pure policy and rolling-window behavior, not actual thermal sensor accuracy or real-world GPU performance.
+
+The latest branch changes include the telemetry pipeline and UI integration. No passing CI result or new APK artifact is claimed until the workflow for the latest branch head completes successfully.

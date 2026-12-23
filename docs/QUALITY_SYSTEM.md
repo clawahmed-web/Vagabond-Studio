@@ -37,11 +37,11 @@ The Android domain layer contains a pure `QualityManager` policy:
 - Slow frame times step quality down.
 - Fast frame times can step quality up only with ample memory and no thermal pressure.
 
-This is an initial deterministic policy, not a complete runtime controller. It does not yet collect Android telemetry, smooth noisy readings or implement hysteresis. Those are required before enabling automatic live adaptation in the UI.
+This policy is now connected to an Android runtime telemetry provider. Available system memory is sampled through ActivityManager; thermal pressure is sampled through PowerManager on Android 10+ and reported as UNKNOWN when unavailable. GLES limits and app memory class provide a conservative graphics tier. The GL thread maintains a bounded 60-frame rolling frame-time window and publishes averages to the UI every two seconds. Automatic profile changes use two confirmations for downshifts and three for upgrades; severe thermal or critically low memory pressure bypasses the delay. These changes are implemented in code but still require CI and physical-device verification.
 
 ## 5. Adaptive controls
 
-The eventual controller will adjust resolution scale, particle budget, simulation frequency, reflection quality, shadow/detail level, blur passes, mesh LOD and background preview activity. Changes must be gradual with hysteresis to avoid oscillation.
+Renderer-side enforcement remains the next milestone. The current profile values are targets only: dynamic particle caps, actual render-target scaling and simulation cadence are not yet applied. Future controls may also adjust reflection quality, shadow/detail level, blur passes, mesh LOD and background preview activity. Changes must be gradual with hysteresis to avoid oscillation.
 
 ## 6. Manual override
 
@@ -53,7 +53,7 @@ When thermal pressure rises, reduce expensive effects and pause nonessential bac
 
 ## 8. Diagnostics
 
-Expose selected backend, active profile, current render scale, approximate FPS/frame time and warnings. Avoid presenting estimates as exact hardware measurements.
+Expose selected backend, active profile, rolling frame time/FPS, available system memory and thermal state. Render-scale values must be labelled as targets until enforced. Thermal state must be labelled UNKNOWN on platforms where it cannot be observed. Avoid presenting estimates as exact hardware measurements.
 
 ## 9. Validation
 

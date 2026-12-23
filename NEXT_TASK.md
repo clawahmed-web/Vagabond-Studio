@@ -1,15 +1,21 @@
 # Next Task
 
-## M004 — Verify runtime GLES capability diagnostics
+## M006 — Verify live runtime quality telemetry
 
-1. Run Android CI on feature/gl-capability-diagnostics.
-2. Fix compile/test failures without rewriting unrelated project history.
-3. Verify the new GL capability model is reported only from the active GL render thread.
-4. Ensure failed/unsupported queries degrade to a clear diagnostic message and do not crash preview startup.
-5. Record the passing commit, CI run, APK artifact size and SHA-256 here and in PROJECT_STATUS.md.
+1. Verify the latest feature/gl-capability-diagnostics head with Android CI.
+2. Fix any Kotlin compile, lint or unit-test failures without rewriting unrelated history.
+3. Verify that GLES capabilities are reported from the active GL thread and frame-time samples are delivered on the main thread.
+4. Verify ActivityManager memory sampling and PowerManager thermal-status fallback behavior on Android versions below and above API 29.
+5. Record the passing commit, workflow run, debug APK artifact size and SHA-256 only after successful CI.
 
-## Following milestone
+## M007 — Enforce quality budgets in the renderer
 
-Finish M005 by verifying the capability-driven renderer selection and fallback contract on CI, then add a device-level EGL context-loss/recreation test plan. OpenGL ES remains the only implemented backend. Vulkan must remain reported as planned/unavailable until a real Vulkan renderer is built and tested.
+- Connect selected particle limits to actual native simulation and GL draw counts.
+- Implement actual render-target resolution scaling (not just changing the displayed label).
+- Apply simulation update cadence without introducing unbounded delta-time jumps.
+- Implement target frame pacing with lifecycle-aware scheduling and responsiveness checks.
+- Add deterministic tests for budget application and renderer configuration.
 
-After M005, implement M006: collect Android memory, thermal and sustained frame-time telemetry and feed it into the existing quality policy. Do not mark adaptive quality complete until the selected quality budgets actually control render workload.
+## Following milestones
+
+M008: implement Vulkan as a real backend and retain tested GLES fallback. M009: image import, glyph rendering, textures and materials. M010: timeline/keyframes and export. M011: optional online catalog and sync. M012: multi-device validation and signed direct APK.
