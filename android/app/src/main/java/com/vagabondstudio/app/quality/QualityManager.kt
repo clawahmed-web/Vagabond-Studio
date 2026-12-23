@@ -59,7 +59,7 @@ object QualityManager {
         val frameTime = runtime.averageFrameTimeMs
         return when {
             frameTime != null && frameTime.isFinite() && frameTime > 40.0 -> thermallyCapped.lower()
-            frameTime != null && frameTime.isFinite() && frameTime < 18.0 &&
+            frameTime != null && frameTime.isFinite() && frameTime > 0.0 && frameTime < 18.0 &&
                 runtime.availableMemoryMb >= 1_500 &&
                 runtime.thermalPressure == ThermalPressure.NONE &&
                 thermallyCapped.rank < QualityProfile.ULTRA.rank -> thermallyCapped.higher()
