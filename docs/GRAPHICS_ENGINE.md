@@ -67,3 +67,8 @@ Every effect declares approximate CPU, GPU, memory and render-target costs. The 
 ## Particle emitter settings and JNI
 
 The scene format v5 stores rate, lifetime range, speed range, direction and angular spread. The preview passes those values through the JNI create call into the native `ParticleEmitterConfig`. The first visible emitter is the single simulation owner in this milestone; independent concurrent emitters are not implemented. Reconfiguration occurs on scene updates only when the selected emitter's configuration changes, not in the per-frame draw loop.
+
+
+## Native emitter configuration regression coverage
+
+Native tests assert that a zero-spread emitter follows its configured direction, a finite spread keeps particle velocities inside the configured angular cone, and particle speed remains within the configured minimum/maximum. The Android preview uses one active native emitter per scene for this milestone.

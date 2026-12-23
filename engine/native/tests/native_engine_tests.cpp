@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iostream>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -113,6 +114,42 @@ void testParticleSystemIsDeterministic() {
     }
 }
 
+
+void testParticleEmitterHonorsDirectionSpreadAndSpeedRange() {
+    vagabond::ParticleEmitterConfig directional;
+    directional.emissionRate = 1'000.0F;
+    directional.lifetimeMin = 2.0F;
+    directional.lifetimeMax = 2.0F;
+    directional.speedMin = 5.0F;
+    directional.speedMax = 10.0F;
+    directional.directionRadians = std::numbers::pi_v<float> / 2.0F;
+    directional.spreadRadians = 0.0F;
+    directional.maxParticles = 100;
+
+    vagabond::ParticleSystem upward(directional);
+    upward.update(0.05F);
+    require(!upward.particles().empty(), "directional emitter should produce particles");
+    for (const auto& particle : upward.particles()) {
+        require(std::abs(particle.velocity.x) < 0.0001F,
+                "zero-spread upward emitter should have near-zero horizontal velocity");
+        require(particle.velocity.y >= 5.0F && particle.velocity.y <= 10.0F,
+                "particle speed should remain within configured range");
+    }
+
+    directional.directionRadians = 0.0F;
+    directional.speedMin = 4.0F;
+    directional.speedMax = 4.0F;
+    directional.spreadRadians = std::numbers::pi_v<float> / 3.0F;
+    directional.randomSeed = 0xABCDEF01U;
+    vagabond::ParticleSystem cone(directional);
+    cone.update(0.05F);
+    for (const auto& particle : cone.particles()) {
+        const float angle = std::atan2(particle.velocity.y, particle.velocity.x);
+        require(std::abs(angle) <= std::numbers::pi_v<float> / 6.0F + 0.0001F,
+                "particle direction must stay inside configured angular spread");
+    }
+}
+
 void testParticleSystemIgnoresInvalidDelta() {
     vagabond::ParticleEmitterConfig config;
     config.emissionRate = 60.0F;
@@ -152,6 +189,7 @@ int main() {
         testSceneGraphRejectsMalformedNodes();
         testParticleSystemIsBounded();
         testParticleSystemIsDeterministic();
+        testParticleEmitterHonorsDirectionSpreadAndSpeedRange();
         testParticleSystemIgnoresInvalidDelta();
         testParticleSystemClampsHardLimitAndSanitizesConfig();
         std::cout << "All native engine tests passed.\n";

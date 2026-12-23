@@ -70,3 +70,11 @@
 - Inspector exposes bounded controls for rate, lifetime, speed, direction and spread. Scene updates reconfigure the native handle only when the emitter signature changes, not every rendered frame.
 - Current renderer intentionally supports one active native simulation: the first visible emitter owns the shared particle snapshot; additional emitter layers are not yet independent simulations.
 - Physical-device behavior and this integration remain unverified until CI and device testing complete.
+
+
+## Latest particle emitter work
+
+- Commit e54614a wires the first visible emitter's saved v5 settings through JNI and into the native ParticleEmitterConfig; the inspector now edits emission rate, lifetime, speed, direction and spread.
+- The preview currently runs one native simulation. First visible emitter owns it; other emitter layers do not create separate systems yet.
+- CI #231 was superseded while Kotlin tests were running and did not produce an APK. CI #232 is queued for the JNI/UI integration.
+- Native regression coverage now verifies zero-spread direction, angular cone limits and configured speed bounds; this test addition is in the next CI run.
