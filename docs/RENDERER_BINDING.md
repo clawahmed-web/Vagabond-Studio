@@ -8,7 +8,7 @@ The renderer supports these scene node types:
 - `FLOWER`: draws the procedural flower geometry.
 - `PARTICLE_EMITTER`: draws the animated point-particle preview.
 
-For supported nodes, the preview applies node translation, scale and rotation through a shader transform matrix, and ignores nodes marked invisible. An empty scene uses the original renderer smoke-test composition.
+The layer panel now supports selecting a node and adjusting X/Y position, scale, rotation and opacity. Edits are validated by the scene domain model and immediately submitted to the GL thread. For supported nodes, the preview applies translation, scale and rotation through a shader transform matrix, multiplies vertex alpha by the node opacity, and ignores nodes marked invisible. An empty scene uses the original renderer smoke-test composition.
 
 ## Explicit limitations
 
@@ -18,7 +18,7 @@ The following node types remain editable in the scene document but are not yet r
 - `IMAGE_GLYPH_FIELD`
 - `POINT_CLOUD`
 
-Parent-child transforms are not yet composed. Color, opacity, blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
+Parent-child transforms are not yet composed. Color, blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
 
 ## Threading and lifecycle
 
@@ -30,4 +30,4 @@ Parent-child transforms are not yet composed. Color, opacity, blend mode, materi
 
 ## Validation status
 
-The renderer binding is source-implemented. CI build/test verification for the latest commit is pending, and physical-device rendering/context-loss testing has not yet been performed.
+The renderer binding and basic transform/opacity inspector are source-implemented. CI build/test verification for the latest commit is pending, and physical-device rendering/context-loss testing has not yet been performed.
