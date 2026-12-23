@@ -151,6 +151,7 @@ class SceneProjectStore(private val directory: File) {
                 output.writeFloat(node.tintRed)
                 output.writeFloat(node.tintGreen)
                 output.writeFloat(node.tintBlue)
+                output.writeInt(node.blendMode.ordinal)
             }
         }
         return bytes.toByteArray()
@@ -184,6 +185,9 @@ class SceneProjectStore(private val directory: File) {
                     val tintRed = if (formatVersion >= 2) input.readFloat() else 1f
                     val tintGreen = if (formatVersion >= 2) input.readFloat() else 1f
                     val tintBlue = if (formatVersion >= 2) input.readFloat() else 1f
+                    val blendModeIndex = if (formatVersion >= 3) input.readInt() else 0
+                    val blendMode = com.vagabondstudio.app.model.SceneBlendMode.entries.getOrNull(blendModeIndex)
+                        ?: throw IOException("Stored scene contains an unknown blend mode")
                     nodes += SceneNode(
                         id = nodeId,
                         type = type,
@@ -196,7 +200,8 @@ class SceneProjectStore(private val directory: File) {
                         visible = visible,
                         tintRed = tintRed,
                         tintGreen = tintGreen,
-                        tintBlue = tintBlue
+                        tintBlue = tintBlue,
+                        blendMode = blendMode
                     )
                 }
                 if (input.read() != -1) throw IOException("Unexpected data inside project payload")
@@ -218,7 +223,7 @@ class SceneProjectStore(private val directory: File) {
 
     companion object {
         private const val MAGIC = 0x56475343 // VGSC
-        private const val FORMAT_VERSION = 2
+        private const val FORMAT_VERSION = 3
         private const val MIN_SUPPORTED_FORMAT_VERSION = 1
         private const val HEADER_BYTES = 20
         private const val MAX_PAYLOAD_BYTES = 4 * 1024 * 1024
