@@ -1,0 +1,56 @@
+package com.vagabondstudio.app.graphics
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class VulkanSurfaceCapabilitiesTest {
+    @Test fun parsesSuccessfulSurfacePresentationCandidate() {
+        val result = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,2,1,1,1,1,2,3,2,4))
+        assertNotNull(result)
+        assertTrue(result!!.presentationCandidate)
+        assertTrue(result.summary().contains("renderer not implemented"))
+    }
+
+    @Test fun rejectsMissingSurfaceOrPresentQueue() {
+        val noSurface = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,0,1,1,1,1,0,0,0,0,0))
+        assertFalse(noSurface!!.presentationCandidate)
+        val noPresent = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,0,1,0,2,2,2,3))
+        assertFalse(noPresent!!.presentationCandidate)
+    }
+
+    @Test fun rejectsMissingFormatsAndPresentModes() {
+        val noFormats = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,1,0,2,2,3))
+        assertFalse(noFormats!!.presentationCandidate)
+        val noModes = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,1,2,0,2,3))
+        assertFalse(noModes!!.presentationCandidate)
+    }
+
+    @Test fun malformedSnapshotsAreIgnoredAndCountsAreBounded() {
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(null))
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,2)))
+        val huge = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,1,Long.MAX_VALUE,0,0,0))
+        assertEquals(Int.MAX_VALUE, huge!!.formatCount)
+    }
+
+    @Test fun staleProbeCannotCompleteAfterSurfaceIsDestroyedOrRecreated() {
+        val lifecycle = VulkanSurfaceLifecycle()
+        val first = lifecycle.onCreated()
+        assertTrue(lifecycle.beginProbe(first))
+        lifecycle.onDestroyed()
+        assertFalse(lifecycle.completeProbe(first))
+        val second = lifecycle.onCreated()
+        assertTrue(second > first)
+        assertFalse(lifecycle.beginProbe(first))
+        assertTrue(lifecycle.beginProbe(second))
+        assertTrue(lifecycle.completeProbe(second))
+    }
+
+    @Test fun onlyOneProbeCanStartPerSurfaceGeneration() {
+        val lifecycle = VulkanSurfaceLifecycle()
+        val generation = lifecycle.onCreated()
+        assertTrue(lifecycle.beginProbe(generation))
+        assertFalse(lifecycle.beginProbe(generation))
+        assertTrue(lifecycle.completeProbe(generation))
+        assertFalse(lifecycle.completeProbe(generation))
+    }
+}

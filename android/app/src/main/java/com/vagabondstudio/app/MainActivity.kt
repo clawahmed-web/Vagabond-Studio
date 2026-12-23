@@ -40,6 +40,7 @@ import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
 import com.vagabondstudio.app.graphics.PreviewBackendController
 import com.vagabondstudio.app.graphics.GlRuntimeCapabilities
+import com.vagabondstudio.app.graphics.VulkanDiagnosticSurfaceView
 import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
@@ -110,6 +111,8 @@ private fun StudioHome(
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    var showVulkanSurfaceProbe by remember { mutableStateOf(false) }
+    var vulkanSurfaceStatus by remember { mutableStateOf("Not tested; Vulkan renderer is not implemented.") }
     var averageFrameTimeMs by remember { mutableStateOf<Double?>(null) }
     var glCapabilities by remember { mutableStateOf<GlRuntimeCapabilities?>(null) }
     val context = LocalContext.current
@@ -334,6 +337,19 @@ private fun StudioHome(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Live graphics preview", style = MaterialTheme.typography.titleMedium)
                 Text(graphicsStatus, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { showVulkanSurfaceProbe = !showVulkanSurfaceProbe }) {
+                    Text(if (showVulkanSurfaceProbe) "Hide Vulkan surface diagnostics" else "Test Vulkan Android surface")
+                }
+                Text(vulkanSurfaceStatus, style = MaterialTheme.typography.bodySmall)
+                if (showVulkanSurfaceProbe) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().height(96.dp),
+                        factory = { context -> VulkanDiagnosticSurfaceView(context) { result, summary ->
+                            vulkanSurfaceStatus = result?.let { "$summary · formats ${it.formatCount} · present modes ${it.presentModeCount}" } ?: summary
+                        } },
+                        onRelease = { it.releaseDiagnostic() }
+                    )
+                }
                 AndroidView(
                     modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->

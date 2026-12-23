@@ -1,6 +1,8 @@
 #include <jni.h>
 #if defined(__ANDROID__)
 #include <vulkan/vulkan.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
 #endif
 
 #include "particles/particle_system.hpp"
@@ -222,4 +224,128 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanCapabilitie
         return result;
     }
 }
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
+    JNIEnv* env, jobject, jobject javaSurface) {
+    // [instanceCreated, surfaceCreated, physicalDeviceCount, graphicsQueue,
+    //  presentQueue, swapchainExtension, surfaceSupported, formatCount,
+    //  presentModeCount, minImageCount, maxImageCount]
+    jlong values[11] = {};
+    if (javaSurface == nullptr) {
+        jlongArray result = env->NewLongArray(11);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+        return result;
+    }
+
+    ANativeWindow* window = ANativeWindow_fromSurface(env, javaSurface);
+    if (window == nullptr) {
+        jlongArray result = env->NewLongArray(11);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+        return result;
+    }
+
+    VkInstance instance = VK_NULL_HANDLE;
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    try {
+        const char* enabledExtensions[] = {
+            VK_KHR_SURFACE_EXTENSION_NAME,
+            VK_KHR_ANDROID_SURFACE_EXTENSION_NAME
+        };
+        VkApplicationInfo appInfo{};
+        appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+        appInfo.pApplicationName = "Vagabond Studio";
+        appInfo.applicationVersion = 1;
+        appInfo.pEngineName = "Vagabond Engine";
+        appInfo.engineVersion = 1;
+        appInfo.apiVersion = VK_API_VERSION_1_0;
+
+        VkInstanceCreateInfo createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+        createInfo.pApplicationInfo = &appInfo;
+        createInfo.enabledExtensionCount = 2;
+        createInfo.ppEnabledExtensionNames = enabledExtensions;
+        if (vkCreateInstance(&createInfo, nullptr, &instance) == VK_SUCCESS &&
+            instance != VK_NULL_HANDLE) {
+            values[0] = 1;
+            auto createAndroidSurface = reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(
+                vkGetInstanceProcAddr(instance, "vkCreateAndroidSurfaceKHR"));
+            if (createAndroidSurface != nullptr) {
+                VkAndroidSurfaceCreateInfoKHR androidInfo{};
+                androidInfo.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
+                androidInfo.window = window;
+                if (createAndroidSurface(instance, &androidInfo, nullptr, &surface) == VK_SUCCESS &&
+                    surface != VK_NULL_HANDLE) {
+                    values[1] = 1;
+                    std::uint32_t deviceCount = 0;
+                    if (vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr) == VK_SUCCESS) {
+                        values[2] = static_cast<jlong>(deviceCount);
+                        std::vector<VkPhysicalDevice> devices(deviceCount);
+                        if (deviceCount > 0 &&
+                            vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data()) == VK_SUCCESS) {
+                            bool selected = false;
+                            for (VkPhysicalDevice device : devices) {
+                                std::uint32_t extensionCount = 0;
+                                bool hasSwapchain = false;
+                                if (vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr) == VK_SUCCESS &&
+                                    extensionCount > 0) {
+                                    std::vector<VkExtensionProperties> extensions(extensionCount);
+                                    if (vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, extensions.data()) == VK_SUCCESS) {
+                                        hasSwapchain = hasDeviceExtension(device, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+                                    }
+                                }
+                                if (!hasSwapchain) continue;
+                                std::uint32_t queueCount = 0;
+                                vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, nullptr);
+                                std::vector<VkQueueFamilyProperties> queues(queueCount);
+                                if (queueCount > 0) vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, queues.data());
+                                bool graphics = false;
+                                bool present = false;
+                                for (std::uint32_t index = 0; index < queueCount; ++index) {
+                                    if (queues[index].queueCount == 0) continue;
+                                    if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) graphics = true;
+                                    VkBool32 supported = VK_FALSE;
+                                    if (vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface, &supported) == VK_SUCCESS && supported == VK_TRUE) {
+                                        present = true;
+                                    }
+                                }
+                                if (!graphics || !present) continue;
+                                values[3] = graphics ? 1 : 0;
+                                values[4] = present ? 1 : 0;
+                                values[5] = 1;
+                                VkSurfaceCapabilitiesKHR capabilities{};
+                                if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &capabilities) == VK_SUCCESS) {
+                                    values[10] = capabilities.maxImageCount;
+                                    values[9] = capabilities.minImageCount;
+                                }
+                                std::uint32_t formatCount = 0;
+                                if (vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &formatCount, nullptr) == VK_SUCCESS) {
+                                    values[7] = formatCount;
+                                }
+                                std::uint32_t modeCount = 0;
+                                if (vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &modeCount, nullptr) == VK_SUCCESS) {
+                                    values[8] = modeCount;
+                                }
+                                values[6] = (values[7] > 0 && values[8] > 0) ? 1 : 0;
+                                selected = true;
+                                break;
+                            }
+                            (void)selected;
+                        }
+                    }
+                }
+            }
+        }
+    } catch (...) {
+        // Diagnostics must never unwind through JNI; release any handles acquired so far.
+    }
+    if (surface != VK_NULL_HANDLE && instance != VK_NULL_HANDLE) vkDestroySurfaceKHR(instance, surface, nullptr);
+    if (instance != VK_NULL_HANDLE) vkDestroyInstance(instance, nullptr);
+    ANativeWindow_release(window);
+
+    jlongArray result = env->NewLongArray(11);
+    if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+    return result;
+}
+
 #endif

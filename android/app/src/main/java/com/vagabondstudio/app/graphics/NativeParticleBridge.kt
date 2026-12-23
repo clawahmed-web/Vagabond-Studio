@@ -43,4 +43,7 @@ internal class NativeParticleBridge {
 
     /** Returns the native Vulkan loader/device inventory; no Android surface is created. */
     external fun probeVulkanCapabilities(): LongArray
+
+    /** Probes Vulkan presentation support for a live Android Surface; handles are released before returning. */
+    external fun probeVulkanSurface(surface: android.view.Surface): LongArray
 }

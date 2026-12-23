@@ -19,8 +19,9 @@ if(ANDROID)
     target_link_libraries(vagabond_engine PRIVATE vagabond_core)
 
     find_library(log-lib log)
+    find_library(android-lib android)
     find_library(vulkan-lib vulkan REQUIRED)
-    target_link_libraries(vagabond_engine PRIVATE ${log-lib} ${vulkan-lib})
+    target_link_libraries(vagabond_engine PRIVATE ${log-lib} ${android-lib} ${vulkan-lib})
 endif()
 
 if(VAGABOND_BUILD_NATIVE_TESTS)

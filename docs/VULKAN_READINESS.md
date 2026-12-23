@@ -38,3 +38,10 @@ The next diagnostic milestone must use a real Android `Surface` with its own lif
 ## Release gates
 
 Vulkan remains diagnostic-only and cannot be selected until surface validation, a real renderer and physical-device validation pass. GLES2 remains the reliable fallback. No Vulkan renderer or device support is claimed by this document or by the backend interface.
+
+
+## Android Surface diagnostic implementation (in progress)
+
+A separate opt-in `VulkanDiagnosticSurfaceView` now owns an Android Surface independently of the GLES preview. Its JNI probe enables the Android surface extensions, creates a temporary `VkSurfaceKHR`, checks graphics and presentation queue availability, and queries surface capabilities, formats and present modes. All Vulkan handles and the acquired `ANativeWindow` are released before the call returns. The result is diagnostic only; no swapchain or renderer is created.
+
+The Kotlin surface-generation state machine rejects stale probe completions after surface destruction/recreation. CI must still verify the Android NDK compilation and Kotlin tests, and physical-device behavior remains unverified until run on hardware.
