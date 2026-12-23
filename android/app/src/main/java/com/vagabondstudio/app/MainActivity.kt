@@ -315,6 +315,22 @@ private fun StudioHome(
                                 TextButton(onClick = { adjustSelected { it.copy(opacity = (it.opacity - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
                                 TextButton(onClick = { adjustSelected { it.copy(opacity = (it.opacity + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
                             }
+                            Text("Layer color tint", style = MaterialTheme.typography.labelMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Red ${(selected.tintRed * 100).toInt()}%", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(tintRed = (it.tintRed - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(tintRed = (it.tintRed + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Green ${(selected.tintGreen * 100).toInt()}%", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(tintGreen = (it.tintGreen - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(tintGreen = (it.tintGreen + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Blue ${(selected.tintBlue * 100).toInt()}%", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(tintBlue = (it.tintBlue - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(tintBlue = (it.tintBlue + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
+                            }
                         }
                     }
                 }
