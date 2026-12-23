@@ -86,3 +86,8 @@ The native test suite also exercises full-capacity behavior (including the absen
 ## JNI handle and buffer safety
 
 Particle handles are positive opaque IDs. Allocation wraps safely at the signed JNI handle limit and skips IDs that are still live, so a counter rollover cannot silently replace another emitter. A failed native allocation returns handle zero; C++ exceptions are contained at the JNI boundary. Update rejects non-positive/stale handles and non-direct or undersized buffers before writing, while destroy treats invalid handles as a no-op. The registry remains mutex-protected because lifecycle calls and renderer updates cross the JNI boundary.
+
+
+## Renderer selection and fallback boundary
+
+The preview now evaluates a small backend-selection policy against the actual current EGL context before compiling the preview program. The only selectable backend is the implemented GLES 2.0 path. Missing or incompatible contexts produce an explicit no-backend diagnostic instead of a false success state. A Vulkan preference is deliberately mapped to GLES 2.0 with a visible fallback reason because no Vulkan renderer exists yet. This is a policy boundary and regression-tested fallback contract, not multi-backend rendering or Vulkan support.

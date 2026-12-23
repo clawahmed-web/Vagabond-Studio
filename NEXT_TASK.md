@@ -10,4 +10,6 @@
 
 ## Following milestone
 
-M005: introduce a capability-driven renderer selection boundary. OpenGL ES remains the only implemented backend. Vulkan must remain reported as planned/unavailable until a real Vulkan renderer is built and tested.
+Finish M005 by verifying the capability-driven renderer selection and fallback contract on CI, then add a device-level EGL context-loss/recreation test plan. OpenGL ES remains the only implemented backend. Vulkan must remain reported as planned/unavailable until a real Vulkan renderer is built and tested.
+
+After M005, implement M006: collect Android memory, thermal and sustained frame-time telemetry and feed it into the existing quality policy. Do not mark adaptive quality complete until the selected quality budgets actually control render workload.

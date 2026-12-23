@@ -28,3 +28,12 @@ M004 adds runtime GLES capability probing and JVM tests. No passing CI run for t
 ## Device status
 
 No physical-device validation is recorded. HONOR 400 Pro remains an unconfirmed test-device assumption.
+
+## Additional M004/M005 tests added (not yet CI-verified)
+
+- GLES version parsing and reported capability flags.
+- Backend selection with automatic and explicit OpenGL ES preferences.
+- Explicit Vulkan request fallback to the real GLES 2.0 backend.
+- Missing or GLES 1.x context rejection without falsely reporting a renderer.
+
+Latest branch head: 7dfb5098e9ab3c14fdd8a32e5b8c0ff0febaca98. CI run #263 is queued; earlier run #260 remains in progress on an older head. Do not report these new tests as passed until run #263 completes.

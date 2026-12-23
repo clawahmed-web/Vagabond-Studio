@@ -8,7 +8,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M002 | Scene editor, hierarchy transforms, six procedural preview node types | Implemented as first-pass preview; physical-device validation pending |
 | M003 | Versioned project storage, recovery, multi-project library, autosave, .vgs backup/restore | Implemented; CI baseline passed |
 | M004 | Runtime GLES capability inventory and diagnostics | In progress; CI pending |
-| M005 | Capability-driven backend boundary and GLES fallback contract | Planned |
+| M005 | Capability-driven backend boundary and GLES fallback contract | Partially implemented; CI pending |
 | M006 | Android runtime telemetry and adaptive quality controller with hysteresis | Planned |
 | M007 | Apply quality budgets to render scale, particle budgets and frame pacing | Planned |
 | M008 | Vulkan backend and verified GLES fallback | Planned |

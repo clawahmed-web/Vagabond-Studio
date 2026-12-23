@@ -30,8 +30,10 @@
 
 - Added a runtime OpenGL ES capability model and render-thread probe for reported version, vendor, renderer, shading language, texture limit, vertex attributes, varying vectors, fragment uniform vectors, texture units and extension count.
 - Added JVM tests for GL version parsing, capability flags and diagnostic formatting.
-- Wired the live probe into preview status reporting.
-- These changes are not complete until CI passes.
+- Added an explicit renderer-selection contract. The implemented GLES 2.0 backend is selected only when the live context reports compatibility; Vulkan requests explicitly fall back to GLES 2.0 rather than claiming Vulkan support.
+- Added selector tests for automatic selection, explicit Vulkan fallback and incompatible/missing contexts.
+- Wired capability selection and live diagnostics into preview initialization. The selector is a tested fallback boundary, not a Vulkan implementation.
+- CI verification is pending for the latest branch head.
 
 ## Not implemented / not validated
 
