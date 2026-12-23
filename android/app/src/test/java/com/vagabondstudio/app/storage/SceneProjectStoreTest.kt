@@ -3,6 +3,9 @@ package com.vagabondstudio.app.storage
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,7 +34,10 @@ class SceneProjectStoreTest {
                 y = -4.25f,
                 scale = 1.4f,
                 rotationRadians = 0.75f,
-                opacity = 0.8f
+                opacity = 0.8f,
+                red = 0.93f,
+                green = 0.27f,
+                blue = 0.61f
             ),
             SceneNode(
                 id = "sparkles",
@@ -46,6 +52,48 @@ class SceneProjectStoreTest {
     fun codecRoundTripsAllSceneFields() {
         val original = scene()
         assertEquals(original, SceneBinaryCodec.decode(SceneBinaryCodec.encode(original)))
+    }
+
+    @Test
+    fun codecReadsLegacyV1FilesWithDefaultWhiteNodeColor() {
+        val payloadBytes = ByteArrayOutputStream()
+        DataOutputStream(payloadBytes).use { out ->
+            out.writeInt(1)
+            writeLegacyString(out, "legacy-project")
+            writeLegacyString(out, "Old scene")
+            out.writeInt(800)
+            out.writeInt(600)
+            out.writeInt(1)
+            writeLegacyString(out, "legacy-node")
+            writeLegacyString(out, SceneNodeType.FLOWER.name)
+            out.writeBoolean(false)
+            out.writeFloat(0f)
+            out.writeFloat(0f)
+            out.writeFloat(1f)
+            out.writeFloat(0f)
+            out.writeFloat(1f)
+            out.writeBoolean(true)
+        }
+        val payload = payloadBytes.toByteArray()
+        val fileBytes = ByteArrayOutputStream()
+        DataOutputStream(fileBytes).use { out ->
+            out.writeInt(0x56475331)
+            out.writeShort(1)
+            out.writeInt(payload.size)
+            out.write(MessageDigest.getInstance("SHA-256").digest(payload))
+            out.write(payload)
+        }
+        val loaded = SceneBinaryCodec.decode(fileBytes.toByteArray())
+        assertEquals("legacy-project", loaded.id)
+        assertEquals(1f, loaded.nodes.single().red)
+        assertEquals(1f, loaded.nodes.single().green)
+        assertEquals(1f, loaded.nodes.single().blue)
+    }
+
+    private fun writeLegacyString(out: DataOutputStream, value: String) {
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        out.writeInt(bytes.size)
+        out.write(bytes)
     }
 
     @Test
