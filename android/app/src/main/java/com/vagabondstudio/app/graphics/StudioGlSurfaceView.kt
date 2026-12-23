@@ -6,6 +6,7 @@ import android.opengl.GLSurfaceView
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.vagabondstudio.app.model.SceneDocument
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -28,8 +29,15 @@ class StudioGlSurfaceView(
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
-        setRenderer(FlowerPreviewRenderer(onStatusChanged))
+        setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
+    }
+
+    private val renderer = FlowerPreviewRenderer(onStatusChanged)
+
+    fun submitScene(scene: SceneDocument) {
+        queueEvent { renderer.updateScene(scene) }
+        requestRender()
     }
 }
 
@@ -44,6 +52,11 @@ private class FlowerPreviewRenderer(
     private var roundPointsHandle = -1
     private var petalBuffer: FloatBuffer? = null
     private var particleBuffer: FloatBuffer? = null
+    private var sceneTrianglesBuffer: FloatBuffer? = null
+    private var scenePointsBuffer: FloatBuffer? = null
+    private var sceneTriangleCount = 0
+    private var scenePointCount = 0
+    private var currentScene = SceneDocument(id = "preview", name = "Preview", width = 1080, height = 1920)
     private var particleData = FloatArray(PARTICLE_COUNT * FLOATS_PER_VERTEX)
     private var startNanos = 0L
 
@@ -74,6 +87,7 @@ private class FlowerPreviewRenderer(
         petalBuffer = directFloatBuffer(createPetalGeometry())
         particleData = createParticleGeometry()
         particleBuffer = directFloatBuffer(particleData)
+        rebuildSceneGeometry()
         startNanos = System.nanoTime()
 
         val version = GLES20.glGetString(GLES20.GL_VERSION) ?: "OpenGL ES"
@@ -93,22 +107,38 @@ private class FlowerPreviewRenderer(
         GLES20.glUseProgram(program)
         GLES20.glUniform1f(timeHandle, elapsed)
 
-        drawGeometry(
-            buffer = petalBuffer ?: return,
-            vertexCount = PETAL_VERTEX_COUNT,
-            mode = GLES20.GL_TRIANGLES,
-            roundPoints = false
-        )
+        if (currentScene.nodes.isEmpty()) {
+            drawGeometry(petalBuffer ?: return, PETAL_VERTEX_COUNT, GLES20.GL_TRIANGLES, false)
+        } else {
+            sceneTrianglesBuffer?.let { if (sceneTriangleCount > 0) drawGeometry(it, sceneTriangleCount, GLES20.GL_TRIANGLES, false) }
+            scenePointsBuffer?.let { if (scenePointCount > 0) drawGeometry(it, scenePointCount, GLES20.GL_POINTS, true) }
+        }
 
         updateParticles(elapsed)
-        drawGeometry(
-            buffer = particleBuffer ?: return,
-            vertexCount = PARTICLE_COUNT,
-            mode = GLES20.GL_POINTS,
-            roundPoints = true
-        )
+        drawGeometry(particleBuffer ?: return, PARTICLE_COUNT, GLES20.GL_POINTS, true)
 
         GLES20.glUseProgram(0)
+    }
+
+    fun updateScene(scene: SceneDocument) {
+        currentScene = scene
+        rebuildSceneGeometry()
+    }
+
+    private fun rebuildSceneGeometry() {
+        val geometry = runCatching { ScenePreviewGeometryBuilder.build(currentScene) }
+            .getOrElse {
+                Log.e(TAG, "Unable to build scene preview geometry", it)
+                sceneTrianglesBuffer = null
+                scenePointsBuffer = null
+                sceneTriangleCount = 0
+                scenePointCount = 0
+                return
+            }
+        sceneTrianglesBuffer = geometry.triangles.takeIf { it.isNotEmpty() }?.let(::directFloatBuffer)
+        scenePointsBuffer = geometry.points.takeIf { it.isNotEmpty() }?.let(::directFloatBuffer)
+        sceneTriangleCount = geometry.triangles.size / FLOATS_PER_VERTEX
+        scenePointCount = geometry.points.size / FLOATS_PER_VERTEX
     }
 
     private fun drawGeometry(
