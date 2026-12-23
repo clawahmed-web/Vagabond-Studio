@@ -1,5 +1,6 @@
 package com.vagabondstudio.app
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -99,7 +100,20 @@ private fun StudioHome(
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
-    val storedSceneResult = remember { runCatching { projectStore.load("local-draft") } }
+    val context = LocalContext.current
+    val sessionPreferences = remember(context) {
+        context.getSharedPreferences("vagabond_session", Context.MODE_PRIVATE)
+    }
+    val storedSceneResult = remember {
+        runCatching {
+            val lastProjectId = sessionPreferences.getString("last_active_project_id", null)
+            if (lastProjectId.isNullOrBlank()) {
+                projectStore.load("local-draft")
+            } else {
+                projectStore.load(lastProjectId) ?: projectStore.load("local-draft")
+            }
+        }
+    }
     var storageMessage by remember {
         mutableStateOf(
             storedSceneResult.exceptionOrNull()?.let { "Saved project could not be loaded: ${it.message}" }
@@ -130,6 +144,12 @@ private fun StudioHome(
     var nameDialogValue by remember { mutableStateOf("") }
     var deleteDialogTarget by remember { mutableStateOf<SceneDocument?>(null) }
 
+    LaunchedEffect(editorState.scene.id) {
+        sessionPreferences.edit()
+            .putString("last_active_project_id", editorState.scene.id)
+            .apply()
+    }
+
     LaunchedEffect(editorState.scene) {
         // Debounce rapid inspector/undo changes so disk writes happen after the user pauses.
         delay(900)
@@ -158,7 +178,6 @@ private fun StudioHome(
     }
 
     var pendingExportBytes by remember { mutableStateOf<ByteArray?>(null) }
-    val context = LocalContext.current
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->

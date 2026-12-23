@@ -96,5 +96,6 @@
 - Project library UI supports create/open/rename/duplicate/delete, with corrupt-file preservation.
 - Validated portable `.vgs` archive import/export is wired to Android document pickers.
 - Scene edits are debounced for 900 ms and autosaved to app-private storage; manual Save remains available.
+- The last active project ID is persisted in app-private preferences and restored at startup; a missing ID falls back to the local draft, while a corrupt project remains protected and is reported.
 - Autosave reports storage failures rather than silently claiming success. Damaged existing files remain protected by the store's overwrite guard.
 - CI validation for the latest changes is pending; do not claim a current APK until the full workflow succeeds.

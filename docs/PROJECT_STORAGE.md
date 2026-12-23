@@ -19,8 +19,9 @@ A corrupt or unsupported saved project is reported and the Save Project action i
 ## Current boundaries
 
 - Multi-project storage operations and catalog enumeration are implemented; the Compose project-library screen is the next integration step.
-- Save is explicit; autosave and background save are not implemented.
-- Rename, duplicate and delete are available in the storage layer; user-facing library controls are not connected yet. Delete refuses to remove a corrupt project.
+- Scene edits are debounced for 900 ms and autosaved to app-private storage; explicit Save remains available.
+- The project-library UI exposes create/open/rename/duplicate/delete. Delete refuses to remove a corrupt project.
+- The last active project ID is stored in app-private preferences and restored on the next launch. If that project no longer exists, startup falls back to the local draft; a corrupt saved project is reported rather than silently overwritten.
 - The file format is internal to the application; migrations v1-v5 are supported.
 - Android physical-device storage interruption and process-death tests remain required.
 
@@ -49,7 +50,7 @@ Format v5 adds per-node particle-emitter settings: emission rate, lifetime minim
 - `importProject(bytes, newId, newName)` checks archive size, signature, supported format, payload length, checksum, decoded scene validity and string limits before saving.
 - Import always uses a new caller-supplied project ID and refuses to overwrite any existing destination, including a damaged file.
 - Tests cover full particle-setting round-trip, independent imported identity, checksum corruption rejection and collision protection.
-- Android Storage Access Framework (document picker) wiring and user-facing backup/restore controls remain pending; these APIs do not claim that a file has been exported to external storage yet.
+- Android Storage Access Framework document pickers provide user-selected export and import destinations. Export writes the validated archive; import creates a new independent project and opens it.
 
 
 ## Autosave and recovery
@@ -57,4 +58,6 @@ Format v5 adds per-node particle-emitter settings: emission rate, lifetime minim
 - The Compose editor debounces scene-state changes for 900 ms before persisting the current scene.
 - The explicit Save Project action remains available for immediate persistence.
 - A successful autosave refreshes the in-memory project catalog; a failure is surfaced in the storage status and does not bypass the storage layer's corrupt-file guard.
-- On next launch, the local draft is loaded when it validates. Corrupt drafts are not overwritten automatically.
+- On next launch, the last active project is restored by stable ID. If it was deleted, startup falls back to the local draft.
+- A corrupt last-active project is reported; the app does not silently replace it with a blank scene.
+- The last active ID is stored in app-private SharedPreferences; scene content remains in the versioned project store.
