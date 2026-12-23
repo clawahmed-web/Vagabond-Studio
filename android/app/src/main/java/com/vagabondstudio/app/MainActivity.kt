@@ -111,6 +111,7 @@ private fun StudioHome(
         activePreview?.updateScene(editorState.scene)
     }
     var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
+    var selectedNodeId by remember { mutableStateOf<String?>(null) }
     val budget = selectedProfile.budget()
 
     fun applyEdit(outcome: SceneEditOutcome) {
@@ -123,6 +124,11 @@ private fun StudioHome(
                 editorMessage = outcome.errors.firstOrNull() ?: "The edit was rejected."
             }
         }
+    }
+
+    fun adjustSelected(transform: (SceneNode) -> SceneNode) {
+        val nodeId = selectedNodeId ?: return
+        applyEdit(editorState.updateNode(nodeId, transform))
     }
 
     fun addLayer(type: SceneNodeType) {
@@ -242,6 +248,9 @@ private fun StudioHome(
                                 style = MaterialTheme.typography.bodySmall
                             )
                             TextButton(
+                                onClick = { selectedNodeId = node.id }
+                            ) { Text(if (selectedNodeId == node.id) "Selected" else "Select") }
+                            TextButton(
                                 onClick = {
                                     applyEdit(editorState.updateNode(node.id) { it.copy(visible = !it.visible) })
                                 }
@@ -258,8 +267,53 @@ private fun StudioHome(
                                     applyEdit(editorState.reorderNode(node.id, index + 1))
                                 }
                             ) { Text("↓") }
-                            TextButton(onClick = { applyEdit(editorState.removeNode(node.id)) }) {
+                            TextButton(onClick = {
+                                applyEdit(editorState.removeNode(node.id))
+                                if (selectedNodeId == node.id) selectedNodeId = null
+                            }) {
                                 Text("Remove")
+                            }
+                        }
+                    }
+                }
+                editorState.scene.nodes.firstOrNull { it.id == selectedNodeId }?.let { selected ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("Properties · ${selected.type.name.lowercase().replace('_', ' ')}",
+                                style = MaterialTheme.typography.titleSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("X: ${selected.x.toInt()} px", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(x = it.x - 10f) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(x = it.x + 10f) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Y: ${selected.y.toInt()} px", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(y = it.y - 10f) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(y = it.y + 10f) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Scale: ${"%.2f".format(selected.scale)}", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(scale = (it.scale - 0.1f).coerceAtLeast(0.05f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(scale = (it.scale + 0.1f).coerceAtMost(10f)) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Rotation: ${(selected.rotationRadians * 180f / Math.PI.toFloat()).toInt()}°",
+                                    modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(rotationRadians = it.rotationRadians - Math.PI.toFloat() / 12f) } }) { Text("−15°") }
+                                TextButton(onClick = { adjustSelected { it.copy(rotationRadians = it.rotationRadians + Math.PI.toFloat() / 12f) } }) { Text("+15°") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Opacity: ${(selected.opacity * 100).toInt()}%", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(opacity = (it.opacity - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(opacity = (it.opacity + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
                             }
                         }
                     }
