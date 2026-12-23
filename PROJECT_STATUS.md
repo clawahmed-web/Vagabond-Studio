@@ -27,12 +27,14 @@
 - [x] Bounded deterministic CPU particle simulation with a hard allocation ceiling.
 - [x] Versioned Kotlin scene document with bounds, transform, parent-reference and cycle validation.
 - [x] Unit tests for basic scene validation and hierarchy validation.
-- [x] Initial pure Kotlin quality-selection policy and unit tests.
+- [x] Initial pure Kotlin quality-selection policy, profile budgets and unit tests.
+- [x] Provisional mobile particle/render/FPS budgets documented; values are explicitly marked unbenchmarked.
 - [x] GitHub Actions workflow configured to run unit tests and assemble a debug APK on the draft PR.
 
 ## Current implementation boundaries
 
 - The C++ scene graph is a validation/data foundation, not a renderer.
+- The C++ particle system is deterministic and bounded, but it is not yet connected to a draw pipeline.
 - The render-backend interface is a contract only; concrete Vulkan and OpenGL ES implementations are pending.
 - Quality policy is pure logic; Android telemetry collection, smoothing and hysteresis are pending.
 - The editor canvas, layer controls, timeline, persistence, template importer and export pipeline are not implemented.
@@ -46,7 +48,7 @@
 
 ## Not yet completed
 
-- [ ] Successful unit-test and debug APK CI run.
+- [ ] Successful debug APK assembly and artifact upload (unit tests have passed on an earlier PR commit; the APK assembly step is still running in that workflow run).
 - [ ] Full per-file upstream source and transitive dependency review.
 - [ ] Font and media provenance review.
 - [ ] Concrete Vulkan capability detection and renderer.
