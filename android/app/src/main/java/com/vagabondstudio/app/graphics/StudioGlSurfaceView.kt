@@ -36,8 +36,16 @@ class StudioGlSurfaceView(
         queueEvent { renderer.updateScene(scene) }
     }
 
-    override fun onDetachedFromWindow() {
+    /**
+     * Enqueues native simulation cleanup on the GL thread.
+     * Call before onPause() when the view is permanently removed.
+     */
+    fun releasePreview() {
         queueEvent { renderer.release() }
+    }
+
+    override fun onDetachedFromWindow() {
+        releasePreview()
         super.onDetachedFromWindow()
     }
 

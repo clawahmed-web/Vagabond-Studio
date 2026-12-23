@@ -312,6 +312,8 @@ private fun StudioHome(
                         }
                     },
                     onRelease = { released ->
+                        // Queue native cleanup while the GL thread is still active.
+                        released.releasePreview()
                         released.onPause()
                         if (activePreview === released) activePreview = null
                         onPreviewReleased(released)
