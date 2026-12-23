@@ -1,0 +1,107 @@
+package com.vagabondstudio.app.editor
+
+import com.vagabondstudio.app.model.SceneDocument
+import com.vagabondstudio.app.model.SceneNode
+
+sealed interface SceneEditOutcome {
+    data class Applied(val state: SceneEditorState) : SceneEditOutcome
+    data class Rejected(val errors: List<String>) : SceneEditOutcome
+}
+
+/**
+ * Immutable scene-editing state with bounded snapshot undo/redo.
+ * This domain layer does not depend on Compose and can be used by UI, import and tests.
+ */
+data class SceneEditorState(
+    val scene: SceneDocument,
+    private val undoHistory: List<SceneDocument> = emptyList(),
+    private val redoHistory: List<SceneDocument> = emptyList()
+) {
+    val canUndo: Boolean get() = undoHistory.isNotEmpty()
+    val canRedo: Boolean get() = redoHistory.isNotEmpty()
+
+    fun addNode(node: SceneNode): SceneEditOutcome =
+        applyCandidate(scene.copy(nodes = scene.nodes + node))
+
+    fun updateNode(nodeId: String, transform: (SceneNode) -> SceneNode): SceneEditOutcome {
+        if (scene.nodes.none { it.id == nodeId }) {
+            return SceneEditOutcome.Rejected(listOf("Node does not exist"))
+        }
+        val updated = scene.nodes.map { node ->
+            if (node.id == nodeId) transform(node) else node
+        }
+        return applyCandidate(scene.copy(nodes = updated))
+    }
+
+    /**
+     * Removing a parent also removes all descendants so the document never keeps dangling links.
+     */
+    fun removeNode(nodeId: String): SceneEditOutcome {
+        if (scene.nodes.none { it.id == nodeId }) {
+            return SceneEditOutcome.Rejected(listOf("Node does not exist"))
+        }
+
+        val removedIds = mutableSetOf(nodeId)
+        var changed: Boolean
+        do {
+            changed = false
+            scene.nodes.forEach { node ->
+                if (node.parentId in removedIds && removedIds.add(node.id)) {
+                    changed = true
+                }
+            }
+        } while (changed)
+
+        return applyCandidate(scene.copy(nodes = scene.nodes.filterNot { it.id in removedIds }))
+    }
+
+    fun reorderNode(nodeId: String, destinationIndex: Int): SceneEditOutcome {
+        val sourceIndex = scene.nodes.indexOfFirst { it.id == nodeId }
+        if (sourceIndex < 0) return SceneEditOutcome.Rejected(listOf("Node does not exist"))
+        if (destinationIndex !in scene.nodes.indices) {
+            return SceneEditOutcome.Rejected(listOf("Destination index is outside the layer list"))
+        }
+        if (sourceIndex == destinationIndex) return SceneEditOutcome.Applied(this)
+
+        val reordered = scene.nodes.toMutableList()
+        val node = reordered.removeAt(sourceIndex)
+        reordered.add(destinationIndex, node)
+        return applyCandidate(scene.copy(nodes = reordered))
+    }
+
+    fun undo(): SceneEditorState {
+        if (undoHistory.isEmpty()) return this
+        val previous = undoHistory.last()
+        return copy(
+            scene = previous,
+            undoHistory = undoHistory.dropLast(1),
+            redoHistory = (redoHistory + scene).takeLast(MAX_HISTORY)
+        )
+    }
+
+    fun redo(): SceneEditorState {
+        if (redoHistory.isEmpty()) return this
+        val next = redoHistory.last()
+        return copy(
+            scene = next,
+            undoHistory = (undoHistory + scene).takeLast(MAX_HISTORY),
+            redoHistory = redoHistory.dropLast(1)
+        )
+    }
+
+    private fun applyCandidate(candidate: SceneDocument): SceneEditOutcome {
+        val errors = candidate.validate()
+        if (errors.isNotEmpty()) return SceneEditOutcome.Rejected(errors)
+        return SceneEditOutcome.Applied(
+            copy(
+                scene = candidate,
+                undoHistory = (undoHistory + scene).takeLast(MAX_HISTORY),
+                redoHistory = emptyList()
+            )
+        )
+    }
+
+    companion object {
+        const val MAX_HISTORY = 100
+    }
+}
