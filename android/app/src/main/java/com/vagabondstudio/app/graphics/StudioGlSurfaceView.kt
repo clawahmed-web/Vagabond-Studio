@@ -31,7 +31,7 @@ class StudioGlSurfaceView(
     private val onStatusChanged: (String) -> Unit = {}
 ) : GLSurfaceView(context) {
 
-    private val renderer = FlowerPreviewRenderer(onStatusChanged)
+    private val renderer = FlowerPreviewRenderer(onStatusChanged, onPerformanceSample)
     private val previewReleased = AtomicBoolean(false)
 
     fun updateScene(scene: SceneDocument) {
@@ -64,7 +64,8 @@ class StudioGlSurfaceView(
 }
 
 private class FlowerPreviewRenderer(
-    private val onStatusChanged: (String) -> Unit
+    private val onStatusChanged: (String) -> Unit,
+    private val onPerformanceSample: (Double?) -> Unit
 ) : GLSurfaceView.Renderer {
 
     private var program = 0
@@ -91,6 +92,8 @@ private class FlowerPreviewRenderer(
     private var particleSnapshotBuffer: FloatBuffer? = null
     private var startNanos = 0L
     private var lastFrameNanos = 0L
+    private var lastPerformancePublishNanos = 0L
+    private val frameTimeWindow = com.vagabondstudio.app.quality.FrameTimeWindow(60)
     private val nativeParticleBridge = NativeParticleBridge()
     private var nativeParticleHandle = 0L
     private var nativeParticleAvailable = false
@@ -183,6 +186,7 @@ private class FlowerPreviewRenderer(
         if (!released) configureNativeEmitter(scene)
         startNanos = System.nanoTime()
         lastFrameNanos = startNanos
+        lastPerformancePublishNanos = startNanos
 
         val observedCapabilities = capabilities
         if (observedCapabilities == null) {
@@ -253,10 +257,16 @@ private class FlowerPreviewRenderer(
         if (released || program == 0) return
 
         val frameNanos = System.nanoTime()
+        val frameDurationNanos = (frameNanos - lastFrameNanos).coerceAtLeast(0L)
         val elapsed = (frameNanos - startNanos) / 1_000_000_000f
-        val deltaSeconds = ((frameNanos - lastFrameNanos).coerceAtLeast(0L) / 1_000_000_000f)
+        val deltaSeconds = (frameDurationNanos / 1_000_000_000f)
             .coerceAtMost(PARTICLE_MAX_DELTA_SECONDS)
         lastFrameNanos = frameNanos
+        val averageFrameTimeMs = frameTimeWindow.addFrameDurationNanos(frameDurationNanos)
+        if (frameNanos - lastPerformancePublishNanos >= PERFORMANCE_PUBLISH_INTERVAL_NANOS) {
+            lastPerformancePublishNanos = frameNanos
+            Handler(Looper.getMainLooper()).post { onPerformanceSample(averageFrameTimeMs) }
+        }
         updateParticles(deltaSeconds, elapsed)
         GLES20.glUseProgram(program)
         GLES20.glUniform1f(timeHandle, elapsed)
@@ -620,6 +630,7 @@ private class FlowerPreviewRenderer(
         private const val PARTICLE_COUNT = SceneGeometry.PARTICLE_COUNT
         private const val PARTICLE_SNAPSHOT_STRIDE = 3
         private const val PARTICLE_MAX_DELTA_SECONDS = 0.05f
+        private const val PERFORMANCE_PUBLISH_INTERVAL_NANOS = 2_000_000_000L
         private const val FLOATS_PER_VERTEX = SceneGeometry.FLOATS_PER_VERTEX
         private const val STRIDE_BYTES = FLOATS_PER_VERTEX * Float.SIZE_BYTES
         private const val PI_F = 3.14159265f
