@@ -45,6 +45,8 @@ Build instructions will be added with the first compilable Android Gradle projec
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Graphics engine](docs/GRAPHICS_ENGINE.md)
+- [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
+- [OpenGL ES preview implementation](docs/GRAPHICS_ENGINE.md#13-first-opengl-es-preview)
 - [Adaptive quality](docs/QUALITY_SYSTEM.md)
 - [Initial performance budgets](docs/PERFORMANCE_BUDGETS.md)
 - [Template format and safety](docs/TEMPLATE_FORMAT.md)
