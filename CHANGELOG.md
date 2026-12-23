@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 — M009 verification closed; M010 planning foundation
+
+- Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload.
+- The run verifies the M009 regression tests for missing graphics queue, missing swapchain extension, unsupported surface and detach invalidation.
+- Artifact `vagabond-studio-debug-apk`: 16,431,613 bytes; SHA-256 `35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610` (GitHub Actions ZIP archive, not the extracted APK).
+- Corrected the project status and Vulkan readiness documents to identify CI #294 as the latest verified head and to mark Android Surface diagnostics complete.
+- Began M010 with a deterministic, hardware-independent swapchain policy planner and unit tests. This is planning logic only: no VkDevice, swapchain, presentation or Vulkan renderer is implemented.
+
+
 ## 2026-12-23 — M009 Android Surface diagnostics verified
 
 - Added a separate diagnostic Android SurfaceView and native `VkSurfaceKHR` probe with per-queue graphics/presentation checks, surface capabilities, formats and present modes.

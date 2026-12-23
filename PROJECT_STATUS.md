@@ -2,9 +2,9 @@
 
 **Current milestone:** M009 — Vulkan loader/device inventory and Android surface-specific presentation diagnostics implemented and CI-verified; M010 swapchain smoke renderer is next.
 **Working branch:** `feature/gl-capability-diagnostics`
-**Latest verified commit:** `8b0cb2796a1be69a904af1a2677dfc20d929690e`
-**Latest CI:** [Android CI #293 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51441480338)
-**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,431,615 bytes, SHA-256 `7593e1dd2281070fa2afb730399ab6d685aefb5349fee5ac4d9413372f92def5` (ZIP archive, not extracted APK).
+**Latest verified commit:** `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`
+**Latest CI:** [Android CI #294 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148)
+**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,431,613 bytes, SHA-256 `35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610` (ZIP archive, not extracted APK).
 **Physical-device validation:** Not performed.
 **Release APK:** Not signed; CI artifact is a debug build.
 
@@ -33,7 +33,14 @@
 
 ## M009 verified evidence
 
-Android CI #293 passed on commit `8b0cb2796a1be69a904af1a2677dfc20d929690e`:
+Android CI #294 passed on commit `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`:
+- Native CMake build and CTest.
+- Kotlin unit tests, including missing graphics/swapchain capability, unsupported-surface and detach invalidation regressions.
+- Android NDK/Gradle debug APK assembly and artifact upload.
+
+Artifact archive size is 16,431,613 bytes; SHA-256 is `35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610`. This is the GitHub Actions ZIP archive, not the extracted APK; it is a debug build, not a signed release APK.
+
+Previous Android CI #293 passed on commit `8b0cb2796a1be69a904af1a2677dfc20d929690e`:
 - Native CMake build and CTest.
 - Kotlin unit tests, including stale surface-generation and lifecycle hardening.
 - Android NDK/Gradle debug APK assembly.

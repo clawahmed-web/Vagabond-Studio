@@ -1,6 +1,20 @@
 # Test Report
 
-## Latest verified CI — M009 Android surface diagnostics
+## Latest verified CI — M009 regression coverage
+
+- Commit: `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`.
+- Workflow: [Android CI #294](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148).
+- Result: **Passed**.
+- Native CMake build and CTest: passed.
+- Kotlin unit tests: passed, including missing graphics queue, missing swapchain extension, unsupported surface and detach invalidation regressions.
+- Android debug APK assembly and artifact upload: passed.
+- Artifact name: `vagabond-studio-debug-apk`.
+- Artifact archive size: 16,431,613 bytes.
+- Artifact archive digest: `sha256:35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610`.
+- Size and digest refer to the GitHub Actions ZIP artifact, not the extracted APK.
+- Artifact is a debug build, not a signed release APK.
+
+## Previous verified CI — M009 Android surface diagnostics
 
 - Commit: `8b0cb2796a1be69a904af1a2677dfc20d929690e`.
 - Workflow: [Android CI #293](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51441480338).
@@ -19,7 +33,7 @@
 ## M009 coverage
 
 - CI #291 passed the initial Android Surface probe; CI #293 passed physical-device selection and Surface lifecycle hardening.
-- Kotlin tests cover valid/invalid surface candidates, missing graphics/present/swapchain capabilities, malformed snapshots, stale generations, destruction/recreation and detach invalidation.
+- CI #293 covered valid/invalid surface candidates, missing presentation support, malformed snapshots, stale generations and destruction/recreation. CI #294 adds and verifies explicit missing-graphics, missing-swapchain, unsupported-surface and detach-invalidation regressions.
 
 - Kotlin snapshot parsing tests cover a valid candidate, absent loader, failed instance creation, missing graphics queue, missing swapchain extension, missing Android surface extension and malformed snapshots.
 - Native Android build/link and Gradle APK assembly passed in CI #288.

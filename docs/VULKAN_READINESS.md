@@ -2,7 +2,7 @@
 
 ## Current verified state
 
-**Latest status (2026-12-23):** Android Surface-specific diagnostics are implemented and Android CI #291 and #293 passed. Latest source head: `8b0cb2796a1be69a904af1a2677dfc20d929690e`. CI #293 artifact: `vagabond-studio-debug-apk`, 16,431,615 bytes, SHA-256 `7593e1dd2281070fa2afb730399ab6d685aefb5349fee5ac4d9413372f92def5` (GitHub Actions ZIP, not extracted APK).
+**Latest status (2026-12-24):** Android Surface-specific diagnostics and their regression tests are implemented and Android CI #294 passed. Latest verified source head: `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`. CI #294 artifact: `vagabond-studio-debug-apk`, 16,431,613 bytes, SHA-256 `35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610` (GitHub Actions ZIP, not extracted APK).
 
 - The production preview is OpenGL ES 2.0 hosted by Android `GLSurfaceView`.
 - `RendererBackendSelector` activates GLES2 only when the live context is compatible; a Vulkan preference currently falls back to GLES2 with an explicit unavailable status.
@@ -16,9 +16,9 @@
 
 `PreviewBackendController` is the UI-facing command/lifecycle contract. The existing GLES2 view implements it; this is an architectural seam only and does not imply a Vulkan implementation. A future Vulkan backend must own its native window and all Vulkan resources on a dedicated rendering thread, handle surface recreation and teardown, and expose the same scene/quality/lifecycle operations.
 
-## Required surface validation
+## Completed Android Surface validation (CI-verified)
 
-The next diagnostic milestone must use a real Android `Surface` with its own lifetime, separate from the GLES EGL surface. It must:
+Completed M009 uses a real Android `Surface` with its own lifetime, separate from the GLES EGL surface. The implementation:
 
 - Enable `VK_KHR_surface` and `VK_KHR_android_surface` when creating the Vulkan instance.
 - Create/destroy `VkSurfaceKHR` only while the Android native window is valid.
@@ -30,7 +30,7 @@ The next diagnostic milestone must use a real Android `Surface` with its own lif
 
 ## Safe implementation sequence
 
-1. Native Vulkan loader/device inventory and Android surface diagnostics are implemented and CI-verified.
+1. Native Vulkan loader/device inventory and Android Surface diagnostics are implemented and CI-verified (CI #294).
 2. Add the separate Vulkan rendering thread, device/queue selection and swapchain lifecycle; do not repurpose the GLES EGL surface.
 3. Prove swapchain creation and present a minimal clear frame, then a triangle.
 4. Add deterministic tests for selection, surface loss, swapchain recreation and teardown.

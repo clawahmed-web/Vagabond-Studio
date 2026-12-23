@@ -6,7 +6,7 @@ Vagabond Studio is an offline-first Android visual studio for creating, editing 
 
 The development branch contains a Kotlin/Jetpack Compose editor, a native C++20/NDK/JNI core, an OpenGL ES 2.0 preview, six first-pass procedural scene node types, scene editing controls and local multi-project persistence with autosave and validated .vgs backup/restore.
 
-Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality selection, enforced native/GLES particle budgets, GLES2 render-target scaling and display-aware frame scheduling are implemented. The Vulkan loader/device inventory and Android Surface presentation diagnostics passed Android CI #293 on commit `8b0cb2796a1be69a904af1a2677dfc20d929690e` ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51441480338)). The diagnostic path creates a temporary Android VkSurfaceKHR and checks graphics/present queues and surface formats/modes, but it does not create a swapchain or render frames. GLES2 remains the only active renderer. The CI artifact is a debug APK archive, not a signed release; physical-device validation is still outstanding. See PROJECT_STATUS.md and TEST_REPORT.md.
+Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality selection, enforced native/GLES particle budgets, GLES2 render-target scaling and display-aware frame scheduling are implemented. The Vulkan loader/device inventory, Android Surface diagnostics and regression tests passed Android CI #294 on commit `56c7abb5ab25dd13e7f9e782860bac71e4caabd4` ([workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148)). The diagnostic path creates a temporary Android VkSurfaceKHR and checks graphics/present queues and surface formats/modes, but it does not create a swapchain or render frames. GLES2 remains the only active renderer. The CI artifact is a debug APK archive, not a signed release; physical-device validation is still outstanding. See PROJECT_STATUS.md and TEST_REPORT.md.
 
 ## Product decisions
 
@@ -22,7 +22,7 @@ Runtime GLES diagnostics, Android memory/thermal sampling, adaptive quality sele
 - Kotlin and Jetpack Compose for UI and editor workflows.
 - C++20, Android NDK and CMake for bounded native scene/particle operations.
 - OpenGL ES 2.0 preview currently implemented on GLSurfaceView.
-- Vulkan loader/device inventory exists for diagnostics only; no Vulkan surface, swapchain or renderer yet.
+- Vulkan loader/device inventory and Android Surface presentation diagnostics exist; no swapchain or Vulkan renderer yet.
 - App-private project files and validated declarative scene documents; no arbitrary imported code execution.
 
 ## Safety and preservation

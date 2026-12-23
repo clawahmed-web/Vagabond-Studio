@@ -2,7 +2,9 @@
 
 ## M010 — minimal Vulkan smoke renderer
 
-M009 loader/device inventory and Android Surface-specific diagnostics are implemented. Android CI #293 passed on `8b0cb2796a1be69a904af1a2677dfc20d929690e`. Continue with the first actual Vulkan rendering path; diagnostics alone do not make Vulkan an available renderer.
+**Latest CI baseline:** [Android CI #294 passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148). A pure Kotlin swapchain policy planner is being introduced first; it does not create Vulkan objects or enable the renderer.
+
+M009 loader/device inventory and Android Surface-specific diagnostics are implemented. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`. Continue with the first actual Vulkan rendering path; diagnostics alone do not make Vulkan an available renderer.
 
 - Keep Vulkan rendering on a dedicated thread with explicit ownership of VkInstance, VkDevice, queues, VkSurfaceKHR and swapchain resources.
 - Select only a physical device with graphics and presentation queues, VK_KHR_swapchain, supported formats/modes and required image usage.

@@ -12,7 +12,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M006 | Android runtime telemetry and adaptive quality controller with hysteresis | Implemented; CI #278 passed |
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
 | M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
-| M009 | Preview backend boundary, Vulkan inventory and Android surface diagnostics | Implemented; CI #293 passed; physical-device validation pending |
+| M009 | Preview backend boundary, Vulkan inventory and Android surface diagnostics | Implemented; CI #294 passed; physical-device validation pending |
 | M010 | Minimal Vulkan swapchain smoke renderer | Planned; gated on separate render-thread and Surface lifecycle |
 | M011 | Image import, glyph rendering, textures and material system | Planned |
 | M012 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
@@ -41,7 +41,7 @@ Implemented profile-driven off-screen RGBA framebuffer rendering and texture com
 
 ### M009 — Vulkan inventory and Android Surface diagnostics
 
-Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Kotlin snapshot and lifecycle tests cover invalid capabilities, stale probe results, destruction/recreation and detach. Android CI #293 passed on `8b0cb2796a1be69a904af1a2677dfc20d929690e`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51441480338).
+Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Kotlin snapshot and lifecycle tests cover invalid capabilities, stale probe results, destruction/recreation and detach invalidation. CI #294 includes the additional regression tests for missing graphics/swapchain support and unsupported surfaces. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148).
 
 No swapchain or Vulkan renderer exists yet. GLES2 remains the only selectable renderer; physical-device validation is pending.
 
