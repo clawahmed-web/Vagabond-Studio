@@ -36,6 +36,7 @@ import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
+import java.util.UUID
 import com.vagabondstudio.app.quality.budget
 
 class MainActivity : ComponentActivity() {
@@ -259,7 +260,7 @@ private fun StudioHome(
                 }
                 Text(editorMessage, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Edits currently live in memory only. Save/recovery and preview binding are upcoming.",
+                    "Saved projects recover on launch. Unsaved edits remain in memory; preview binding is upcoming.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
