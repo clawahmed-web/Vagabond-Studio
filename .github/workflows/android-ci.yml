@@ -46,7 +46,10 @@ jobs:
 
       - name: Accept Android SDK licenses
         shell: bash
-        run: "${{ steps.sdk.outputs.sdkmanager }}" --licenses < <(yes)
+        run: |
+          SDKMANAGER="${{ steps.sdk.outputs.sdkmanager }}"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
 
       - name: Install Android SDK and native toolchain
         run: |
