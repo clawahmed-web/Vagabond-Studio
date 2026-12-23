@@ -57,8 +57,9 @@
 1. Get a CI run against the latest branch head and fix any compile/runtime issues.
 2. Add renderer lifecycle instrumentation and GLES context-loss tests.
 3. Connect the native particle simulation to a renderable scene representation.
-4. Implement project persistence and scene editing operations.
-5. Add safe template import and asset management.
-6. Port the five scene families incrementally.
-7. Add image and animation export.
-8. Test on the confirmed HONOR device and other hardware tiers.
+4. Implement durable project persistence, recovery and editor-to-renderer binding.
+5. Add property inspector controls for transform, opacity, color and effect parameters.
+6. Add safe template import and asset management.
+7. Port the five scene families incrementally.
+8. Add image and animation export.
+9. Test on the confirmed HONOR device and other hardware tiers.
