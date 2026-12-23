@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import com.vagabondstudio.app.editor.SceneEditOutcome
 import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
@@ -118,6 +119,20 @@ private fun StudioHome(
     LaunchedEffect(editorState.scene, activePreview) {
         activePreview?.updateScene(editorState.scene)
     }
+    LaunchedEffect(editorState.scene) {
+        // Debounce rapid inspector/undo changes so disk writes happen after the user pauses.
+        delay(900)
+        runCatching { projectStore.save(editorState.scene) }
+            .onSuccess {
+                storageMessage = "Autosaved locally."
+                projectCatalog = runCatching { projectStore.listProjects() }
+                    .getOrElse { ProjectCatalog(projectCatalog.projects, projectCatalog.corruptFiles) }
+            }
+            .onFailure {
+                storageMessage = "Autosave unavailable: ${it.message ?: "storage error"}"
+            }
+    }
+
     var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
     var selectedNodeId by remember { mutableStateOf<String?>(null) }
     var projectCatalog by remember {
@@ -328,7 +343,7 @@ private fun StudioHome(
                             )
                             editorState = SceneEditorState(fresh)
                             selectedNodeId = null
-                            storageMessage = "New project created. Save it to add it to the library."
+                            storageMessage = "New project created. Autosave will add it to the library shortly."
                             catalogMessage = "Working on a new unsaved project."
                         }
                     ) { Text("New project") }
@@ -609,7 +624,7 @@ private fun StudioHome(
                 }
                 Text(editorMessage, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Saved projects recover on launch. Unsaved edits remain in memory until saved.",
+                    "Edits are autosaved after a short pause. Saved projects recover on launch.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

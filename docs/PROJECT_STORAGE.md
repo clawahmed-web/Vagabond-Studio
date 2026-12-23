@@ -50,3 +50,11 @@ Format v5 adds per-node particle-emitter settings: emission rate, lifetime minim
 - Import always uses a new caller-supplied project ID and refuses to overwrite any existing destination, including a damaged file.
 - Tests cover full particle-setting round-trip, independent imported identity, checksum corruption rejection and collision protection.
 - Android Storage Access Framework (document picker) wiring and user-facing backup/restore controls remain pending; these APIs do not claim that a file has been exported to external storage yet.
+
+
+## Autosave and recovery
+
+- The Compose editor debounces scene-state changes for 900 ms before persisting the current scene.
+- The explicit Save Project action remains available for immediate persistence.
+- A successful autosave refreshes the in-memory project catalog; a failure is surfaced in the storage status and does not bypass the storage layer's corrupt-file guard.
+- On next launch, the local draft is loaded when it validates. Corrupt drafts are not overwritten automatically.

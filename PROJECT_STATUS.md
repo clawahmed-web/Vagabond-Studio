@@ -89,3 +89,12 @@
 - Added delete that refuses to remove unreadable/corrupt projects.
 - Added regression tests for catalog ordering, corrupt-file preservation, rename, independent duplicate edits and guarded deletion.
 - The Android Compose library UI is not yet connected; this increment is storage/domain work only.
+
+
+## Latest project persistence work
+
+- Project library UI supports create/open/rename/duplicate/delete, with corrupt-file preservation.
+- Validated portable `.vgs` archive import/export is wired to Android document pickers.
+- Scene edits are debounced for 900 ms and autosaved to app-private storage; manual Save remains available.
+- Autosave reports storage failures rather than silently claiming success. Damaged existing files remain protected by the store's overwrite guard.
+- CI validation for the latest changes is pending; do not claim a current APK until the full workflow succeeds.
