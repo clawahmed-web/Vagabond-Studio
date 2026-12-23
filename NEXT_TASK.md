@@ -1,26 +1,19 @@
 # Next Task
 
-## M009 — Android surface-specific Vulkan capability probe
-
-The native loader/device inventory is implemented and passed Android CI #288. Continue with a real Android Surface lifecycle, separate from the existing GLES GLSurfaceView.
-
-- Add a dedicated diagnostic SurfaceView or equivalent native-window owner; do not repurpose the GLES EGL surface.
-- Pass the live Android Surface to JNI only while it is valid and obtain/release ANativeWindow references safely.
-- Enable VK_KHR_surface and VK_KHR_android_surface when creating the diagnostic VkInstance.
-- Create/destroy VkSurfaceKHR on the Vulkan diagnostic thread.
-- Check vkGetPhysicalDeviceSurfaceSupportKHR for each relevant queue family.
-- Enumerate VkSurfaceCapabilitiesKHR, surface formats and present modes.
-- Report structured reasons when the surface cannot be presented to.
-- Handle surface destroy/recreate, Activity pause/resume and teardown without leaking Vulkan handles.
-- Add deterministic tests for parsing and lifecycle state transitions.
-- Keep Vulkan diagnostic-only; GLES2 remains the only active renderer and fallback.
-
 ## M010 — minimal Vulkan smoke renderer
 
-After surface validation:
-- Create a separate Vulkan rendering thread and device/swapchain lifecycle.
-- Present a minimal clear frame, then a triangle.
-- Add selector gating only after renderer implementation and physical-device tests.
+M009 loader/device inventory and Android Surface-specific diagnostics are implemented. Android CI #293 passed on `8b0cb2796a1be69a904af1a2677dfc20d929690e`. Continue with the first actual Vulkan rendering path; diagnostics alone do not make Vulkan an available renderer.
+
+- Keep Vulkan rendering on a dedicated thread with explicit ownership of VkInstance, VkDevice, queues, VkSurfaceKHR and swapchain resources.
+- Select only a physical device with graphics and presentation queues, VK_KHR_swapchain, supported formats/modes and required image usage.
+- Create a swapchain from the live Android Surface; handle resize, rotation, pause/resume, Surface loss and device loss.
+- Present a minimal clear-color frame, then a triangle; do not wire scene rendering until the smoke path is stable.
+- Add deterministic tests for device/queue selection, swapchain parameter choice and lifecycle transitions.
+- Preserve GLES2 as active renderer and fallback until physical-device tests pass.
+
+## M011 — scene rendering on Vulkan
+
+After M010 smoke validation, incrementally add the existing scene graph and particle preview to Vulkan without removing the GLES2 fallback.
 
 ## Hardware validation
 

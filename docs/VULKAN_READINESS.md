@@ -2,11 +2,13 @@
 
 ## Current verified state
 
+**Latest status (2026-12-23):** Android Surface-specific diagnostics are implemented and Android CI #291 and #293 passed. Latest source head: `8b0cb2796a1be69a904af1a2677dfc20d929690e`. CI #293 artifact: `vagabond-studio-debug-apk`, 16,431,615 bytes, SHA-256 `7593e1dd2281070fa2afb730399ab6d685aefb5349fee5ac4d9413372f92def5` (GitHub Actions ZIP, not extracted APK).
+
 - The production preview is OpenGL ES 2.0 hosted by Android `GLSurfaceView`.
 - `RendererBackendSelector` activates GLES2 only when the live context is compatible; a Vulkan preference currently falls back to GLES2 with an explicit unavailable status.
 - A diagnostic-only native probe inventories the Vulkan loader/API, instance extensions, VkInstance creation, physical devices, graphics queue availability and VK_KHR_swapchain support.
 - Android CI #288 passed native CMake/CTest, Kotlin unit tests, Android NDK/Gradle debug APK assembly and artifact upload.
-- The probe does not create an Android Vulkan surface or prove that any queue can present to the app.
+- The diagnostic path creates a temporary Android `VkSurfaceKHR`, checks graphics and present queue availability per queue family, and queries surface capabilities, formats and present modes. It does not create a swapchain or render frames.
 - Android API level and manifest feature declarations are not proof that a particular device has a usable Vulkan driver or presentation path.
 - CI validates compilation and unit tests, not physical GPU behavior.
 
@@ -28,10 +30,10 @@ The next diagnostic milestone must use a real Android `Surface` with its own lif
 
 ## Safe implementation sequence
 
-1. Native Vulkan loader/device inventory is implemented and CI-verified.
-2. Add Android surface-specific validation with deterministic parsing/lifecycle tests.
-3. Create a distinct Android `SurfaceView`/native-window lifecycle for Vulkan; do not repurpose the GLES EGL surface.
-4. Prove instance/device/surface/swapchain creation and a minimal clear/triangle frame.
+1. Native Vulkan loader/device inventory and Android surface diagnostics are implemented and CI-verified.
+2. Add the separate Vulkan rendering thread, device/queue selection and swapchain lifecycle; do not repurpose the GLES EGL surface.
+3. Prove swapchain creation and present a minimal clear frame, then a triangle.
+4. Add deterministic tests for selection, surface loss, swapchain recreation and teardown.
 5. Add scene rendering incrementally, retaining GLES2 fallback for every unsupported or failed Vulkan path.
 6. Test on physical devices across vendors, API levels, thermal states, rotation, pause/resume and surface recreation.
 
@@ -40,8 +42,8 @@ The next diagnostic milestone must use a real Android `Surface` with its own lif
 Vulkan remains diagnostic-only and cannot be selected until surface validation, a real renderer and physical-device validation pass. GLES2 remains the reliable fallback. No Vulkan renderer or device support is claimed by this document or by the backend interface.
 
 
-## Android Surface diagnostic implementation (in progress)
+## Android Surface diagnostic implementation (CI-verified)
 
 A separate opt-in `VulkanDiagnosticSurfaceView` now owns an Android Surface independently of the GLES preview. Its JNI probe enables the Android surface extensions, creates a temporary `VkSurfaceKHR`, checks graphics and presentation queue availability, and queries surface capabilities, formats and present modes. All Vulkan handles and the acquired `ANativeWindow` are released before the call returns. The result is diagnostic only; no swapchain or renderer is created.
 
-The Kotlin surface-generation state machine rejects stale probe completions after surface destruction/recreation. CI must still verify the Android NDK compilation and Kotlin tests, and physical-device behavior remains unverified until run on hardware.
+The Kotlin surface-generation state machine rejects stale probe completions after surface destruction/recreation. Native probing is serialized against Surface destruction, and callbacks are ignored when their generation is stale. Android CI #291 passed the initial surface probe; CI #293 passed subsequent device-selection and lifecycle hardening. Physical-device behavior remains unverified until run on hardware.

@@ -25,6 +25,29 @@ class VulkanSurfaceCapabilitiesTest {
         assertFalse(noModes!!.presentationCandidate)
     }
 
+    @Test fun rejectsMissingGraphicsQueueOrSwapchainExtension() {
+        val noGraphics = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,0,1,1,1,2,2,2,3))
+        assertFalse(noGraphics!!.presentationCandidate)
+        val noSwapchain = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,0,1,2,2,2,3))
+        assertFalse(noSwapchain!!.presentationCandidate)
+    }
+
+    @Test fun rejectsSurfaceMarkedUnsupportedEvenWhenCountsArePresent() {
+        val unsupported = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,0,2,2,2,3))
+        assertFalse(unsupported!!.presentationCandidate)
+    }
+
+    @Test fun detachInvalidatesAllOutstandingGenerations() {
+        val lifecycle = VulkanSurfaceLifecycle()
+        val generation = lifecycle.onCreated()
+        assertTrue(lifecycle.beginProbe(generation))
+        lifecycle.detach()
+        assertFalse(lifecycle.isProbeActive(generation))
+        assertFalse(lifecycle.completeProbe(generation))
+        assertFalse(lifecycle.isResultCurrent(generation))
+        assertEquals(VulkanSurfaceLifecycle.State.DETACHED, lifecycle.state)
+    }
+
     @Test fun malformedSnapshotsAreIgnoredAndCountsAreBounded() {
         assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(null))
         assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,2)))

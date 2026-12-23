@@ -1,10 +1,10 @@
 # Project Status
 
-**Current milestone:** M009 — Vulkan loader/device inventory verified; Android surface-specific presentation probe is next.
+**Current milestone:** M009 — Vulkan loader/device inventory and Android surface-specific presentation diagnostics implemented and CI-verified; M010 swapchain smoke renderer is next.
 **Working branch:** `feature/gl-capability-diagnostics`
-**Latest verified commit:** `120626147fdf5b8ab66cbe4925e0cab98a6a18e8`
-**Latest CI:** [Android CI #288 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51396877563)
-**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,416,140 bytes, SHA-256 `408da6ed1d0b57dbeab298bc59d55db217cb35fd533f6b3078e9a5fae1717d70`.
+**Latest verified commit:** `8b0cb2796a1be69a904af1a2677dfc20d929690e`
+**Latest CI:** [Android CI #293 — passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51441480338)
+**Debug artifact:** `vagabond-studio-debug-apk`, archive 16,431,615 bytes, SHA-256 `7593e1dd2281070fa2afb730399ab6d685aefb5349fee5ac4d9413372f92def5` (ZIP archive, not extracted APK).
 **Physical-device validation:** Not performed.
 **Release APK:** Not signed; CI artifact is a debug build.
 
@@ -29,11 +29,19 @@
 - Low/Balanced off-screen GLES2 render scaling with framebuffer/shader/allocation fallback to full resolution.
 - Lifecycle-aware Choreographer scheduling for 30/45/60 FPS targets, with phase reset on refresh-rate and target-FPS changes.
 - UI-facing `PreviewBackendController` contract implemented by the GLES2 view.
-- M009 native Vulkan inventory probe: loader/API version, instance extensions, VkInstance creation, physical-device inventory, graphics queue presence and swapchain extension support.
+- M009 native Vulkan inventory plus Android Surface diagnostic: temporary VkSurfaceKHR creation, graphics/present queue checks, surface capabilities, formats and present modes; diagnostic-only, no swapchain or renderer.
 
 ## M009 verified evidence
 
-Android CI #288 passed on commit `120626147fdf5b8ab66cbe4925e0cab98a6a18e8`:
+Android CI #293 passed on commit `8b0cb2796a1be69a904af1a2677dfc20d929690e`:
+- Native CMake build and CTest.
+- Kotlin unit tests, including stale surface-generation and lifecycle hardening.
+- Android NDK/Gradle debug APK assembly.
+- Debug APK artifact upload.
+
+Artifact archive size is 16,431,615 bytes; SHA-256 is `7593e1dd2281070fa2afb730399ab6d685aefb5349fee5ac4d9413372f92def5`. This is the GitHub Actions ZIP archive, not the extracted APK; it is a debug build, not a signed release APK.
+
+Earlier inventory-only CI #288 passed on commit `120626147fdf5b8ab66cbe4925e0cab98a6a18e8`:
 - Native CMake build and CTest.
 - Kotlin unit tests.
 - Android NDK/Gradle debug APK assembly.
@@ -43,7 +51,7 @@ Artifact archive size is 16,416,140 bytes; SHA-256 is `408da6ed1d0b57dbeab298bc5
 
 ## Remaining limitations
 
-- Vulkan is diagnostic-only: no VkSurfaceKHR, Android presentation support query, surface formats/present modes, swapchain or Vulkan renderer.
+- Vulkan remains diagnostic-only: Android VkSurfaceKHR and presentation capabilities are probed, but no swapchain or Vulkan renderer exists.
 - GLES2 remains the only active renderer; Vulkan is not selectable.
 - No physical-device validation of visual correctness, frame pacing, sustained FPS, input latency, battery, memory or thermal behavior.
 - No per-ABI device execution evidence or signed release APK.
@@ -54,8 +62,8 @@ Artifact archive size is 16,416,140 bytes; SHA-256 is `408da6ed1d0b57dbeab298bc5
 
 ## Next actions
 
-1. Implement a separate Android SurfaceView/native-window lifecycle for Vulkan diagnostics.
-2. Probe presentation support per queue family and enumerate surface capabilities, formats and present modes.
-3. Add surface create/destroy/recreate and teardown coverage; keep Vulkan diagnostic-only.
-4. Only then build a minimal Vulkan clear/triangle renderer behind explicit capability gating, preserving GLES2 fallback.
+1. Build M010's dedicated Vulkan render thread and swapchain lifecycle, preserving the separate SurfaceView/native-window ownership.
+2. Add swapchain create/destroy/recreate and device-loss/Surface-loss tests.
+3. Present a minimal clear frame, then a triangle; do not select Vulkan as active renderer yet.
+4. Preserve GLES2 fallback for every unsupported or failed Vulkan path.
 5. Validate on actual Android devices before claiming hardware compatibility.

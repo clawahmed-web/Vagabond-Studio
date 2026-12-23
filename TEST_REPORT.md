@@ -1,9 +1,9 @@
 # Test Report
 
-## Latest verified CI — M009 native Vulkan inventory
+## Latest verified CI — M009 Android surface diagnostics
 
-- Commit: `120626147fdf5b8ab66cbe4925e0cab98a6a18e8`.
-- Workflow: [Android CI #288](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51396877563).
+- Commit: `8b0cb2796a1be69a904af1a2677dfc20d929690e`.
+- Workflow: [Android CI #293](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51441480338).
 - Result: **Passed**.
 - Native CMake build: passed.
 - Native CTest: passed.
@@ -11,16 +11,19 @@
 - Android debug APK assembly: passed.
 - Debug APK artifact upload: passed.
 - Artifact name: `vagabond-studio-debug-apk`.
-- Artifact archive size: 16,416,140 bytes.
-- Artifact archive digest: `sha256:408da6ed1d0b57dbeab298bc59d55db217cb35fd533f6b3078e9a5fae1717d70`.
+- Artifact archive size: 16,431,615 bytes.
+- Artifact archive digest: `sha256:7593e1dd2281070fa2afb730399ab6d685aefb5349fee5ac4d9413372f92def5`.
 - Size and digest refer to the GitHub Actions ZIP artifact, not the extracted APK.
 - Artifact is a debug build, not a signed release APK.
 
 ## M009 coverage
 
+- CI #291 passed the initial Android Surface probe; CI #293 passed physical-device selection and Surface lifecycle hardening.
+- Kotlin tests cover valid/invalid surface candidates, missing graphics/present/swapchain capabilities, malformed snapshots, stale generations, destruction/recreation and detach invalidation.
+
 - Kotlin snapshot parsing tests cover a valid candidate, absent loader, failed instance creation, missing graphics queue, missing swapchain extension, missing Android surface extension and malformed snapshots.
 - Native Android build/link and Gradle APK assembly passed in CI #288.
-- The probe inventories loader/device capabilities only. It does not create VkSurfaceKHR, check presentation support, enumerate surface formats/present modes or create a swapchain.
+- The probe creates a temporary Android VkSurfaceKHR, checks graphics and presentation queue availability, and queries surface capabilities, formats and present modes. It does not create a swapchain or render frames.
 - Vulkan remains non-selectable; GLES2 is the only active renderer.
 
 ## M008 coverage
@@ -42,7 +45,7 @@
 - Sustained FPS, input latency, touch responsiveness, battery use, memory pressure or thermal throttling.
 - Dynamic display-mode changes on vendor-specific Android devices.
 - EGL context loss/recreation on physical GPU drivers.
-- Vulkan Android-surface presentation or Vulkan rendering.
+- Physical-device Vulkan Android-surface presentation or Vulkan rendering (CI validates build and deterministic logic only).
 - Runtime installation/execution across all configured ABIs.
 - Release signing, update installation or distribution readiness.
 
