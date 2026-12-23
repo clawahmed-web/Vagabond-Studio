@@ -16,6 +16,8 @@
 
 ## Completed
 
+- [ ] GLES scene preview binding source implementation added: editor scene snapshots are queued onto the GL thread; visible Flower and Particle Emitter nodes render with translation/scale/rotation. Other node types remain explicitly unsupported. Latest CI pending; see [RENDERER_BINDING.md](docs/RENDERER_BINDING.md).
+
 - [ ] Local project persistence implementation added on `feature/project-persistence`; awaiting current-commit CI verification. Includes explicit Save Project UI, startup recovery, bounded/versioned storage, checksum validation and atomic replacement. See [PROJECT_STORAGE.md](docs/PROJECT_STORAGE.md).
 
 - [x] Product, architecture, graphics, quality, template safety, compatibility, test and roadmap specifications.
@@ -51,7 +53,7 @@
 - The C++ particle simulation is not yet connected to the OpenGL draw path.
 - Vulkan implementation and runtime backend selection are pending.
 - Automatic quality telemetry, smoothing and hysteresis are pending. The visible UI labels the current Auto choice as a startup Balanced fallback rather than claiming live adaptation.
-- Multi-project library, autosave, editor-to-renderer binding, transform/property panels, timeline, template importer, five complete scene families and export are not implemented. The first explicit local-draft save/recovery implementation is in a separate feature branch and remains CI-pending.
+- Multi-project library, autosave, parent-child transform composition, transform/property panels, timeline, template importer, five complete scene families and export are not implemented. The first explicit local-draft save/recovery implementation is in a separate feature branch and remains CI-pending.
 - No upstream artwork, manga images, music or third-party font assets have been copied.
 
 ## Next actions
