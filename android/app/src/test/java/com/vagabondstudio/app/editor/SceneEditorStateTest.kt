@@ -1,0 +1,97 @@
+package com.vagabondstudio.app.editor
+
+import com.vagabondstudio.app.model.SceneDocument
+import com.vagabondstudio.app.model.SceneNode
+import com.vagabondstudio.app.model.SceneNodeType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SceneEditorStateTest {
+    private fun emptyScene() = SceneDocument(
+        id = "editor-scene",
+        name = "Editor test",
+        width = 1080,
+        height = 1920
+    )
+
+    @Test
+    fun addNodeCanBeUndoneAndRedone() {
+        val initial = SceneEditorState(emptyScene())
+        val result = initial.addNode(SceneNode("flower-1", SceneNodeType.FLOWER))
+        assertTrue(result is SceneEditOutcome.Applied)
+
+        val edited = (result as SceneEditOutcome.Applied).state
+        assertEquals(1, edited.scene.nodes.size)
+        assertTrue(edited.canUndo)
+
+        val undone = edited.undo()
+        assertTrue(undone.scene.nodes.isEmpty())
+        assertTrue(undone.canRedo)
+
+        val redone = undone.redo()
+        assertEquals("flower-1", redone.scene.nodes.single().id)
+    }
+
+    @Test
+    fun duplicateNodeIsRejectedWithoutChangingState() {
+        val initial = SceneEditorState(emptyScene())
+        val first = (initial.addNode(
+            SceneNode("node-1", SceneNodeType.FLOWER)
+        ) as SceneEditOutcome.Applied).state
+
+        val result = first.addNode(SceneNode("node-1", SceneNodeType.POINT_CLOUD))
+        assertTrue(result is SceneEditOutcome.Rejected)
+        assertEquals(1, first.scene.nodes.size)
+    }
+
+    @Test
+    fun removingParentAlsoRemovesDescendants() {
+        val scene = emptyScene().copy(
+            nodes = listOf(
+                SceneNode("root", SceneNodeType.FLOWER),
+                SceneNode("child", SceneNodeType.POINT_CLOUD, parentId = "root"),
+                SceneNode("grandchild", SceneNodeType.IMAGE_GLYPH_FIELD, parentId = "child"),
+                SceneNode("unrelated", SceneNodeType.WATER_SURFACE)
+            )
+        )
+        val result = SceneEditorState(scene).removeNode("root")
+        assertTrue(result is SceneEditOutcome.Applied)
+        val remaining = (result as SceneEditOutcome.Applied).state.scene.nodes.map { it.id }
+        assertEquals(listOf("unrelated"), remaining)
+    }
+
+    @Test
+    fun reorderChangesLayerOrderAndCanBeUndone() {
+        val scene = emptyScene().copy(
+            nodes = listOf(
+                SceneNode("a", SceneNodeType.FLOWER),
+                SceneNode("b", SceneNodeType.ICE_CRYSTAL),
+                SceneNode("c", SceneNodeType.POINT_CLOUD)
+            )
+        )
+        val initial = SceneEditorState(scene)
+        val result = initial.reorderNode("c", 0)
+        assertTrue(result is SceneEditOutcome.Applied)
+        val edited = (result as SceneEditOutcome.Applied).state
+        assertEquals(listOf("c", "a", "b"), edited.scene.nodes.map { it.id })
+        assertEquals(listOf("a", "b", "c"), edited.undo().scene.nodes.map { it.id })
+    }
+
+    @Test
+    fun newEditClearsRedoHistory() {
+        val initial = SceneEditorState(emptyScene())
+        val first = (initial.addNode(
+            SceneNode("one", SceneNodeType.FLOWER)
+        ) as SceneEditOutcome.Applied).state
+        val undone = first.undo()
+        assertTrue(undone.canRedo)
+
+        val next = (undone.addNode(
+            SceneNode("two", SceneNodeType.ICE_CRYSTAL)
+        ) as SceneEditOutcome.Applied).state
+        assertFalse(next.canRedo)
+        assertEquals(listOf("two"), next.scene.nodes.map { it.id })
+    }
+}
