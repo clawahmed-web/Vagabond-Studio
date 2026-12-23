@@ -30,6 +30,53 @@ class SceneDocumentTest {
     }
 
     @Test
+    fun rejectsMissingParentReference() {
+        val scene = SceneDocument(
+            id = "scene-parent",
+            name = "Missing parent",
+            width = 640,
+            height = 640,
+            nodes = listOf(
+                SceneNode(
+                    id = "child",
+                    type = SceneNodeType.FLOWER,
+                    parentId = "does-not-exist"
+                )
+            )
+        )
+        assertTrue(scene.validate().any { it.contains("missing parent") })
+    }
+
+    @Test
+    fun rejectsCyclicHierarchy() {
+        val scene = SceneDocument(
+            id = "scene-cycle",
+            name = "Cycle",
+            width = 640,
+            height = 640,
+            nodes = listOf(
+                SceneNode(id = "a", type = SceneNodeType.FLOWER, parentId = "b"),
+                SceneNode(id = "b", type = SceneNodeType.POINT_CLOUD, parentId = "a")
+            )
+        )
+        assertTrue(scene.validate().any { it.contains("cycle") })
+    }
+
+    @Test
+    fun rejectsUnsupportedSchemaAndOversizedDimensions() {
+        val scene = SceneDocument(
+            schemaVersion = 99,
+            id = "scene-future",
+            name = "Future schema",
+            width = 9_000,
+            height = 640
+        )
+        val errors = scene.validate()
+        assertTrue(errors.any { it.contains("schema") })
+        assertTrue(errors.any { it.contains("width") })
+    }
+
+    @Test
     fun rejectsNonFiniteAndInvalidOpacity() {
         val scene = SceneDocument(
             id = "scene-3",
