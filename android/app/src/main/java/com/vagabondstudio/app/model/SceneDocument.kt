@@ -34,6 +34,9 @@ data class SceneDocument(
             if (node.opacity !in 0f..1f || !node.opacity.isFinite()) {
                 add("Node $index opacity must be between 0 and 1")
             }
+            if (listOf(node.tintRed, node.tintGreen, node.tintBlue).any { !it.isFinite() || it !in 0f..1f }) {
+                add("Node $index tint channels must be between 0 and 1")
+            }
             if (!node.x.isFinite() || !node.y.isFinite() ||
                 !node.scale.isFinite() || !node.rotationRadians.isFinite()
             ) {
@@ -71,7 +74,10 @@ data class SceneNode(
     val scale: Float = 1f,
     val rotationRadians: Float = 0f,
     val opacity: Float = 1f,
-    val visible: Boolean = true
+    val visible: Boolean = true,
+    val tintRed: Float = 1f,
+    val tintGreen: Float = 1f,
+    val tintBlue: Float = 1f
 )
 
 enum class SceneNodeType {
