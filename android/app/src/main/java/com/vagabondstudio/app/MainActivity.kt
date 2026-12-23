@@ -17,9 +17,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +93,8 @@ private fun StudioHome(
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    var previewSurface by remember { mutableStateOf<StudioGlSurfaceView?>(null) }
+    var selectedNodeId by remember { mutableStateOf<String?>(null) }
     val initialScene = remember(projectStore) {
         projectStore.listProjectIds().firstOrNull()
             ?.let { runCatching { projectStore.load(it) }.getOrNull() }
@@ -106,6 +110,7 @@ private fun StudioHome(
         mutableStateOf(if (initialScene.nodes.isEmpty()) "New project · add a layer to begin." else "Restored ${initialScene.name}")
     }
     val budget = selectedProfile.budget()
+    val selectedNode = editorState.scene.nodes.firstOrNull { it.id == selectedNodeId }
 
     fun applyEdit(outcome: SceneEditOutcome) {
         when (outcome) {
@@ -120,14 +125,29 @@ private fun StudioHome(
     }
 
     fun addLayer(type: SceneNodeType) {
-        applyEdit(
-            editorState.addNode(
-                SceneNode(
-                    id = UUID.randomUUID().toString(),
-                    type = type
-                )
-            )
+        val color = when (type) {
+            SceneNodeType.FLOWER -> Triple(0.98f, 0.34f, 0.66f)
+            SceneNodeType.WATER_SURFACE -> Triple(0.18f, 0.72f, 0.96f)
+            SceneNodeType.ICE_CRYSTAL -> Triple(0.48f, 0.84f, 1f)
+            SceneNodeType.PARTICLE_EMITTER -> Triple(1f, 0.76f, 0.24f)
+            SceneNodeType.IMAGE_GLYPH_FIELD -> Triple(0.76f, 0.58f, 1f)
+            SceneNodeType.POINT_CLOUD -> Triple(0.92f, 0.95f, 1f)
+        }
+        val node = SceneNode(
+            id = UUID.randomUUID().toString(), type = type,
+            red = color.first, green = color.second, blue = color.third
         )
+        applyEdit(editorState.addNode(node))
+        selectedNodeId = node.id
+    }
+
+    fun updateSelected(transform: (SceneNode) -> SceneNode) {
+        val id = selectedNodeId ?: return
+        applyEdit(editorState.updateNode(id, transform))
+    }
+
+    LaunchedEffect(editorState.scene, previewSurface) {
+        previewSurface?.submitScene(editorState.scene)
     }
 
     Column(
@@ -156,13 +176,14 @@ private fun StudioHome(
                     modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->
                         StudioGlSurfaceView(context) { status -> graphicsStatus = status }.also {
+                            previewSurface = it
                             onPreviewCreated(it)
                             it.onResume()
                         }
                     }
                 )
                 Text(
-                    "Renderer smoke-test scene. The editable layer list is not connected to drawing yet.",
+                    "Live preview is generated from the selected scene layers and their editable properties.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -246,11 +267,15 @@ private fun StudioHome(
                 } else {
                     editorState.scene.nodes.forEachIndexed { index, node ->
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                "${index + 1}. ${node.type.name.lowercase().replace('_', ' ')}",
-                                modifier = Modifier.weight(1f).padding(top = 10.dp),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            TextButton(
+                                modifier = Modifier.weight(1f),
+                                onClick = { selectedNodeId = node.id }
+                            ) {
+                                Text(
+                                    "${if (selectedNodeId == node.id) "● " else ""}${index + 1}. ${node.type.name.lowercase().replace('_', ' ')}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
                             TextButton(
                                 onClick = {
                                     applyEdit(editorState.updateNode(node.id) { it.copy(visible = !it.visible) })
@@ -274,6 +299,27 @@ private fun StudioHome(
                         }
                     }
                 }
+                selectedNode?.let { node ->
+                    Text("Properties · ${node.type.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleSmall)
+                    Text("Position X · ${node.x.toInt()}", style = MaterialTheme.typography.bodySmall)
+                    Slider(value = node.x.coerceIn(-500f, 500f), onValueChange = { value -> updateSelected { it.copy(x = value) } }, valueRange = -500f..500f)
+                    Text("Position Y · ${node.y.toInt()}", style = MaterialTheme.typography.bodySmall)
+                    Slider(value = node.y.coerceIn(-500f, 500f), onValueChange = { value -> updateSelected { it.copy(y = value) } }, valueRange = -500f..500f)
+                    Text("Scale · ${"%.2f".format(node.scale)}", style = MaterialTheme.typography.bodySmall)
+                    Slider(value = node.scale.coerceIn(0.1f, 4f), onValueChange = { value -> updateSelected { it.copy(scale = value) } }, valueRange = 0.1f..4f)
+                    Text("Rotation · ${node.rotationRadians.toInt()}°", style = MaterialTheme.typography.bodySmall)
+                    Slider(value = node.rotationRadians.coerceIn(-3.14f, 3.14f), onValueChange = { value -> updateSelected { it.copy(rotationRadians = value) } }, valueRange = -3.14f..3.14f)
+                    Text("Opacity · ${(node.opacity * 100).toInt()}%", style = MaterialTheme.typography.bodySmall)
+                    Slider(value = node.opacity, onValueChange = { value -> updateSelected { it.copy(opacity = value) } }, valueRange = 0f..1f)
+                    Text("Color presets", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { updateSelected { it.copy(red = 0.98f, green = 0.30f, blue = 0.58f) } }) { Text("Rose") }
+                        TextButton(onClick = { updateSelected { it.copy(red = 0.10f, green = 0.78f, blue = 0.95f) } }) { Text("Aqua") }
+                        TextButton(onClick = { updateSelected { it.copy(red = 0.60f, green = 0.78f, blue = 1f) } }) { Text("Ice") }
+                        TextButton(onClick = { updateSelected { it.copy(red = 1f, green = 0.72f, blue = 0.18f) } }) { Text("Gold") }
+                    }
+                } ?: Text("Select a layer to edit its properties.", style = MaterialTheme.typography.bodySmall)
+
                 Text(editorMessage, style = MaterialTheme.typography.bodySmall)
                 Text(
                     "Local save uses a versioned, checksummed project file with a last-known-good recovery copy.",
