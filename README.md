@@ -38,7 +38,7 @@ The intended source projects are the public repositories `koinoxlovesentropy/vag
 
 ## Build status
 
-An initial Android Gradle/Compose application, JNI bridge, native scene/particle core and OpenGL ES preview now exist on the development branch. A baseline debug APK was built by CI before the latest preview/editor additions; the latest source still needs a fresh Android CI build. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact validation boundaries.
+An initial Android Gradle/Compose application, JNI bridge, native scene/particle core and OpenGL ES preview now exist on the development branch. A first explicit local-draft save/recovery implementation and initial editor-to-GLES scene binding are under CI validation on `feature/project-persistence`. A baseline debug APK was built by CI before the latest preview/editor additions; it is not evidence for the current source. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact validation boundaries.
 
 ## Documentation
 
@@ -48,6 +48,8 @@ An initial Android Gradle/Compose application, JNI bridge, native scene/particle
 - [Device compatibility](docs/DEVICE_COMPATIBILITY.md)
 - [OpenGL ES preview implementation](docs/GRAPHICS_ENGINE.md#3-opengl-es-20-preview--implemented-foundation)
 - [Scene editor foundation](docs/SCENE_EDITOR.md)
+- [Local project storage](docs/PROJECT_STORAGE.md)
+- [Scene-to-renderer binding](docs/RENDERER_BINDING.md)
 - [Adaptive quality](docs/QUALITY_SYSTEM.md)
 - [Initial performance budgets](docs/PERFORMANCE_BUDGETS.md)
 - [Template format and safety](docs/TEMPLATE_FORMAT.md)

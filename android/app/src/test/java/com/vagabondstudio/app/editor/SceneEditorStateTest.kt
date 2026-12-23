@@ -91,6 +91,29 @@ class SceneEditorStateTest {
     }
 
     @Test
+    fun transformAndOpacityPropertiesUpdateAndRejectInvalidValues() {
+        val initial = (SceneEditorState(emptyScene()).addNode(
+            SceneNode("editable", SceneNodeType.FLOWER)
+        ) as SceneEditOutcome.Applied).state
+
+        val transformed = initial.updateNode("editable") {
+            it.copy(x = 120f, y = -80f, scale = 1.5f, rotationRadians = 0.75f, opacity = 0.4f)
+        }
+        assertTrue(transformed is SceneEditOutcome.Applied)
+        val transformedState = (transformed as SceneEditOutcome.Applied).state
+        val node = transformedState.scene.nodes.single()
+        assertEquals(120f, node.x)
+        assertEquals(-80f, node.y)
+        assertEquals(1.5f, node.scale)
+        assertEquals(0.75f, node.rotationRadians)
+        assertEquals(0.4f, node.opacity)
+
+        val invalid = transformedState.updateNode("editable") { it.copy(scale = 0f) }
+        assertTrue(invalid is SceneEditOutcome.Rejected)
+        assertEquals(1.5f, node.scale)
+    }
+
+    @Test
     fun newEditClearsRedoHistory() {
         val initial = SceneEditorState(emptyScene())
         val first = (initial.addNode(

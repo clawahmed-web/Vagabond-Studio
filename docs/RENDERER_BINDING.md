@@ -1,0 +1,31 @@
+# Scene-to-OpenGL ES Preview Binding
+
+## Implemented
+
+The Compose editor now submits immutable `SceneDocument` snapshots to the `GLSurfaceView` render thread. Updates are queued with `queueEvent`, so the UI thread does not mutate renderer state directly.
+
+The renderer supports these scene node types:
+- `FLOWER`: draws the procedural flower geometry.
+- `PARTICLE_EMITTER`: draws the animated point-particle preview.
+- `WATER_SURFACE`: draws a segmented, undulating filled water band.
+- `ICE_CRYSTAL`: draws an eight-facet crystalline shard.
+- `IMAGE_GLYPH_FIELD`: draws a grid of abstract glyph marks using triangle geometry (image glyph textures are not implemented).
+- `POINT_CLOUD`: draws a deterministic spiral distribution of GPU points.
+
+The layer panel now supports selecting a node and adjusting X/Y position, scale, rotation and opacity. Edits are validated by the scene domain model and immediately submitted to the GL thread. For supported nodes, the preview applies translation, scale and rotation through a shader transform matrix, multiplies vertex alpha by the node opacity, and ignores nodes marked invisible. An empty scene uses the original renderer smoke-test composition.
+
+## Explicit limitations
+
+Parent-child transforms are now composed in root-to-child order, including inherited translation, scale and rotation. A hidden node or hidden ancestor suppresses that node in the preview. Color, blend mode, material, texture and particle-emitter parameters are not yet editable or consumed by the preview. The current glyph field is procedural geometry, not an imported image or font renderer. The water and ice shapes are first-pass primitives, not physically simulated effects. The native C++ scene graph and particle simulation are not yet connected to this GLES renderer; the current preview is Kotlin/GLES.
+
+## Threading and lifecycle
+
+- Scene snapshots are passed to the GL thread through `GLSurfaceView.queueEvent`.
+- EGL resource creation remains in `onSurfaceCreated`.
+- Surface viewport updates remain in `onSurfaceChanged`.
+- Scene drawing happens in `onDrawFrame`.
+- The Android activity forwards resume/pause to the preview surface.
+
+## Validation status
+
+The renderer now has source implementations for all six scene node types, including the four new procedural geometries. Hierarchical transform unit tests cover parent scale/translation composition, inherited rotation and ancestor visibility. CI verification for the geometry follow-up is pending, and physical-device rendering/context-loss testing has not yet been performed.

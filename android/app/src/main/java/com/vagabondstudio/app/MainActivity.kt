@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +35,10 @@ import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
-import com.vagabondstudio.app.quality.budget
+import com.vagabondstudio.app.storage.SceneProjectStore
+import java.io.File
 import java.util.UUID
+import com.vagabondstudio.app.quality.budget
 
 class MainActivity : ComponentActivity() {
     private var previewView: StudioGlSurfaceView? = null
@@ -48,6 +51,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     StudioHome(
                         engineStatus = engineStatus,
+                        projectStore = SceneProjectStore(File(filesDir, "projects")),
                         onPreviewCreated = { previewView = it }
                     )
                 }
@@ -80,21 +84,34 @@ private external fun nativeEngineStatus(): String
 @Composable
 private fun StudioHome(
     engineStatus: String,
+    projectStore: SceneProjectStore,
     onPreviewCreated: (StudioGlSurfaceView) -> Unit
 ) {
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    val storedSceneResult = remember { runCatching { projectStore.load("local-draft") } }
+    var storageMessage by remember {
+        mutableStateOf(
+            storedSceneResult.exceptionOrNull()?.let { "Saved project could not be loaded: ${it.message}" }
+                ?: if (storedSceneResult.getOrNull() != null) "Recovered saved project." else "No saved project yet."
+        )
+    }
     val initialScene = remember {
-        SceneDocument(
-            id = "draft-${UUID.randomUUID()}",
+        storedSceneResult.getOrNull() ?: SceneDocument(
+            id = "local-draft",
             name = "Untitled Scene",
             width = 1080,
             height = 1920
         )
     }
     var editorState by remember { mutableStateOf(SceneEditorState(initialScene)) }
+    var activePreview by remember { mutableStateOf<StudioGlSurfaceView?>(null) }
+    LaunchedEffect(editorState.scene, activePreview) {
+        activePreview?.updateScene(editorState.scene)
+    }
     var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
+    var selectedNodeId by remember { mutableStateOf<String?>(null) }
     val budget = selectedProfile.budget()
 
     fun applyEdit(outcome: SceneEditOutcome) {
@@ -107,6 +124,11 @@ private fun StudioHome(
                 editorMessage = outcome.errors.firstOrNull() ?: "The edit was rejected."
             }
         }
+    }
+
+    fun adjustSelected(transform: (SceneNode) -> SceneNode) {
+        val nodeId = selectedNodeId ?: return
+        applyEdit(editorState.updateNode(nodeId, transform))
     }
 
     fun addLayer(type: SceneNodeType) {
@@ -146,13 +168,14 @@ private fun StudioHome(
                     modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->
                         StudioGlSurfaceView(context) { status -> graphicsStatus = status }.also {
+                            activePreview = it
                             onPreviewCreated(it)
                             it.onResume()
                         }
                     }
                 )
                 Text(
-                    "Renderer smoke-test scene. The editable layer list is not connected to drawing yet.",
+                    "Live scene preview. Visible editor layers are submitted to the OpenGL ES render thread.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -200,6 +223,19 @@ private fun StudioHome(
                     ) { Text("Redo") }
                 }
 
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = storedSceneResult.isSuccess,
+                    onClick = {
+                        try {
+                            projectStore.save(editorState.scene)
+                            storageMessage = "Project saved locally."
+                        } catch (failure: Exception) {
+                            storageMessage = "Save failed: ${failure.message ?: "unknown storage error"}"
+                        }
+                    }
+                ) { Text("Save Project") }
+                Text(storageMessage, style = MaterialTheme.typography.bodySmall)
                 Text("Layers (${editorState.scene.nodes.size})", style = MaterialTheme.typography.titleSmall)
                 if (editorState.scene.nodes.isEmpty()) {
                     Text("No layers yet.", style = MaterialTheme.typography.bodySmall)
@@ -211,6 +247,9 @@ private fun StudioHome(
                                 modifier = Modifier.weight(1f).padding(top = 10.dp),
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            TextButton(
+                                onClick = { selectedNodeId = node.id }
+                            ) { Text(if (selectedNodeId == node.id) "Selected" else "Select") }
                             TextButton(
                                 onClick = {
                                     applyEdit(editorState.updateNode(node.id) { it.copy(visible = !it.visible) })
@@ -228,15 +267,60 @@ private fun StudioHome(
                                     applyEdit(editorState.reorderNode(node.id, index + 1))
                                 }
                             ) { Text("↓") }
-                            TextButton(onClick = { applyEdit(editorState.removeNode(node.id)) }) {
+                            TextButton(onClick = {
+                                applyEdit(editorState.removeNode(node.id))
+                                if (selectedNodeId == node.id) selectedNodeId = null
+                            }) {
                                 Text("Remove")
+                            }
+                        }
+                    }
+                }
+                editorState.scene.nodes.firstOrNull { it.id == selectedNodeId }?.let { selected ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("Properties · ${selected.type.name.lowercase().replace('_', ' ')}",
+                                style = MaterialTheme.typography.titleSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("X: ${selected.x.toInt()} px", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(x = it.x - 10f) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(x = it.x + 10f) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Y: ${selected.y.toInt()} px", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(y = it.y - 10f) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(y = it.y + 10f) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Scale: ${"%.2f".format(selected.scale)}", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(scale = (it.scale - 0.1f).coerceAtLeast(0.05f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(scale = (it.scale + 0.1f).coerceAtMost(10f)) } }) { Text("+") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Rotation: ${(selected.rotationRadians * 180f / Math.PI.toFloat()).toInt()}°",
+                                    modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(rotationRadians = it.rotationRadians - Math.PI.toFloat() / 12f) } }) { Text("−15°") }
+                                TextButton(onClick = { adjustSelected { it.copy(rotationRadians = it.rotationRadians + Math.PI.toFloat() / 12f) } }) { Text("+15°") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Opacity: ${(selected.opacity * 100).toInt()}%", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { adjustSelected { it.copy(opacity = (it.opacity - 0.1f).coerceAtLeast(0f)) } }) { Text("−") }
+                                TextButton(onClick = { adjustSelected { it.copy(opacity = (it.opacity + 0.1f).coerceAtMost(1f)) } }) { Text("+") }
                             }
                         }
                     }
                 }
                 Text(editorMessage, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Edits currently live in memory only. Save/recovery and preview binding are upcoming.",
+                    "Saved projects recover on launch. Unsaved edits remain in memory until saved.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -301,7 +385,7 @@ private fun StudioHome(
                 Text("Engine status", style = MaterialTheme.typography.titleMedium)
                 Text(engineStatus, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Scene persistence, renderer binding and export are the next milestones.",
+                    "Scene persistence and live GLES scene submission are implemented. Export remains a future milestone.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
