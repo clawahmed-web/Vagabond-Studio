@@ -284,54 +284,65 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                         std::vector<VkPhysicalDevice> devices(deviceCount);
                         if (deviceCount > 0 &&
                             vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data()) == VK_SUCCESS) {
-                            bool selected = false;
+                            int bestSurfaceScore = -1;
                             for (VkPhysicalDevice device : devices) {
-                                std::uint32_t extensionCount = 0;
-                                bool hasSwapchain = false;
-                                if (vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr) == VK_SUCCESS &&
-                                    extensionCount > 0) {
-                                    std::vector<VkExtensionProperties> extensions(extensionCount);
-                                    if (vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, extensions.data()) == VK_SUCCESS) {
-                                        hasSwapchain = hasDeviceExtension(device, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-                                    }
-                                }
-                                if (!hasSwapchain) continue;
-                                values[5] = 1;
+                                const bool hasSwapchain = hasDeviceExtension(device, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
                                 std::uint32_t queueCount = 0;
                                 vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, nullptr);
                                 std::vector<VkQueueFamilyProperties> queues(queueCount);
-                                if (queueCount > 0) vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, queues.data());
+                                if (queueCount > 0) {
+                                    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, queues.data());
+                                }
+
                                 bool graphics = false;
                                 bool present = false;
                                 for (std::uint32_t index = 0; index < queueCount; ++index) {
                                     if (queues[index].queueCount == 0) continue;
                                     if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) graphics = true;
                                     VkBool32 supported = VK_FALSE;
-                                    if (vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface, &supported) == VK_SUCCESS && supported == VK_TRUE) {
+                                    if (vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface, &supported) == VK_SUCCESS &&
+                                        supported == VK_TRUE) {
                                         present = true;
                                     }
                                 }
-                                values[3] = graphics ? 1 : 0;
-                                values[4] = present ? 1 : 0;
-                                if (!graphics || !present) continue;
+
                                 VkSurfaceCapabilitiesKHR capabilities{};
-                                if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &capabilities) == VK_SUCCESS) {
-                                    values[10] = capabilities.maxImageCount;
-                                    values[9] = capabilities.minImageCount;
-                                }
+                                const bool hasSurfaceCapabilities =
+                                    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &capabilities) == VK_SUCCESS;
                                 std::uint32_t formatCount = 0;
-                                if (vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &formatCount, nullptr) == VK_SUCCESS) {
-                                    values[7] = formatCount;
-                                }
+                                const bool formatsQueried =
+                                    vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &formatCount, nullptr) == VK_SUCCESS;
                                 std::uint32_t modeCount = 0;
-                                if (vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &modeCount, nullptr) == VK_SUCCESS) {
-                                    values[8] = modeCount;
+                                const bool modesQueried =
+                                    vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &modeCount, nullptr) == VK_SUCCESS;
+
+                                // Score every physical device and retain the strongest complete/partial
+                                // presentation candidate. Do not stop at the first swapchain-capable
+                                // device: hybrid-GPU systems may expose different queue/surface support.
+                                const int score =
+                                    (hasSwapchain ? 1 : 0) +
+                                    (graphics ? 2 : 0) +
+                                    (present ? 4 : 0) +
+                                    (hasSurfaceCapabilities ? 8 : 0) +
+                                    (formatsQueried && formatCount > 0 ? 16 : 0) +
+                                    (modesQueried && modeCount > 0 ? 32 : 0);
+                                if (score > bestSurfaceScore) {
+                                    bestSurfaceScore = score;
+                                    values[3] = graphics ? 1 : 0;
+                                    values[4] = present ? 1 : 0;
+                                    values[5] = hasSwapchain ? 1 : 0;
+                                    values[6] = (present && hasSurfaceCapabilities &&
+                                                 formatsQueried && formatCount > 0 &&
+                                                 modesQueried && modeCount > 0) ? 1 : 0;
+                                    values[7] = formatsQueried ? static_cast<jlong>(formatCount) : 0;
+                                    values[8] = modesQueried ? static_cast<jlong>(modeCount) : 0;
+                                    values[9] = hasSurfaceCapabilities ?
+                                        static_cast<jlong>(capabilities.minImageCount) : 0;
+                                    values[10] = hasSurfaceCapabilities ?
+                                        static_cast<jlong>(capabilities.maxImageCount) : 0;
                                 }
-                                values[6] = (values[7] > 0 && values[8] > 0) ? 1 : 0;
-                                selected = true;
-                                break;
+                                if (bestSurfaceScore == 63) break;
                             }
-                            (void)selected;
                         }
                     }
                 }
