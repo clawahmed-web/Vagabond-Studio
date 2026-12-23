@@ -24,6 +24,8 @@ import java.util.zip.CRC32
  * therefore leaves the previous valid project untouched. The file name is derived from a
  * SHA-256 digest of the scene ID so imported IDs can never become paths.
  */
+data class ProjectCatalog(val projects: List<SceneDocument>, val corruptFiles: Int)
+
 class SceneProjectStore(private val directory: File) {
 
     fun save(scene: SceneDocument) {
@@ -119,6 +121,84 @@ class SceneProjectStore(private val directory: File) {
         val errors = scene.validate()
         if (errors.isNotEmpty()) throw IOException("Stored project is invalid: ${errors.joinToString("; ")}")
         return scene
+    }
+
+    /**
+     * Enumerates valid projects without hiding damaged files. Corrupt files remain on disk and
+     * are counted so the UI can warn the user instead of presenting an incomplete library.
+     */
+    fun listProjects(): ProjectCatalog {
+        if (!directory.exists()) return ProjectCatalog(emptyList(), 0)
+        if (!directory.isDirectory) throw IOException("Project storage path is not a directory")
+        val files = directory.listFiles { file -> file.isFile && file.extension == "vgs" }
+            ?: throw IOException("Unable to enumerate project storage")
+        val projects = mutableListOf<SceneDocument>()
+        var corruptFiles = 0
+        files.forEach { file ->
+            try {
+                if (file.length() !in HEADER_BYTES.toLong()..MAX_FILE_BYTES.toLong()) {
+                    throw IOException("Project file size is invalid")
+                }
+                val sceneId = FileInputStream(file).use { stream ->
+                    DataInputStream(stream).use { input ->
+                        if (input.readInt() != MAGIC) throw IOException("Project signature is invalid")
+                        val version = input.readInt()
+                        if (version !in MIN_SUPPORTED_FORMAT_VERSION..FORMAT_VERSION) {
+                            throw IOException("Unsupported project format")
+                        }
+                        val payloadLength = input.readInt()
+                        if (payloadLength !in 1..MAX_PAYLOAD_BYTES ||
+                            payloadLength != file.length().toInt() - HEADER_BYTES
+                        ) throw IOException("Project payload length is invalid")
+                        val expectedChecksum = input.readLong()
+                        val payload = ByteArray(payloadLength)
+                        input.readFully(payload)
+                        if (input.read() != -1) throw IOException("Unexpected trailing project data")
+                        if (CRC32().apply { update(payload) }.value != expectedChecksum) {
+                            throw IOException("Project checksum verification failed")
+                        }
+                        DataInputStream(ByteArrayInputStream(payload)).use { it.readUTF() }
+                    }
+                }
+                val expectedFile = fileFor(sceneId)
+                if (expectedFile.canonicalFile != file.canonicalFile) {
+                    throw IOException("Project file identity does not match its storage key")
+                }
+                projects += load(sceneId) ?: throw IOException("Project disappeared during listing")
+            } catch (_: Exception) {
+                corruptFiles += 1
+            }
+        }
+        return ProjectCatalog(
+            projects = projects.sortedWith(compareBy<SceneDocument> { it.name.lowercase() }.thenBy { it.id }),
+            corruptFiles = corruptFiles
+        )
+    }
+
+    /** Rename preserves the stable project ID and refuses to touch unreadable source data. */
+    fun rename(sceneId: String, newName: String): SceneDocument {
+        require(newName.isNotBlank()) { "Project name must not be blank" }
+        val current = load(sceneId) ?: throw IOException("Project does not exist")
+        val renamed = current.copy(name = newName)
+        save(renamed)
+        return renamed
+    }
+
+    /** Duplicate creates a fully independent project under a caller-generated stable ID. */
+    fun duplicate(sceneId: String, newId: String, newName: String): SceneDocument {
+        require(newId.isNotBlank() && newId != sceneId) { "Duplicate project id must be new and nonblank" }
+        require(newName.isNotBlank()) { "Project name must not be blank" }
+        if (load(newId) != null) throw IOException("A project with the duplicate ID already exists")
+        val source = load(sceneId) ?: throw IOException("Source project does not exist")
+        return source.copy(id = newId, name = newName).also(::save)
+    }
+
+    /** Deletion is allowed only after a complete successful load; corrupt bytes are preserved. */
+    fun delete(sceneId: String): Boolean {
+        val existing = load(sceneId) ?: return false
+        val source = fileFor(existing.id)
+        if (!source.delete()) throw IOException("Unable to delete project file")
+        return true
     }
 
     private fun validateStringSize(value: String, maximumBytes: Int, label: String) {

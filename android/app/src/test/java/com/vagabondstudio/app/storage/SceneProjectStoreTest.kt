@@ -352,6 +352,61 @@ class SceneProjectStoreTest {
     }
 
     @Test
+    fun catalogListsValidProjectsAndReportsCorruptFilesWithoutDeletingThem() {
+        val store = SceneProjectStore(directory)
+        store.save(SceneDocument(id = "catalog-a", name = "Beta", width = 64, height = 64))
+        store.save(SceneDocument(id = "catalog-b", name = "Alpha", width = 64, height = 64))
+        val corrupt = java.io.File(directory, "unrecognized.vgs").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        val catalog = store.listProjects()
+
+        assertEquals(listOf("Alpha", "Beta"), catalog.projects.map { it.name })
+        assertEquals(1, catalog.corruptFiles)
+        assertTrue("Catalog must not delete damaged files", corrupt.exists())
+    }
+
+    @Test
+    fun renameDuplicateAndDeleteOperateOnIndependentProjects() {
+        val store = SceneProjectStore(directory)
+        val original = SceneDocument(
+            id = "source",
+            name = "Original",
+            width = 640,
+            height = 480,
+            nodes = listOf(SceneNode("flower", SceneNodeType.FLOWER, x = 12f))
+        )
+        store.save(original)
+
+        val renamed = store.rename("source", "Renamed")
+        val duplicate = store.duplicate("source", "source-copy", "Independent copy")
+        val editedCopy = duplicate.copy(nodes = duplicate.nodes.map { it.copy(x = 99f) })
+        store.save(editedCopy)
+
+        assertEquals("Renamed", store.load("source")?.name)
+        assertEquals(12f, store.load("source")!!.nodes.single().x)
+        assertEquals(99f, store.load("source-copy")!!.nodes.single().x)
+        assertEquals("Independent copy", store.load("source-copy")?.name)
+        assertTrue(store.delete("source-copy"))
+        assertNull(store.load("source-copy"))
+        assertEquals(renamed, store.load("source"))
+    }
+
+    @Test
+    fun deleteRefusesToRemoveCorruptProjectAndPreservesOriginalBytes() {
+        val store = SceneProjectStore(directory)
+        store.save(SceneDocument(id = "keep-corrupt", name = "Keep", width = 64, height = 64))
+        val file = directory.listFiles()?.singleOrNull() ?: throw AssertionError("Missing project file")
+        val damaged = file.readBytes().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+        file.writeBytes(damaged)
+
+        val failure = runCatching { store.delete("keep-corrupt") }.exceptionOrNull()
+
+        assertTrue("Corrupt project deletion must fail", failure is IOException)
+        assertTrue(file.exists())
+        assertTrue(file.readBytes().contentEquals(damaged))
+    }
+
+    @Test
     fun replacingProjectKeepsOnlyLatestValidSnapshot() {
         val store = SceneProjectStore(directory)
         val first = SceneDocument(id = "draft", name = "First", width = 100, height = 100)

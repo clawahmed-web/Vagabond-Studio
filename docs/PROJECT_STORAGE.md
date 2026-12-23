@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The Android editor now has an explicit **Save Project** action for its current local draft. On startup, it attempts to recover the last saved draft from app-private storage.
+The Android editor persists scenes in app-private storage. The storage layer supports catalog enumeration, rename, duplicate and delete operations in addition to explicit save and recovery.
 
 The first storage milestone uses a versioned binary document envelope:
 - Stable scene identity and a SHA-256-derived file name.
@@ -18,10 +18,10 @@ A corrupt or unsupported saved project is reported and the Save Project action i
 
 ## Current boundaries
 
-- This milestone persists one working draft, not a multi-project library.
+- Multi-project storage operations and catalog enumeration are implemented; the Compose project-library screen is the next integration step.
 - Save is explicit; autosave and background save are not implemented.
-- No project rename, duplicate, delete, import or export UI exists yet.
-- The file format is internal to the application; migrations beyond format version 1 are pending.
+- Rename, duplicate and delete are available in the storage layer; user-facing library controls are not connected yet. Delete refuses to remove a corrupt project.
+- The file format is internal to the application; migrations v1-v5 are supported.
 - Android physical-device storage interruption and process-death tests remain required.
 
 ## Validation
@@ -32,3 +32,12 @@ Unit tests cover round-trip restoration (including Unicode and parent-child node
 ## Format v5 — emitter configuration
 
 Format v5 adds per-node particle-emitter settings: emission rate, lifetime minimum/maximum, speed minimum/maximum, direction and angular spread. Formats v1–v4 remain readable and receive conservative default emitter values. Scene validation rejects non-finite values and invalid ranges before encoding. These fields are persisted now; renderer/JNI controls are a separate integration step and must not be described as active until wired and tested.
+
+
+## Multi-project storage API
+
+- `listProjects()` scans project files and validates signatures, supported versions, payload lengths, checksums, identities and decoded scene data. It returns valid projects sorted by name plus a count of corrupt files; damaged files are not deleted by listing.
+- `rename(id, name)` preserves the stable project ID and uses the guarded atomic save path.
+- `duplicate(id, newId, name)` writes a full independent scene copy under a distinct ID.
+- `delete(id)` first requires a successful complete load. Corrupt or unsupported project data is preserved.
+- UI integration, confirmation dialogs and device-level process-death tests remain pending.
