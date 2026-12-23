@@ -1,52 +1,55 @@
 # Project Status
 
-**Current milestone:** Android editor foundation with local multi-project persistence, backup/restore, autosave, last-project recovery, six procedural GLES node types, hierarchical transforms and a JNI particle preview.
-**Working branch:** `feature/project-persistence`
-**Pull request:** [#3 — Add safe local project save and recovery](https://github.com/clawahmed-web/Vagabond-Studio/pull/3)
-**Latest fully verified source:** `59617be41383c2b2b480da4da4911f455477f714`.
-**Latest fully verified APK:** [CI #248](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51348034515), commit `59617be`; artifact size 16,372,586 bytes; uploaded artifact archive SHA-256 `9bab75377536d3818b930ec6e5164956ed16c1aa0e434a44aac08ce028b72ba1`. Native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload all passed. This is a debug build, not a release-signed APK.
-**Physical-device validation:** Not yet performed.
+**Current milestone:** M004 — runtime OpenGL ES capability diagnostics  
+**Working branch:** feature/gl-capability-diagnostics  
+**Previous integration branch:** feature/project-persistence  
+**Latest verified baseline:** 7c3894346856677c76dc738990bd1ecf256ebed8  
+**Baseline CI:** [Run #249](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51356864976) — native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed. Artifact archive: 16,372,751 bytes; SHA-256 d0a0be12dc7aac7d4ae19a4bd59342fbfe4149cb07519f33b0f2b72633f5fb67.  
+**Current branch validation:** Pending; the new capability-probe commits have not yet completed CI.  
+**Physical-device validation:** Not performed.  
+**Release APK:** Not built or signed.
 
 ## Repository and review state
 
-- Repository: `clawahmed-web/Vagabond-Studio`; default branch: `main`.
-- PR #3 targets `setup/android-foundation`, remains open and unmerged. GitHub reported mergeability as false at the last check. Do not merge without explicit user approval.
-- No force-push or destructive branch operation has been performed.
+- Default branch is main; it is behind the development branch and its README/status are stale.
+- PR #3 remains open and unmerged; it targets setup/android-foundation, not main. Do not merge or retarget it without explicit approval.
+- This milestone branches from the tested development head to preserve PR #3 and its history.
+- Android ABIs configured: arm64-v8a, armeabi-v7a, x86_64. This is build configuration; device execution on each ABI is not yet validated.
 
-## Implemented
+## Implemented in verified baseline
 
-- Kotlin, Jetpack Compose, CMake and Android NDK application foundation.
-- Layer editing: add, reorder, visibility, delete, undo and redo.
-- Scene validation for dimensions, IDs, transforms, parent references and hierarchy cycles.
-- OpenGL ES 2.0 preview with first-pass geometry for Flower, Particle Emitter, Water Surface, Ice Crystal, Glyph Field and Point Cloud.
-- Inspector controls for position, scale, rotation, opacity, RGB tint, blend mode, water/particle effects, ice facets and point-cloud density.
-- Normal, Multiply and Additive blend modes; parent-child transform composition; hidden ancestors suppress descendants; world matrices resolve once per frame.
-- Bounded versioned local project storage, CRC32 integrity validation, atomic staged writes, corrupt-file preservation and v1-v5 migrations.
-- Project library UI: create, open, rename, duplicate and confirmed delete; corrupt files are reported and preserved.
-- Portable `.vgs` backup export/import through Android document pickers. Imports validate size, version, checksum and scene data, receive a new ID and cannot overwrite existing projects.
-- Debounced 900 ms autosave and startup restoration of the last active project ID. Missing IDs fall back to the local draft; corrupt project data is not silently overwritten.
-- Native C++ particle simulation via JNI. One active emitter configures rate, lifetime, speed, direction and spread; the renderer reuses a direct FloatBuffer for particle snapshots.
+- Kotlin/Jetpack Compose Android application, CMake/NDK native library and JNI bridge.
+- Real OpenGL ES 2.0 GLSurfaceView preview with app-shipped shaders and six first-pass procedural node types.
+- Scene editor with layer operations, transforms, opacity, tint, blend modes, hierarchy transforms, undo and redo.
+- Native bounded CPU particle simulation connected to the preview through JNI; one active emitter at a time.
+- Versioned local project persistence, checksums, atomic staged writes, corruption preservation, migrations, multi-project library, autosave and last-project recovery.
+- Portable .vgs import/export with validation and new IDs on import.
+- Pure Kotlin quality policy and provisional Low/Balanced/High/Ultra budgets.
 
-## Validation evidence
+## M004 work in progress
 
-- [CI #244](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51346050080): native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload all passed for commit `0cec0ec`.
-- Native particle regression coverage includes capacity saturation, fractional emission reset and particle expiry/replacement.
-- JNI handle rollover, invalid-handle rejection and allocation exception containment are included in the verified source.
-- Pending change: preview release is now guarded against duplicate release requests and late scene submissions; CI verification is required.
+- Added a runtime OpenGL ES capability model and render-thread probe for reported version, vendor, renderer, shading language, texture limit, vertex attributes, varying vectors, fragment uniform vectors, texture units and extension count.
+- Added JVM tests for GL version parsing, capability flags and diagnostic formatting.
+- Wired the live probe into preview status reporting.
+- These changes are not complete until CI passes.
 
-## Known limitations
+## Not implemented / not validated
 
-- Only one native particle simulation is active at a time; multiple independent simultaneous emitters remain future work.
-- Water and Ice are procedural previews, not full physical simulations. Glyph Field uses abstract marks rather than imported font/image glyphs; Point Cloud is a deterministic spiral.
-- Vulkan/backend selection and fallback are not implemented.
-- Quality profiles exist, but live telemetry-driven adaptation, smoothing and hysteresis are pending.
-- Timeline/keyframes, grouping, multi-select, template/image import and PNG/GIF/MP4 export remain pending.
-- GL context-loss, detach/recreate behavior, process-death recovery and performance have not been validated on physical Android/HONOR devices.
+- Vulkan renderer and runtime backend selection.
+- Full renderer abstraction wired to multiple real backends.
+- Runtime Android memory/thermal/frame-time telemetry and hysteresis-driven quality controller.
+- Quality budgets applied to actual render resolution, particle caps and simulation cadence.
+- Independent concurrent particle emitters; multiple emitters currently share one native simulation.
+- Full water/ice simulations, real glyph/font rendering, image import and image-to-scene processing.
+- Timeline/keyframes and PNG/GIF/MP4 export.
+- Online catalog/download/sync workflows; core local workflows are designed to remain offline-first.
+- Physical-device testing, sustained performance/thermal tests and release signing.
 
-## Next milestones
+## Next actions
 
-1. Verify the preview release/idempotency guard with native and Android CI.
-2. Add automated lifecycle/recovery coverage where feasible, then validate on physical Android devices.
-3. Expand the renderer to independent multi-emitter support and improve resource/lifecycle management.
-4. Implement telemetry-driven quality adaptation and capability-gated graphics backends.
-5. Add importable assets/templates, timeline workflows and image/video export.
+1. Verify M004 with CI and fix any compile/test failures.
+2. Add a capability-driven renderer selection boundary; keep GLES as the only claimed working backend until Vulkan is implemented and tested.
+3. Implement runtime telemetry collection and connect it to the existing quality policy.
+4. Apply quality budgets to actual render work, including frame pacing and resolution scaling.
+5. Implement Vulkan in a separate, testable milestone with a verified GLES fallback.
+6. Run device tests on confirmed hardware; HONOR 400 Pro remains unconfirmed as the final test device.
