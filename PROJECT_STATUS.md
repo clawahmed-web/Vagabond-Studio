@@ -28,11 +28,16 @@
 - [x] Pure Kotlin quality policy and provisional profile budgets.
 - [x] Immutable no-code scene editor state with add/update/remove/reorder, cascade-safe hierarchy removal, stable node IDs and bounded undo/redo.
 - [x] Initial Compose layer controls for add, reorder, show/hide, remove, undo and redo.
+- [x] Per-layer position, scale, rotation, opacity and RGB color properties with preset colors.
+- [x] CPU scene geometry generation for Flower, Water, Ice, Particle Emitter, Glyph Field and Point Cloud layers.
+- [x] OpenGL ES preview now consumes the editable scene geometry; hidden layers are omitted and node transforms/colors/opacity affect submitted vertices.
+- [x] Project format V2 persists RGB layer colors while retaining backward-compatible V1 file decoding.
+- [x] Geometry-builder tests cover each node type, visibility, transforms, color, opacity and invalid-scene rejection.
 - [x] Unit tests for quality policy and scene validation.
 - [x] Host-native CMake/CTest suite for scene graph validation and deterministic bounded particles.
 - [x] Local host CMake/CTest execution: 1 test target passed (7 native test cases).
 - [x] Local Kotlin compiler check and smoke tests for scene model, editor history/cascade removal and quality policy passed.
-- [x] Real OpenGL ES 2.0 preview using GLSurfaceView, app-shipped shaders, a procedural six-petal test scene and 96 animated points.
+- [x] Real OpenGL ES 2.0 preview using GLSurfaceView, app-shipped shaders, editable scene geometry and 96 animated ambient points.
 - [x] Preview status reports GL version/renderer; UI exposes initial Auto/Manual quality selection.
 - [x] GitHub Actions workflow configured for Kotlin tests, host-native CTest, Android debug APK assembly and artifact upload.
 
@@ -45,21 +50,21 @@
 
 ## Current implementation boundaries
 
-- The OpenGL ES preview is a renderer smoke test, not the complete editor renderer.
+- The OpenGL ES preview now renders the supported primitive geometry for all six layer types. It is still a lightweight procedural preview, not the final high-fidelity scene renderer.
 - The C++ particle simulation is not yet connected to the OpenGL draw path.
 - Vulkan implementation and runtime backend selection are pending.
 - Automatic quality telemetry, smoothing and hysteresis are pending. The visible UI labels the current Auto choice as a startup Balanced fallback rather than claiming live adaptation.
-- Project persistence, editor-to-renderer binding, transform/property panels, timeline, template importer, five complete scene families and export are not implemented.
+- Local project persistence, recovery, editor-to-renderer binding and the first transform/color/opacity property panel are implemented. Timeline, template importer, full five scene families and export are not implemented.
 - No upstream artwork, manga images, music or third-party font assets have been copied.
 
 ## Next actions
 
 1. Get a CI run against the latest branch head and fix any compile/runtime issues.
 2. Add renderer lifecycle instrumentation and GLES context-loss tests.
-3. Connect the native particle simulation to a renderable scene representation.
-4. Implement durable project persistence, recovery and editor-to-renderer binding.
-5. Add property inspector controls for transform, opacity, color and effect parameters.
+3. Connect the bounded C++ particle simulation to the Android preview and replace ambient placeholder particles.
+4. Add project gallery, rename/duplicate operations and autosave with explicit recovery prompts.
+5. Add effect-specific controls and a timeline with keyframe interpolation.
 6. Add safe template import and asset management.
-7. Port the five scene families incrementally.
+7. Port the five scene families incrementally, starting with Koi Pond and Ice Flower.
 8. Add image and animation export.
 9. Test on the confirmed HONOR device and other hardware tiers.
