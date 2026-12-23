@@ -34,7 +34,15 @@ class SceneProjectStore(private val rootDirectory: File) {
             }
 
             if (primary.exists()) {
-                Files.copy(primary.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                val primaryIsValid = runCatching {
+                    SceneBinaryCodec.decode(readBounded(primary))
+                }.isSuccess
+                val backupIsValid = backup.isFile && runCatching {
+                    SceneBinaryCodec.decode(readBounded(backup))
+                }.isSuccess
+                if (primaryIsValid || !backupIsValid) {
+                    Files.copy(primary.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
             }
             promote(temporary, primary)
         } finally {
