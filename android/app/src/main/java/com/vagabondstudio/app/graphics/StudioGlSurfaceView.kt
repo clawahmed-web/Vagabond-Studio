@@ -141,8 +141,9 @@ private class FlowerPreviewRenderer(
             )
         } else {
             updateParticles(elapsed)
-            activeScene.nodes.asSequence().filter { it.visible }.forEach { node ->
-                val transform = SceneTransform.worldMatrix(activeScene, node) ?: return@forEach
+            val worldMatrices = SceneTransform.resolveWorldMatrices(activeScene)
+            activeScene.nodes.forEach { node ->
+                val transform = worldMatrices[node.id] ?: return@forEach
                 applyBlendMode(node.blendMode)
                 when (node.type) {
                     SceneNodeType.FLOWER -> drawGeometry(

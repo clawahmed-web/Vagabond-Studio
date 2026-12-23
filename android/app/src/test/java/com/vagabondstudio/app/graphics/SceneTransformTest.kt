@@ -77,4 +77,26 @@ class SceneTransformTest {
 
         assertNull(SceneTransform.worldMatrix(scene(listOf(root, child)), child))
     }
+    @Test
+    fun resolvingWholeSceneProducesMatricesForEveryVisibleNode() {
+        val nodes = (0 until 2_000).map { index ->
+            SceneNode(
+                id = "node-$index",
+                type = SceneNodeType.FLOWER,
+                parentId = if (index == 0) null else "node-${index - 1}",
+                x = if (index == 0) 10f else 0f
+            )
+        }
+        val matrices = SceneTransform.resolveWorldMatrices(scene(nodes))
+        assertEquals(2_000, matrices.size)
+        assertEquals(0.02f, matrices["node-1999"]!![12], 0.0001f)
+    }
+
+    @Test
+    fun missingNodeDoesNotProduceWorldMatrix() {
+        val present = SceneNode("present", SceneNodeType.FLOWER)
+        val absent = SceneNode("absent", SceneNodeType.FLOWER)
+        assertNull(SceneTransform.worldMatrix(scene(listOf(present)), absent))
+    }
+
 }

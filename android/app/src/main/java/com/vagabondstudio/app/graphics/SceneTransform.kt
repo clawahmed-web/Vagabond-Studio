@@ -6,28 +6,76 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Resolves validated scene hierarchy into column-major 2D model matrices.
- * Returns null when the node is missing or it/one of its ancestors is hidden.
+ * Resolves a scene hierarchy into column-major 2D model matrices.
+ * Resolving a complete frame is linear in node count and avoids rebuilding the ID map per layer.
  */
 internal object SceneTransform {
     fun worldMatrix(scene: SceneDocument, node: SceneNode): FloatArray? {
+        return resolveWorldMatrices(scene)[node.id]
+    }
+
+    /**
+     * Builds all visible world matrices in one pass over parent chains.
+     * Results are memoized for the duration of this call; hidden or cyclic chains are omitted.
+     */
+    fun resolveWorldMatrices(scene: SceneDocument): Map<String, FloatArray> {
         val nodesById = scene.nodes.associateBy { it.id }
-        if (nodesById[node.id] != node) return null
+        val world = HashMap<String, FloatArray>(scene.nodes.size)
+        val hidden = HashSet<String>()
+        val invalid = HashSet<String>()
 
-        val chain = ArrayList<SceneNode>()
-        val visited = HashSet<String>()
-        var current: SceneNode? = node
-        while (current != null) {
-            if (!visited.add(current.id) || !current.visible) return null
-            chain.add(current)
-            current = current.parentId?.let(nodesById::get)
-        }
+        for (start in scene.nodes) {
+            if (start.id in world || start.id in hidden || start.id in invalid) continue
 
-        var result = identity()
-        for (index in chain.indices.reversed()) {
-            result = multiply(result, localMatrix(scene, chain[index]))
+            val chain = ArrayList<SceneNode>()
+            val visited = HashSet<String>()
+            var current: SceneNode? = start
+            var parentMatrix: FloatArray? = null
+            var blocked = false
+            var cycle = false
+
+            while (current != null) {
+                val id = current.id
+                if (id in world) {
+                    parentMatrix = world[id]
+                    break
+                }
+                if (id in hidden || id in invalid || !current.visible) {
+                    blocked = true
+                    break
+                }
+                if (!visited.add(id)) {
+                    cycle = true
+                    break
+                }
+                chain.add(current)
+                val parentId = current.parentId
+                if (parentId == null) {
+                    parentMatrix = identity()
+                    break
+                }
+                current = nodesById[parentId]
+                if (current == null) {
+                    blocked = true
+                    break
+                }
+            }
+
+            if (blocked || cycle) {
+                val target = if (cycle) invalid else hidden
+                chain.forEach { target.add(it.id) }
+                continue
+            }
+
+            for (index in chain.indices.reversed()) {
+                val node = chain[index]
+                val parent = parentMatrix ?: identity()
+                val matrix = multiply(parent, localMatrix(scene, node))
+                world[node.id] = matrix
+                parentMatrix = matrix
+            }
         }
-        return result
+        return world
     }
 
     private fun localMatrix(scene: SceneDocument, node: SceneNode): FloatArray {
