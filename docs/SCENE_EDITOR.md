@@ -15,7 +15,7 @@ The domain layer is independent of Compose and validates every candidate documen
 
 - The layer list is held in memory while editing. The current single local draft can now be explicitly saved and recovered on next launch; unsaved edits are still lost if the process terminates.
 - The live OpenGL ES preview now consumes scene snapshots from the editor on its dedicated GL thread. Flower, Particle Emitter, Water Surface, Ice Crystal, Glyph Field and Point Cloud nodes now have first-pass GLES preview geometry. The procedural Water/Ice/Glyph/Point Cloud shapes are visual placeholders, not final effect simulation or imported glyph assets; see [RENDERER_BINDING.md](RENDERER_BINDING.md).
-- A basic property inspector now adjusts X/Y position, scale, rotation and opacity. Color, material and effect-specific controls are not implemented yet.
+- The property inspector adjusts X/Y position, scale, rotation, opacity and independent red/green/blue tint channels. Tint values are validated, participate in undo/redo, persist in storage format v2, and render through the GLES shader. Older format-v1 projects remain readable with white tint defaults. Blend mode, material and effect-specific controls are not implemented yet.
 - The first persistence milestone stores one fixed local draft only; there is no multi-project library, autosave, rename, duplicate or delete workflow.
 - There is no timeline, keyframe editor, grouping UI or multi-select.
 - Undo/redo snapshots are bounded by count, not yet by measured memory cost.
@@ -23,7 +23,7 @@ The domain layer is independent of Compose and validates every candidate documen
 ## Next editor milestones
 
 1. Refine procedural geometry and add effect-specific parameters for Water, Ice, Glyph Field and Point Cloud nodes.
-2. Expand the inspector with color, material and effect-specific controls, with validated domain updates.
+2. Expand the inspector with blend mode, material and effect-specific controls, with validated domain updates.
 3. Expand the first local-draft storage implementation into a multi-project library with autosave and crash-recovery tests.
 4. Add selection, grouping and layer drag/reorder.
 5. Add timeline/keyframes after the static editor model is stable.
