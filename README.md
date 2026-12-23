@@ -38,7 +38,7 @@ The intended source projects are the public repositories `koinoxlovesentropy/vag
 
 ## Build status
 
-An initial Android Gradle/Compose application, JNI bridge, native scene/particle core and OpenGL ES preview now exist on the development branch. A baseline debug APK was built by CI before the latest preview/editor additions; the latest source still needs a fresh Android CI build. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact validation boundaries.
+An initial Android Gradle/Compose application, JNI bridge, native scene/particle core, local project persistence and an editable OpenGL ES scene preview now exist on the development branch. A baseline debug APK was built by CI before the latest preview/editor additions; the latest source still needs a fresh Android CI build. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact validation boundaries.
 
 ## Documentation
 
