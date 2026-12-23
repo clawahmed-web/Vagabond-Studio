@@ -49,12 +49,14 @@ data class SceneDocument(
         nodes.forEach { start ->
             val visited = mutableSetOf<String>()
             var current: SceneNode? = start
-            while (current?.parentId != null) {
-                if (!visited.add(current.id)) {
+            while (true) {
+                val node = current ?: break
+                val parentId = node.parentId ?: break
+                if (!visited.add(node.id)) {
                     add("Scene hierarchy contains a cycle")
                     break
                 }
-                current = nodeById[current.parentId]
+                current = nodeById[parentId]
             }
         }
     }
