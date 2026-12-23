@@ -9,15 +9,11 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.security.MessageDigest
 
-/**
- * Bounded, versioned binary scene format.
- *
- * The payload is length-prefixed and SHA-256 checked before any scene object is created.
- * This deliberately avoids executing imported code or loading arbitrary object graphs.
- */
+/** Bounded versioned project codec. V1 files remain readable; V2 adds editable node colors. */
 object SceneBinaryCodec {
-    private const val MAGIC = 0x56475331 // VGS1
-    private const val FORMAT_VERSION = 1
+    private const val MAGIC = 0x56475331
+    private const val FORMAT_VERSION = 2
+    private const val LEGACY_FORMAT_VERSION = 1
     private const val DIGEST_BYTES = 32
     private const val HEADER_BYTES = 4 + 2 + 4 + DIGEST_BYTES
     const val MAX_FILE_BYTES = 8 * 1024 * 1024
@@ -25,63 +21,61 @@ object SceneBinaryCodec {
     private const val MAX_NODES = SceneDocument.MAX_NODES
 
     fun encode(scene: SceneDocument): ByteArray {
-        val errors = scene.validate()
-        require(errors.isEmpty()) { "Invalid scene: ${errors.joinToString("; ")}" }
-
-        val estimatedPayloadBytes = 24L +
-            encodedStringSize(scene.id) + encodedStringSize(scene.name) +
+        require(scene.validate().isEmpty()) {
+            "Invalid scene: ${scene.validate().joinToString("; ")}"
+        }
+        val estimated = 24L + encodedStringSize(scene.id) + encodedStringSize(scene.name) +
             scene.nodes.sumOf { node ->
-                encodedStringSize(node.id) + encodedStringSize(node.type.name) + 22L +
+                encodedStringSize(node.id) + encodedStringSize(node.type.name) + 38L +
                     (node.parentId?.let(::encodedStringSize) ?: 0L)
             }
-        require(estimatedPayloadBytes + HEADER_BYTES <= MAX_FILE_BYTES) {
-            "Scene file exceeds the maximum size"
-        }
+        require(estimated + HEADER_BYTES <= MAX_FILE_BYTES) { "Scene file exceeds the maximum size" }
 
-        val payloadBytes = ByteArrayOutputStream(estimatedPayloadBytes.toInt())
-        DataOutputStream(payloadBytes).use { output ->
-            output.writeInt(scene.schemaVersion)
-            writeString(output, scene.id)
-            writeString(output, scene.name)
-            output.writeInt(scene.width)
-            output.writeInt(scene.height)
-            output.writeInt(scene.nodes.size)
+        val payloadBytes = ByteArrayOutputStream(estimated.toInt())
+        DataOutputStream(payloadBytes).use { out ->
+            out.writeInt(scene.schemaVersion)
+            writeString(out, scene.id)
+            writeString(out, scene.name)
+            out.writeInt(scene.width)
+            out.writeInt(scene.height)
+            out.writeInt(scene.nodes.size)
             scene.nodes.forEach { node ->
-                writeString(output, node.id)
-                writeString(output, node.type.name)
-                output.writeBoolean(node.parentId != null)
-                node.parentId?.let { writeString(output, it) }
-                output.writeFloat(node.x)
-                output.writeFloat(node.y)
-                output.writeFloat(node.scale)
-                output.writeFloat(node.rotationRadians)
-                output.writeFloat(node.opacity)
-                output.writeBoolean(node.visible)
+                writeString(out, node.id)
+                writeString(out, node.type.name)
+                out.writeBoolean(node.parentId != null)
+                node.parentId?.let { writeString(out, it) }
+                out.writeFloat(node.x)
+                out.writeFloat(node.y)
+                out.writeFloat(node.scale)
+                out.writeFloat(node.rotationRadians)
+                out.writeFloat(node.opacity)
+                out.writeBoolean(node.visible)
+                out.writeFloat(node.red)
+                out.writeFloat(node.green)
+                out.writeFloat(node.blue)
             }
         }
-
         val payload = payloadBytes.toByteArray()
-        val totalSize = HEADER_BYTES.toLong() + payload.size
-        require(totalSize <= MAX_FILE_BYTES) { "Scene file exceeds the maximum size" }
         val digest = MessageDigest.getInstance("SHA-256").digest(payload)
-
-        val fileBytes = ByteArrayOutputStream(totalSize.toInt())
-        DataOutputStream(fileBytes).use { output ->
-            output.writeInt(MAGIC)
-            output.writeShort(FORMAT_VERSION)
-            output.writeInt(payload.size)
-            output.write(digest)
-            output.write(payload)
+        val result = ByteArrayOutputStream(HEADER_BYTES + payload.size)
+        DataOutputStream(result).use { out ->
+            out.writeInt(MAGIC)
+            out.writeShort(FORMAT_VERSION)
+            out.writeInt(payload.size)
+            out.write(digest)
+            out.write(payload)
         }
-        return fileBytes.toByteArray()
+        return result.toByteArray()
     }
 
     fun decode(bytes: ByteArray): SceneDocument {
         require(bytes.size in HEADER_BYTES..MAX_FILE_BYTES) { "Scene file size is invalid" }
         val input = DataInputStream(ByteArrayInputStream(bytes))
         require(input.readInt() == MAGIC) { "Unrecognized scene file" }
-        require(input.readUnsignedShort() == FORMAT_VERSION) { "Unsupported file format version" }
-
+        val format = input.readUnsignedShort()
+        require(format == LEGACY_FORMAT_VERSION || format == FORMAT_VERSION) {
+            "Unsupported file format version"
+        }
         val payloadSize = input.readInt()
         require(payloadSize >= 0 && payloadSize == bytes.size - HEADER_BYTES) {
             "Scene payload length is invalid"
@@ -91,50 +85,44 @@ object SceneBinaryCodec {
         val payload = ByteArray(payloadSize)
         input.readFully(payload)
         require(input.available() == 0) { "Unexpected trailing scene data" }
-
         val actualDigest = MessageDigest.getInstance("SHA-256").digest(payload)
         require(MessageDigest.isEqual(expectedDigest, actualDigest)) { "Scene file checksum failed" }
 
-        val payloadInput = DataInputStream(ByteArrayInputStream(payload))
-        val schemaVersion = payloadInput.readInt()
-        val id = readString(payloadInput)
-        val name = readString(payloadInput)
-        val width = payloadInput.readInt()
-        val height = payloadInput.readInt()
-        val nodeCount = payloadInput.readInt()
-        require(nodeCount in 0..MAX_NODES) { "Scene node count is outside the supported range" }
-
-        val nodes = ArrayList<SceneNode>(nodeCount)
-        repeat(nodeCount) {
-            val nodeId = readString(payloadInput)
-            val typeName = readString(payloadInput)
+        val data = DataInputStream(ByteArrayInputStream(payload))
+        val schema = data.readInt()
+        val id = readString(data)
+        val name = readString(data)
+        val width = data.readInt()
+        val height = data.readInt()
+        val count = data.readInt()
+        require(count in 0..MAX_NODES) { "Scene node count is outside the supported range" }
+        val nodes = ArrayList<SceneNode>(count)
+        repeat(count) {
+            val nodeId = readString(data)
+            val typeName = readString(data)
             val type = SceneNodeType.values().firstOrNull { it.name == typeName }
                 ?: throw IllegalArgumentException("Unknown scene node type")
-            val parentId = if (payloadInput.readBoolean()) readString(payloadInput) else null
+            val parent = if (data.readBoolean()) readString(data) else null
+            val x = data.readFloat()
+            val y = data.readFloat()
+            val scale = data.readFloat()
+            val rotation = data.readFloat()
+            val opacity = data.readFloat()
+            val visible = data.readBoolean()
+            val red = if (format >= FORMAT_VERSION) data.readFloat() else 1f
+            val green = if (format >= FORMAT_VERSION) data.readFloat() else 1f
+            val blue = if (format >= FORMAT_VERSION) data.readFloat() else 1f
             nodes += SceneNode(
-                id = nodeId,
-                type = type,
-                parentId = parentId,
-                x = payloadInput.readFloat(),
-                y = payloadInput.readFloat(),
-                scale = payloadInput.readFloat(),
-                rotationRadians = payloadInput.readFloat(),
-                opacity = payloadInput.readFloat(),
-                visible = payloadInput.readBoolean()
+                id = nodeId, type = type, parentId = parent, x = x, y = y,
+                scale = scale, rotationRadians = rotation, opacity = opacity,
+                visible = visible, red = red, green = green, blue = blue
             )
         }
-        require(payloadInput.available() == 0) { "Unexpected trailing scene payload" }
-
-        val scene = SceneDocument(
-            schemaVersion = schemaVersion,
-            id = id,
-            name = name,
-            width = width,
-            height = height,
-            nodes = nodes
-        )
-        val errors = scene.validate()
-        require(errors.isEmpty()) { "Decoded scene is invalid: ${errors.joinToString("; ")}" }
+        require(data.available() == 0) { "Unexpected trailing scene payload" }
+        val scene = SceneDocument(schema, id, name, width, height, nodes)
+        require(scene.validate().isEmpty()) {
+            "Decoded scene is invalid: ${scene.validate().joinToString("; ")}"
+        }
         return scene
     }
 
@@ -144,11 +132,11 @@ object SceneBinaryCodec {
         return 4L + size
     }
 
-    private fun writeString(output: DataOutputStream, value: String) {
+    private fun writeString(out: DataOutputStream, value: String) {
         val bytes = value.toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_STRING_BYTES) { "Scene text field is too large" }
-        output.writeInt(bytes.size)
-        output.write(bytes)
+        out.writeInt(bytes.size)
+        out.write(bytes)
     }
 
     private fun readString(input: DataInputStream): String {
