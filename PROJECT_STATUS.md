@@ -1,10 +1,10 @@
 # Project Status
 
-**Current milestone:** Android editor foundation, local-draft persistence, GLES preview binding and hierarchical transforms  
+**Current milestone:** Android editor foundation, local-draft persistence, six-node GLES preview and hierarchical transforms  
 **Working branch:** `feature/project-persistence`  
 **Pull request:** [#3 — Add safe local project save and recovery](https://github.com/clawahmed-web/Vagabond-Studio/pull/3)  
 **Latest verified CI commit:** `91016807b83ee6553a22410c6f0ee164970d95fd` (successful Android CI run #131)  
-**Latest follow-up changes:** hierarchical transform work is committed after that CI run and is awaiting its own CI result  
+**Latest follow-up changes:** hierarchical transforms and first-pass Water/Ice/Glyph/Point Cloud geometry are committed after that CI run and are awaiting their own CI result  
 **APK:** A debug APK artifact was uploaded by CI run #131 for commit `9101680`; it does not include the newer hierarchical-transform commits  
 **Physical-device validation:** Not started
 
@@ -22,7 +22,7 @@
 - Versioned scene model validates dimensions, stable IDs, transforms, parent references and hierarchy cycles.
 - Native C++ scene graph and bounded deterministic particle simulation are present, with native tests.
 - OpenGL ES 2.0 preview runs in a dedicated `GLSurfaceView` render thread.
-- Preview draws Flower and Particle Emitter nodes; unsupported node types remain editable but are not yet drawn.
+- Preview has first-pass geometry for all six node types: Flower, Particle Emitter, Water Surface, Ice Crystal, Glyph Field and Point Cloud.
 - Basic property inspector edits X/Y position, scale, rotation and opacity.
 - Parent-child transforms are now composed root-to-child, including inherited translation, scale and rotation. Hidden ancestors suppress descendants in the preview.
 - Local project storage supports one explicitly saved draft, startup recovery, bounded/versioned data, checksum validation and staged atomic replacement. Corrupt data is preserved rather than silently overwritten.
@@ -44,13 +44,14 @@ A follow-up implementation was committed after run #131:
 - `811051e`: add hierarchical transform resolver.
 - `074e4e1`: connect parent-child composition to the GLES renderer.
 - `9f08657`: add transform tests for inherited scale/translation, rotation and hidden ancestors.
-- `220278a`: document renderer behavior.
+- `220278a`: document hierarchical transform behavior.
+- `023e2b7`: add procedural Water, Ice, Glyph Field and Point Cloud geometry.
 
-The follow-up commits have not yet been CI-verified. Do not merge PR #3 until the latest head has a successful CI run and review is complete.
+The hierarchical-transform follow-up was committed before the first-pass geometry. Both the transform and geometry follow-ups await CI verification on the latest head. Do not merge PR #3 until the latest head has a successful CI run and review is complete.
 
 ## Remaining implementation boundaries
 
-- Only Flower and Particle Emitter have dedicated preview geometry. Water, Ice, Image Glyph Field and Point Cloud are not drawn yet.
+- Water and Ice are first-pass primitive geometry; Glyph Field is abstract procedural marks, not imported text/image glyphs; Point Cloud is a deterministic spiral. These are not final simulations.
 - Color, blend mode, materials, textures and effect-specific controls are not implemented.
 - The C++ particle simulation is not connected to the GLES draw path.
 - Vulkan and runtime backend selection/fallback are not implemented.
@@ -62,7 +63,7 @@ The follow-up commits have not yet been CI-verified. Do not merge PR #3 until th
 ## Next milestones
 
 1. Verify CI for the hierarchical-transform follow-up and resolve any failures.
-2. Add dedicated GLES geometry for Water, Ice, Image Glyph Field and Point Cloud.
+2. Refine the four first-pass geometries and add effect-specific parameters.
 3. Expand the inspector with color/material/effect parameters and validated controls.
 4. Connect the native C++ particle engine to the live preview.
 5. Expand single-draft storage into a multi-project library with safe autosave and recovery.
