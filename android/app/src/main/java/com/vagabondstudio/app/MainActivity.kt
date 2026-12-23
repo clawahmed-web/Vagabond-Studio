@@ -62,7 +62,10 @@ class MainActivity : ComponentActivity() {
                     StudioHome(
                         engineStatus = engineStatus,
                         projectStore = SceneProjectStore(File(filesDir, "projects")),
-                        onPreviewCreated = { previewView = it }
+                        onPreviewCreated = { previewView = it },
+                        onPreviewReleased = { released ->
+                            if (previewView === released) previewView = null
+                        }
                     )
                 }
             }
@@ -95,7 +98,8 @@ private external fun nativeEngineStatus(): String
 private fun StudioHome(
     engineStatus: String,
     projectStore: SceneProjectStore,
-    onPreviewCreated: (StudioGlSurfaceView) -> Unit
+    onPreviewCreated: (StudioGlSurfaceView) -> Unit,
+    onPreviewReleased: (StudioGlSurfaceView) -> Unit
 ) {
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
@@ -306,6 +310,11 @@ private fun StudioHome(
                             onPreviewCreated(it)
                             it.onResume()
                         }
+                    },
+                    onRelease = { released ->
+                        released.onPause()
+                        if (activePreview === released) activePreview = null
+                        onPreviewReleased(released)
                     }
                 )
                 Text(

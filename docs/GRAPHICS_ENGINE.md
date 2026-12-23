@@ -17,6 +17,8 @@ The Android app now includes a real `GLSurfaceView` renderer using OpenGL ES 2.0
 - Uses direct native-order buffers, alpha blending and bounded vertex counts.
 - Handles surface-size changes and recreates shader/buffer resources when EGL creates a new context.
 - Reports the GL version and renderer string to the UI.
+- The Compose `AndroidView` release callback pauses the preview, clears the active preview reference and prevents the Activity from retaining a detached `GLSurfaceView` after the composable is removed.
+- The Activity clears its preview reference only when the released view is still the currently registered instance, avoiding an older view release clearing a newer preview.
 - Keeps the GLES 2 feature optional at manifest level so the package is not filtered solely by that declaration.
 
 The renderer consumes immutable scene snapshots and resolves parent-child world matrices once per frame. It supports first-pass user-authored layer types, per-layer transforms, opacity, tint and blend modes. It still does not implement imported textures, off-screen render targets or export.
