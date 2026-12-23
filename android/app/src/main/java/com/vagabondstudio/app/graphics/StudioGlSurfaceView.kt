@@ -56,7 +56,7 @@ private class FlowerPreviewRenderer(
         program = 0 // A recreated EGL context no longer owns the previous program.
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
         if (program == 0) {
-            postStatus("OpenGL ES active; shader setup failed")
+            postStatus("OpenGL ES available; preview shader setup failed")
             return
         }
 
@@ -64,6 +64,12 @@ private class FlowerPreviewRenderer(
         colorHandle = GLES20.glGetAttribLocation(program, "aColor")
         timeHandle = GLES20.glGetUniformLocation(program, "uTime")
         roundPointsHandle = GLES20.glGetUniformLocation(program, "uRoundPoints")
+        if (positionHandle < 0 || colorHandle < 0 || timeHandle < 0 || roundPointsHandle < 0) {
+            GLES20.glDeleteProgram(program)
+            program = 0
+            postStatus("OpenGL ES active; required shader inputs unavailable")
+            return
+        }
 
         petalBuffer = directFloatBuffer(createPetalGeometry())
         particleData = createParticleGeometry()
