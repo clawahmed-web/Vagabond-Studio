@@ -63,6 +63,17 @@ class SceneProjectStoreTest {
     }
 
     @Test(expected = IOException::class)
+    fun oversizedSceneMetadataIsRejectedBeforeWriting() {
+        val oversized = SceneDocument(
+            id = "oversized",
+            name = "x".repeat(513),
+            width = 64,
+            height = 64
+        )
+        SceneProjectStore(directory).save(oversized)
+    }
+
+    @Test(expected = IOException::class)
     fun checksumMismatchIsRejected() {
         val store = SceneProjectStore(directory)
         store.save(SceneDocument(id = "checksum", name = "Checksum", width = 64, height = 64))
