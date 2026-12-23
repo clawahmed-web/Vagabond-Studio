@@ -126,6 +126,35 @@ class SceneProjectStoreTest {
         )
     }
 
+    @Test
+    fun everyTintChannelRejectsNonFiniteAndOutOfRangeValues() {
+        val invalidTints = listOf(
+            Triple(Float.NaN, 1f, 1f),
+            Triple(1f, Float.POSITIVE_INFINITY, 1f),
+            Triple(1f, 1f, -0.01f),
+            Triple(1.01f, 1f, 1f)
+        )
+        invalidTints.forEachIndexed { index, tint ->
+            val scene = SceneDocument(
+                id = "invalid-tint-$index",
+                name = "Invalid tint",
+                width = 64,
+                height = 64,
+                nodes = listOf(
+                    SceneNode(
+                        id = "node",
+                        type = SceneNodeType.FLOWER,
+                        tintRed = tint.first,
+                        tintGreen = tint.second,
+                        tintBlue = tint.third
+                    )
+                )
+            )
+            val failure = runCatching { SceneProjectStore(directory).save(scene) }.exceptionOrNull()
+            assertTrue("Invalid tint tuple $tint must be rejected", failure is IllegalArgumentException)
+        }
+    }
+
     @Test(expected = IOException::class)
     fun oversizedSceneMetadataIsRejectedBeforeWriting() {
         val oversized = SceneDocument(
