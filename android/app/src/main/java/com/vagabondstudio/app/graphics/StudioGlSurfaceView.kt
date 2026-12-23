@@ -177,9 +177,16 @@ private class FlowerPreviewRenderer(
         startNanos = System.nanoTime()
         lastFrameNanos = startNanos
 
-        val version = GLES20.glGetString(GLES20.GL_VERSION) ?: "OpenGL ES"
-        val renderer = GLES20.glGetString(GLES20.GL_RENDERER) ?: "GPU"
-        postStatus("$version · $renderer")
+        val capabilities = runCatching { GlRuntimeProbe.capture() }.getOrNull()
+        if (capabilities == null) {
+            postStatus("OpenGL ES context active · capability query unavailable")
+        } else {
+            postStatus(
+                "${capabilities.diagnosticSummary()} · " +
+                    "${capabilities.maxVertexAttributes} vertex attributes · " +
+                    "${capabilities.maxCombinedTextureUnits} texture units"
+            )
+        }
     }
 
 
