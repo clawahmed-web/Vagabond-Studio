@@ -17,6 +17,7 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
 import kotlin.math.sin
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 /**
@@ -31,9 +32,13 @@ class StudioGlSurfaceView(
 ) : GLSurfaceView(context) {
 
     private val renderer = FlowerPreviewRenderer(onStatusChanged)
+    private val previewReleased = AtomicBoolean(false)
 
     fun updateScene(scene: SceneDocument) {
-        queueEvent { renderer.updateScene(scene) }
+        if (previewReleased.get()) return
+        queueEvent {
+            if (!previewReleased.get()) renderer.updateScene(scene)
+        }
     }
 
     /**
@@ -41,6 +46,7 @@ class StudioGlSurfaceView(
      * Call before onPause() when the view is permanently removed.
      */
     fun releasePreview() {
+        if (!previewReleased.compareAndSet(false, true)) return
         queueEvent { renderer.release() }
     }
 
@@ -91,6 +97,7 @@ private class FlowerPreviewRenderer(
     private var activeParticleCount = 0
     private var activeEmitterNodeId: String? = null
     private var configuredEmitterSignature: EmitterSignature? = null
+    private var released = false
 
     private data class EmitterSignature(
         val nodeId: String?,
@@ -105,11 +112,14 @@ private class FlowerPreviewRenderer(
     )
 
     fun updateScene(value: SceneDocument) {
+        if (released) return
         scene = value
         configureNativeEmitter(value)
     }
 
     fun release() {
+        if (released) return
+        released = true
         if (nativeParticleHandle != 0L) {
             nativeParticleBridge.destroy(nativeParticleHandle)
             nativeParticleHandle = 0L
@@ -163,7 +173,7 @@ private class FlowerPreviewRenderer(
         glyphBuffer = directFloatBuffer(createGlyphGeometry())
         pointCloudBuffer = directFloatBuffer(createPointCloudGeometry())
         pointCloudBuffers = (16..POINT_CLOUD_COUNT step 16).associateWith { count -> directFloatBuffer(SceneGeometry.pointCloud(count)) }
-        configureNativeEmitter(scene)
+        if (!released) configureNativeEmitter(scene)
         startNanos = System.nanoTime()
         lastFrameNanos = startNanos
 
@@ -225,7 +235,7 @@ private class FlowerPreviewRenderer(
 
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        if (program == 0) return
+        if (released || program == 0) return
 
         val frameNanos = System.nanoTime()
         val elapsed = (frameNanos - startNanos) / 1_000_000_000f
