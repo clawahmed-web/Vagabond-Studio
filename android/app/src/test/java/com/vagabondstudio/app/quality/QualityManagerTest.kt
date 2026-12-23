@@ -41,6 +41,15 @@ class QualityManagerTest {
     }
 
     @Test
+    fun invalidNegativeFrameTimeDoesNotTriggerQualityUpgrade() {
+        val result = QualityManager.recommend(
+            QualityRequest.Manual(QualityProfile.HIGH),
+            RuntimeSnapshot(GraphicsTier.HIGH, 2_000, -1.0, ThermalPressure.NONE)
+        )
+        assertEquals(QualityProfile.HIGH, result)
+    }
+
+    @Test
     fun lowMemoryCapsQuality() {
         val result = QualityManager.recommend(
             QualityRequest.Manual(QualityProfile.ULTRA),
