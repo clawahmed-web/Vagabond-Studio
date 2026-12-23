@@ -33,21 +33,26 @@ import com.vagabondstudio.app.graphics.StudioGlSurfaceView
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
+import com.vagabondstudio.app.storage.SceneProjectStore
 import com.vagabondstudio.app.quality.QualityProfile
 import com.vagabondstudio.app.quality.budget
+import java.io.File
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private var previewView: StudioGlSurfaceView? = null
+    private lateinit var projectStore: SceneProjectStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val engineStatus = loadNativeEngineStatus()
+        projectStore = SceneProjectStore(File(filesDir, "projects"))
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     StudioHome(
                         engineStatus = engineStatus,
+                        projectStore = projectStore,
                         onPreviewCreated = { previewView = it }
                     )
                 }
@@ -85,16 +90,20 @@ private fun StudioHome(
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
-    val initialScene = remember {
-        SceneDocument(
-            id = "draft-${UUID.randomUUID()}",
-            name = "Untitled Scene",
-            width = 1080,
-            height = 1920
-        )
+    val initialScene = remember(projectStore) {
+        projectStore.listProjectIds().firstOrNull()
+            ?.let { runCatching { projectStore.load(it) }.getOrNull() }
+            ?: SceneDocument(
+                id = "project-${UUID.randomUUID()}",
+                name = "Untitled Scene",
+                width = 1080,
+                height = 1920
+            )
     }
     var editorState by remember { mutableStateOf(SceneEditorState(initialScene)) }
-    var editorMessage by remember { mutableStateOf("Add a layer to start building a scene.") }
+    var editorMessage by remember {
+        mutableStateOf(if (initialScene.nodes.isEmpty()) "New project · add a layer to begin." else "Restored ${initialScene.name}")
+    }
     val budget = selectedProfile.budget()
 
     fun applyEdit(outcome: SceneEditOutcome) {
@@ -163,6 +172,36 @@ private fun StudioHome(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Scene editor · ${editorState.scene.name}", style = MaterialTheme.typography.titleMedium)
                 Text("Add elements without writing code.", style = MaterialTheme.typography.bodySmall)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            runCatching { projectStore.save(editorState.scene) }
+                                .onSuccess { editorMessage = "Saved locally · ${editorState.scene.name}" }
+                                .onFailure { error ->
+                                    editorMessage = "Save failed · ${error.message ?: "storage error"}"
+                                }
+                        }
+                    ) { Text("Save project") }
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            runCatching { projectStore.load(editorState.scene.id) }
+                                .onSuccess { loaded ->
+                                    if (loaded == null) {
+                                        editorMessage = "No saved version for this project."
+                                    } else {
+                                        editorState = SceneEditorState(loaded)
+                                        editorMessage = "Project restored · ${loaded.name}"
+                                    }
+                                }
+                                .onFailure { error ->
+                                    editorMessage = "Restore failed · ${error.message ?: "file error"}"
+                                }
+                        }
+                    ) { Text("Restore saved") }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(modifier = Modifier.weight(1f), onClick = { addLayer(SceneNodeType.FLOWER) }) {
@@ -236,7 +275,7 @@ private fun StudioHome(
                 }
                 Text(editorMessage, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Edits currently live in memory only. Save/recovery and preview binding are upcoming.",
+                    "Local save uses a versioned, checksummed project file with a last-known-good recovery copy.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
