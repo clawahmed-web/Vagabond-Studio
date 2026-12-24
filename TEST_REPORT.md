@@ -1,5 +1,14 @@
 # Test Report
 
+## Latest verified CI — M010 test correction
+
+- Commit: `507141ffabd2ed69c982f35c372caa0f30d787ea`.
+- Workflow: [Android CI #296](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51467106260).
+- Result: **Passed** — native CMake/CTest, Kotlin unit tests, debug APK assembly and artifact upload.
+- Artifact: `vagabond-studio-debug-apk`, 16,434,058 bytes; SHA-256 `c65fea2d803180388870291d9f8e8ca411029de57f1f16d2e0e4fec97513c145` (ZIP archive, not extracted APK).
+- This verifies the corrected MAILBOX-only test and produces a debug artifact, not a signed release APK.
+
+
 ## Latest attempted CI — M010 planner (failed; correction committed separately)
 
 - Commit tested: `0d932b96acaf2d5f3c1d2d840d228d518692f031`.

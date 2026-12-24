@@ -76,6 +76,23 @@ class VulkanSwapchainPolicyTest {
         assertNull(VulkanSwapchainPolicy.choose(noFormats, 640, 480, emptyList()))
     }
 
+    @Test fun honorsFixedSurfaceExtentInsteadOfRequestedWindowSize() {
+        val fixed = support().copy(fixedExtent = VulkanSwapchainPolicy.Extent(1024, 768))
+        val plan = VulkanSwapchainPolicy.choose(fixed, 640, 480, emptyList())!!
+        assertEquals(1024, plan.width)
+        assertEquals(768, plan.height)
+    }
+
+    @Test fun rejectsFixedExtentOutsideAdvertisedBounds() {
+        val fixed = support().copy(fixedExtent = VulkanSwapchainPolicy.Extent(4096, 768))
+        assertNull(VulkanSwapchainPolicy.choose(fixed, 640, 480, emptyList()))
+    }
+
+    @Test fun rejectsImageCountOverflow() {
+        val invalid = support().copy(minImageCount = Int.MAX_VALUE, maxImageCount = 0)
+        assertNull(VulkanSwapchainPolicy.choose(invalid, 640, 480, emptyList()))
+    }
+
     @Test fun rejectsNoCompositeAlphaSupportAndNonPositiveRequestedSize() {
         assertNull(VulkanSwapchainPolicy.choose(support().copy(compositeAlphaFlags = 0), 640, 480, emptyList()))
         assertNull(VulkanSwapchainPolicy.choose(support(), 0, 480, emptyList()))

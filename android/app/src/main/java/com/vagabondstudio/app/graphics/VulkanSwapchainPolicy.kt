@@ -7,6 +7,7 @@ package com.vagabondstudio.app.graphics
  */
 internal object VulkanSwapchainPolicy {
     data class SurfaceFormat(val format: Int, val colorSpace: Int)
+    data class Extent(val width: Int, val height: Int)
     enum class PresentMode { FIFO, MAILBOX, IMMEDIATE }
 
     data class Support(
@@ -20,7 +21,9 @@ internal object VulkanSwapchainPolicy {
         val presentModes: Set<PresentMode>,
         val supportedUsageFlags: Int,
         val requiredUsageFlags: Int,
-        val compositeAlphaFlags: Int
+        val compositeAlphaFlags: Int,
+        /** Non-null when Vulkan reports a fixed currentExtent; null means the app chooses. */
+        val fixedExtent: Extent? = null
     )
 
     data class Plan(
@@ -39,7 +42,7 @@ internal object VulkanSwapchainPolicy {
         requestedHeight: Int,
         preferredFormats: List<SurfaceFormat>
     ): Plan? {
-        if (support.minImageCount < 1 || support.maxImageCount < 0) return null
+        if (support.minImageCount < 1 || support.minImageCount == Int.MAX_VALUE || support.maxImageCount < 0) return null
         if (support.maxImageCount != 0 && support.maxImageCount < support.minImageCount) return null
         if (support.minWidth < 1 || support.minHeight < 1 ||
             support.maxWidth < support.minWidth || support.maxHeight < support.minHeight) return null
@@ -57,13 +60,19 @@ internal object VulkanSwapchainPolicy {
         val alpha = listOf(0x1, 0x2, 0x4, 0x8).firstOrNull {
             (support.compositeAlphaFlags and it) != 0
         } ?: return null
-        val desiredCount = support.minImageCount + 1
+        val desiredCount = support.minImageCount + 1 // Safe: Int.MAX_VALUE was rejected above.
         val imageCount = if (support.maxImageCount == 0) desiredCount
             else minOf(desiredCount, support.maxImageCount)
+        val extent = support.fixedExtent ?: Extent(
+            requestedWidth.coerceIn(support.minWidth, support.maxWidth),
+            requestedHeight.coerceIn(support.minHeight, support.maxHeight)
+        )
+        if (extent.width !in support.minWidth..support.maxWidth ||
+            extent.height !in support.minHeight..support.maxHeight) return null
         return Plan(
             imageCount = imageCount,
-            width = requestedWidth.coerceIn(support.minWidth, support.maxWidth),
-            height = requestedHeight.coerceIn(support.minHeight, support.maxHeight),
+            width = extent.width,
+            height = extent.height,
             format = format,
             presentMode = presentMode,
             imageUsageFlags = support.requiredUsageFlags,

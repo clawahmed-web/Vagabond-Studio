@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — M010 swapchain planner hardening
+
+- CI #296 passed on `507141ffabd2ed69c982f35c372caa0f30d787ea`: native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload.
+- Debug artifact `vagabond-studio-debug-apk`: 16,434,058-byte ZIP, SHA-256 `c65fea2d803180388870291d9f8e8ca411029de57f1f16d2e0e4fec97513c145`.
+- Hardened the pure Kotlin policy against image-count integer overflow and modeled Vulkan's fixed `currentExtent` separately from app-selected/clamped extents; added regression tests.
+- The planner remains disconnected from live Vulkan and creates no Vulkan resources.
+
+
 ## 2026-12-24 — M010 swapchain policy tests; CI failure diagnosed
 
 - CI #295 on commit `0d932b96acaf2d5f3c1d2d840d228d518692f031` built native C++ and passed CTest, but Kotlin unit tests failed one assertion in `VulkanSwapchainPolicyTest`; APK assembly and artifact upload were skipped.

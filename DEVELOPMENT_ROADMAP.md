@@ -13,7 +13,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
 | M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
 | M009 | Preview backend boundary, Vulkan inventory and Android surface diagnostics | Implemented; CI #294 passed; physical-device validation pending |
-| M010 | Minimal Vulkan swapchain smoke renderer | In progress: pure Kotlin swapchain policy planner added; CI #295 found one incorrect test expectation, corrected and awaiting re-run; no Vulkan objects/renderer yet |
+| M010 | Minimal Vulkan swapchain smoke renderer | In progress: pure Kotlin swapchain policy planner added; corrected tests passed CI #296; fixed-extent and overflow hardening underway; no Vulkan objects/renderer yet |
 | M011 | Image import, glyph rendering, textures and material system | Planned |
 | M012 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
 | M013 | Optional online catalog/download/sync with offline resilience | Planned |
@@ -44,6 +44,10 @@ Implemented profile-driven off-screen RGBA framebuffer rendering and texture com
 Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Kotlin snapshot and lifecycle tests cover invalid capabilities, stale probe results, destruction/recreation and detach invalidation. CI #294 includes the additional regression tests for missing graphics/swapchain support and unsupported surfaces. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148).
 
 No swapchain or Vulkan renderer exists yet. GLES2 remains the only selectable renderer; physical-device validation is pending.
+
+### M010 CI correction
+
+Android CI #296 passed on `507141ffabd2ed69c982f35c372caa0f30d787ea`, including native CTest, Kotlin unit tests, debug APK assembly and artifact upload. This verifies the MAILBOX-only test correction; it does not verify Vulkan rendering.
 
 ## Next engineering sequence
 

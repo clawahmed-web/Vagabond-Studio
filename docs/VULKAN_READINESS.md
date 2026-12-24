@@ -2,7 +2,7 @@
 
 ## Current verified state
 
-**Latest status (2026-12-24):** Android Surface-specific diagnostics and their regression tests are implemented and Android CI #294 passed. Latest verified source head: `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`. CI #294 artifact: `vagabond-studio-debug-apk`, 16,431,613 bytes, SHA-256 `35d367dcee3546e4fcc214127458648092a9990a9e2b44624459d1ed7d107610` (GitHub Actions ZIP, not extracted APK).
+**Latest status (2026-12-24):** M009 Android Surface diagnostics remain CI-verified, and M010's corrected policy tests passed Android CI #296 on `507141ffabd2ed69c982f35c372caa0f30d787ea`. Artifact ZIP: 16,434,058 bytes; SHA-256 `c65fea2d803180388870291d9f8e8ca411029de57f1f16d2e0e4fec97513c145` (not the extracted APK).
 
 - The production preview is OpenGL ES 2.0 hosted by Android `GLSurfaceView`.
 - `RendererBackendSelector` activates GLES2 only when the live context is compatible; a Vulkan preference currently falls back to GLES2 with an explicit unavailable status.
@@ -14,7 +14,7 @@
 
 ## M010 policy-planning status
 
-A Kotlin-only swapchain policy planner has been added to choose a supported format, present mode, image count, extent, usage flags and composite-alpha flag from a supplied capability snapshot. It does not call Vulkan or own resources. CI #295 passed native CTest but failed one unit-test assertion because the test incorrectly rejected MAILBOX-only support; that expectation has been corrected and is awaiting CI re-run. The planner is not yet connected to live Vulkan capabilities.
+A Kotlin-only swapchain policy planner has been added to choose a supported format, present mode, image count, extent, usage flags and composite-alpha flag from a supplied capability snapshot. It does not call Vulkan or own resources. Android CI #296 passed after correcting the MAILBOX-only expectation. The planner is still pure Kotlin and is not connected to live Vulkan capabilities. The planner is not yet connected to live Vulkan capabilities.
 
 ## Integration boundary
 
