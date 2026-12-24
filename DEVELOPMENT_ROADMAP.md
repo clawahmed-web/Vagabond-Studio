@@ -13,7 +13,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
 | M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
 | M009 | Preview backend boundary, Vulkan inventory and Android surface diagnostics | Implemented; CI #294 passed; physical-device validation pending |
-| M010 | Minimal Vulkan swapchain smoke renderer | In progress: pure Kotlin policy planner and fixed-extent/overflow guards pass CI #297; no native swapchain/renderer yet |
+| M010 | Minimal Vulkan swapchain smoke renderer | In progress: policy planner passed CI #297; native surface capability snapshot adapter submitted after CI #298, awaiting verification; no native swapchain/renderer yet |
 | M011 | Image import, glyph rendering, textures and material system | Planned |
 | M012 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
 | M013 | Optional online catalog/download/sync with offline resilience | Planned |
@@ -37,22 +37,23 @@ Passed Android CI #282 on `b1ba35b2701e94bc70fcd0711341985803c92e08`: [workflow]
 
 ### M008 — GLES2 render scaling and frame pacing
 
-Implemented profile-driven off-screen RGBA framebuffer rendering and texture compositing, aspect-ratio-preserving dimensions, GL texture-limit clamping and full-resolution fallback. Choreographer schedules on-demand frames at 30/45/60 FPS and stops on pause/detach. Android CI #285 passed on `4e8217761180aa55efca8b891e3799f8393ace1f`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674). The CI artifact is a debug APK archive; no physical-device validation is implied.
+Implemented profile-driven off-screen RGBA framebuffer rendering and texture compositing, aspect-ratio-preserving dimensions, GL texture-limit clamping and full-resolution fallback. Choreographer schedules on-demand frames at 30/45/60 FPS and stops on pause/detach. Android CI #285 passed on `4e8217761180aa55efca8b891e3799f8393ace1f`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51372646674). No physical-device validation is implied.
 
 ### M009 — Vulkan inventory and Android Surface diagnostics
 
-Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Kotlin snapshot and lifecycle tests cover invalid capabilities, stale probe results, destruction/recreation and detach invalidation. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148).
+Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148). No swapchain or renderer exists.
 
-No swapchain or Vulkan renderer exists yet. GLES2 remains the only selectable renderer; physical-device validation is pending.
+### M010 — swapchain policy and capability adapter
 
-### M010 — swapchain policy foundation
+Android CI #297 passed on `58890bc4724be59e3eeadc5c7bcccc5af8a4959e`; CI #298 passed on `33ccb1dd94d3a73cea9a4b05b2b49498cf9b8c46`: [CI #298](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51517394840). CI #298 verified native CMake/CTest, Kotlin tests, debug APK assembly and artifact upload for the planner and expanded edge tests.
 
-Android CI #297 passed on `58890bc4724be59e3eeadc5c7bcccc5af8a4959e`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51473196878). Native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload passed. The pure Kotlin planner models supported format/color-space pairs, MAILBOX/FIFO selection, image-count limits, fixed/clamped extents, usage flags and composite alpha. This is policy logic only; it does not call Vulkan or create native resources.
+A subsequent unverified change extends the native surface diagnostic snapshot with currentExtent, min/max image extents, supported image usage flags and supported composite-alpha flags. Kotlin parsing distinguishes Vulkan's `UINT32_MAX` variable-extent sentinel (encoded as -1) from a fixed pixel extent and maps capabilities into the pure policy model. The change is awaiting CI; format/color-space and present-mode values still need a native data path.
 
 ## Next engineering sequence
 
-1. Implement and test the native adapter from live Vulkan surface capabilities to the policy model, including variable-extent sentinel handling.
-2. Implement dedicated Vulkan render-thread and swapchain lifecycle with safe Surface/device-loss recovery.
-3. Present a minimal clear frame, then a triangle, with GLES2 fallback preserved.
-4. Validate on actual Android hardware before enabling Vulkan.
-5. Continue image import, glyph rendering, textures/materials, timeline and export.
+1. Verify the native surface capability snapshot and Kotlin adapter with CI.
+2. Query and serialize native VkSurfaceFormatKHR format/colorSpace pairs and VkPresentModeKHR values.
+3. Construct policy input only from a single selected physical device's matched capabilities.
+4. Implement dedicated Vulkan render-thread and swapchain lifecycle with safe Surface/device-loss recovery.
+5. Present a minimal clear frame, then a triangle, with GLES2 fallback preserved.
+6. Validate on actual Android hardware before enabling Vulkan.

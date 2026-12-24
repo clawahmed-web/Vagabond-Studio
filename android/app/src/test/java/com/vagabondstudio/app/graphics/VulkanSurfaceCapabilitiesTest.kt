@@ -4,37 +4,89 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VulkanSurfaceCapabilitiesTest {
+    private fun snapshot(
+        currentWidth: Long = 1080,
+        currentHeight: Long = 2400,
+        minWidth: Long = 1,
+        minHeight: Long = 1,
+        maxWidth: Long = 4096,
+        maxHeight: Long = 4096,
+        usage: Long = 0x7,
+        alpha: Long = 0xF
+    ) = longArrayOf(1,1,2,1,1,1,1,2,3,2,4,currentWidth,currentHeight,
+        minWidth,minHeight,maxWidth,maxHeight,usage,alpha)
+
     @Test fun parsesSuccessfulSurfacePresentationCandidate() {
-        val result = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,2,1,1,1,1,2,3,2,4))
+        val result = VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot())
         assertNotNull(result)
         assertTrue(result!!.presentationCandidate)
+        assertEquals(VulkanSwapchainPolicy.Extent(1080, 2400), result.currentExtent)
         assertTrue(result.summary().contains("renderer not implemented"))
     }
 
+    @Test fun parsesVariableExtentSentinelAsApplicationSelectedExtent() {
+        val result = VulkanSurfaceCapabilities.fromNativeSnapshot(
+            snapshot(currentWidth = -1, currentHeight = -1)
+        )
+        assertNotNull(result)
+        assertNull(result!!.currentExtent)
+    }
+
+    @Test fun rejectsHalfSentinelAndInvalidExtentBounds() {
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot(currentWidth = -1)))
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot(minWidth = 200, maxWidth = 100)))
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot(minHeight = 0)))
+    }
+
+    @Test fun mapsNativeCapabilitiesToPolicyWithoutLosingFixedExtentOrFlags() {
+        val caps = VulkanSurfaceCapabilities.fromNativeSnapshot(
+            snapshot(usage = 0x5, alpha = 0x9)
+        )!!
+        val formats = listOf(VulkanSwapchainPolicy.SurfaceFormat(44, 0))
+        val modes = setOf(VulkanSwapchainPolicy.PresentMode.FIFO)
+        val support = VulkanSurfacePolicyAdapter.toSupport(caps, formats, modes, requiredUsageFlags = 0x1)
+        assertNotNull(support)
+        assertEquals(VulkanSwapchainPolicy.Extent(1080, 2400), support!!.fixedExtent)
+        assertEquals(0x5, support.supportedUsageFlags)
+        assertEquals(0x9, support.compositeAlphaFlags)
+        assertEquals(formats, support.formats)
+    }
+
+    @Test fun adapterLeavesVariableExtentUnsetAndRejectsUnsupportedRequirements() {
+        val caps = VulkanSurfaceCapabilities.fromNativeSnapshot(
+            snapshot(currentWidth = -1, currentHeight = -1, usage = 0x1)
+        )!!
+        val modes = setOf(VulkanSwapchainPolicy.PresentMode.FIFO)
+        val format = listOf(VulkanSwapchainPolicy.SurfaceFormat(44, 0))
+        val support = VulkanSurfacePolicyAdapter.toSupport(caps, format, modes, requiredUsageFlags = 0x1)!!
+        assertNull(support.fixedExtent)
+        assertNull(VulkanSurfacePolicyAdapter.toSupport(caps, format, modes, requiredUsageFlags = 0x2))
+    }
+
     @Test fun rejectsMissingSurfaceOrPresentQueue() {
-        val noSurface = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,0,1,1,1,1,0,0,0,0,0))
-        assertFalse(noSurface!!.presentationCandidate)
-        val noPresent = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,0,1,0,2,2,2,3))
-        assertFalse(noPresent!!.presentationCandidate)
+        val noSurface = snapshot().also { it[1] = 0 }
+        val noPresent = snapshot().also { it[4] = 0 }
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noSurface)!!.presentationCandidate)
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noPresent)!!.presentationCandidate)
     }
 
     @Test fun rejectsMissingFormatsAndPresentModes() {
-        val noFormats = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,1,0,2,2,3))
-        assertFalse(noFormats!!.presentationCandidate)
-        val noModes = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,1,2,0,2,3))
-        assertFalse(noModes!!.presentationCandidate)
+        val noFormats = snapshot().also { it[7] = 0 }
+        val noModes = snapshot().also { it[8] = 0 }
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noFormats)!!.presentationCandidate)
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noModes)!!.presentationCandidate)
     }
 
     @Test fun rejectsMissingGraphicsQueueOrSwapchainExtension() {
-        val noGraphics = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,0,1,1,1,2,2,2,3))
-        assertFalse(noGraphics!!.presentationCandidate)
-        val noSwapchain = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,0,1,2,2,2,3))
-        assertFalse(noSwapchain!!.presentationCandidate)
+        val noGraphics = snapshot().also { it[3] = 0 }
+        val noSwapchain = snapshot().also { it[5] = 0 }
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noGraphics)!!.presentationCandidate)
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noSwapchain)!!.presentationCandidate)
     }
 
     @Test fun rejectsSurfaceMarkedUnsupportedEvenWhenCountsArePresent() {
-        val unsupported = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,0,2,2,2,3))
-        assertFalse(unsupported!!.presentationCandidate)
+        val unsupported = snapshot().also { it[6] = 0 }
+        assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(unsupported)!!.presentationCandidate)
     }
 
     @Test fun detachInvalidatesAllOutstandingGenerations() {
@@ -51,8 +103,9 @@ class VulkanSurfaceCapabilitiesTest {
     @Test fun malformedSnapshotsAreIgnoredAndCountsAreBounded() {
         assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(null))
         assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,2)))
-        val huge = VulkanSurfaceCapabilities.fromNativeSnapshot(longArrayOf(1,1,1,1,1,1,1,Long.MAX_VALUE,0,0,0))
-        assertEquals(Int.MAX_VALUE, huge!!.formatCount)
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot().copyOf(11)))
+        val huge = snapshot().also { it[7] = Long.MAX_VALUE }
+        assertEquals(Int.MAX_VALUE, VulkanSurfaceCapabilities.fromNativeSnapshot(huge)!!.formatCount)
     }
 
     @Test fun staleProbeCannotCompleteAfterSurfaceIsDestroyedOrRecreated() {

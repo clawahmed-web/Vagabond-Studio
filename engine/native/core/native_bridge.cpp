@@ -229,20 +229,23 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanCapabilitie
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
     JNIEnv* env, jobject, jobject javaSurface) {
-    // [instanceCreated, surfaceCreated, physicalDeviceCount, graphicsQueue,
-    //  presentQueue, swapchainExtension, surfaceSupported, formatCount,
-    //  presentModeCount, minImageCount, maxImageCount]
-    jlong values[11] = {};
+    // 0..10 preserve the original diagnostic fields. 11..18 expose the
+    // selected device's VkSurfaceCapabilitiesKHR values. UINT32_MAX currentExtent
+    // is encoded as -1 so Kotlin can distinguish Vulkan's variable-extent sentinel.
+    // [instance, surface, devices, graphics, present, swapchain, supported,
+    //  formatCount, modeCount, minImages, maxImages, currentW, currentH,
+    //  minW, minH, maxW, maxH, usageFlags, compositeAlphaFlags]
+    jlong values[19] = {};
     if (javaSurface == nullptr) {
-        jlongArray result = env->NewLongArray(11);
-        if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+        jlongArray result = env->NewLongArray(19);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
         return result;
     }
 
     ANativeWindow* window = ANativeWindow_fromSurface(env, javaSurface);
     if (window == nullptr) {
-        jlongArray result = env->NewLongArray(11);
-        if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+        jlongArray result = env->NewLongArray(19);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
         return result;
     }
 
@@ -340,6 +343,19 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                         static_cast<jlong>(capabilities.minImageCount) : 0;
                                     values[10] = hasSurfaceCapabilities ?
                                         static_cast<jlong>(capabilities.maxImageCount) : 0;
+                                    if (hasSurfaceCapabilities) {
+                                        const auto variableExtent = std::numeric_limits<std::uint32_t>::max();
+                                        values[11] = capabilities.currentExtent.width == variableExtent
+                                            ? -1 : static_cast<jlong>(capabilities.currentExtent.width);
+                                        values[12] = capabilities.currentExtent.height == variableExtent
+                                            ? -1 : static_cast<jlong>(capabilities.currentExtent.height);
+                                        values[13] = static_cast<jlong>(capabilities.minImageExtent.width);
+                                        values[14] = static_cast<jlong>(capabilities.minImageExtent.height);
+                                        values[15] = static_cast<jlong>(capabilities.maxImageExtent.width);
+                                        values[16] = static_cast<jlong>(capabilities.maxImageExtent.height);
+                                        values[17] = static_cast<jlong>(capabilities.supportedUsageFlags);
+                                        values[18] = static_cast<jlong>(capabilities.supportedCompositeAlpha);
+                                    }
                                 }
                                 if (bestSurfaceScore == 63) break;
                             }
@@ -355,8 +371,8 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
     if (instance != VK_NULL_HANDLE) vkDestroyInstance(instance, nullptr);
     ANativeWindow_release(window);
 
-    jlongArray result = env->NewLongArray(11);
-    if (result != nullptr) env->SetLongArrayRegion(result, 0, 11, values);
+    jlongArray result = env->NewLongArray(19);
+    if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
     return result;
 }
 

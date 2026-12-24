@@ -2,41 +2,43 @@
 
 ## Current verified state
 
-**Latest status (2026-12-24):** M010 pure Kotlin swapchain policy hardening passed Android CI #297 on `58890bc4724be59e3eeadc5c7bcccc5af8a4959e`. The workflow passed native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload. Artifact ZIP: 16,434,489 bytes; SHA-256 `984b4c93d975b696d6fd6cba5bba669f504d1693b6a8fedbc7a79d3f3baec0b1` (not the extracted APK).
+**Latest verified CI (2026-12-24):** M010 policy and edge tests passed Android CI #298 on `33ccb1dd94d3a73cea9a4b05b2b49498cf9b8c46`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51517394840). Artifact ZIP: 16,434,491 bytes; SHA-256 `275f0edd684bfcdfce9034acace15e0e9312a405dcea761e3d7fd46dc54d8fd2`.
 
-- The production preview is OpenGL ES 2.0 hosted by Android `GLSurfaceView`.
-- `RendererBackendSelector` activates GLES2 only when the live context is compatible; a Vulkan preference currently falls back to GLES2 with an explicit unavailable status.
-- A diagnostic-only native probe inventories the Vulkan loader/API, instance extensions, VkInstance creation, physical devices, graphics queue availability and VK_KHR_swapchain support.
-- The Android Surface diagnostic creates a temporary `VkSurfaceKHR`, checks graphics and present queue availability per queue family, and queries surface capabilities, formats and present modes. It does not create a swapchain or render frames.
-- CI validates compilation and unit tests, not physical GPU behavior.
+- Production preview is OpenGL ES 2.0 hosted by Android `GLSurfaceView`.
+- `RendererBackendSelector` activates GLES2 only; a Vulkan preference falls back to GLES2 with an explicit unavailable status.
+- Native diagnostics create a temporary `VkSurfaceKHR`, inspect graphics/presentation queue support and query surface capabilities, formats and present modes.
+- No VkDevice, VkSwapchainKHR, Vulkan render thread or Vulkan renderer exists.
+- CI validates code/build behavior, not physical GPU presentation.
 
-## M010 policy-planning status
+## M010 policy planner
 
-A Kotlin-only swapchain policy planner chooses a supported format/color-space pair, present mode, image count, extent, usage flags and composite-alpha flag from a supplied capability snapshot. It handles finite/unbounded image-count maxima, fixed versus app-selected extent, and rejects invalid snapshots and unsupported required usage. CI #297 verifies the planner's fixed-extent and overflow regression cases. It does not call Vulkan, own resources or consume live native capability data.
+A pure Kotlin planner chooses format/color-space pair, present mode, image count, extent, usage flags and composite-alpha flag from validated inputs. CI #297 and #298 passed for the planner and its edge-case tests. It does not call Vulkan or own native resources.
 
-## Integration boundary
+## Native surface-capability adapter follow-up — awaiting CI
 
-`PreviewBackendController` is the UI-facing command/lifecycle contract. The existing GLES2 view implements it; this is an architectural seam only and does not imply a Vulkan implementation. A future Vulkan backend must own its native window and all Vulkan resources on a dedicated rendering thread, handle surface recreation and teardown, and expose the same scene/quality/lifecycle operations.
+The latest unverified change extends the JNI Android Surface snapshot from 11 to 19 values:
+- Existing presentation diagnostic fields (instance/surface/device/queue/extension/counts).
+- `currentExtent.width/height`; Vulkan `UINT32_MAX` variable-extent sentinel is encoded as -1.
+- `minImageExtent` and `maxImageExtent`.
+- `supportedUsageFlags` and `supportedCompositeAlpha`.
 
-## Completed Android Surface validation (CI-verified)
+Kotlin parses and validates the snapshot, distinguishes a fixed extent from the variable sentinel, and maps capabilities into the policy model. Formats and present modes are still explicit adapter inputs; native serialization of actual format/color-space pairs and present-mode values remains outstanding. The follow-up is not complete until CI passes.
 
-Completed M009 uses a real Android `Surface` with its own lifetime, separate from the GLES preview. The implementation:
-- Enables `VK_KHR_surface` and `VK_KHR_android_surface` when creating the Vulkan instance.
-- Creates/destroys `VkSurfaceKHR` only while the Android native window is valid.
-- Checks `vkGetPhysicalDeviceSurfaceSupportKHR` for candidate queue families.
-- Enumerates `VkSurfaceCapabilitiesKHR`, surface formats and present modes.
-- Releases Vulkan handles and the acquired `ANativeWindow` reference before returning.
-- Handles Surface destroy/recreate and invalidates stale asynchronous results.
+## Integration boundaries
+
+- `PreviewBackendController` is the UI-facing lifecycle/command contract; GLES2 implements it.
+- Surface capability values must all come from the same selected physical device. The native probe still needs to expose selected device identity and queue-family indices alongside detailed format/mode values.
+- A Vulkan backend must own all Vulkan handles and native-window lifetime on a dedicated render thread; do not reuse the GLES EGL surface.
 
 ## Safe implementation sequence
 
-1. Native Vulkan loader/device inventory and Android Surface diagnostics are implemented and CI-verified.
-2. Add a native capability adapter that maps Vulkan's variable-extent sentinel and live capabilities into the tested Kotlin policy model.
-3. Add the dedicated Vulkan rendering thread, device/queue selection and swapchain lifecycle; do not repurpose the GLES EGL surface.
-4. Prove swapchain creation and present a minimal clear frame, then a triangle.
-5. Add deterministic tests for selection, surface loss, swapchain recreation and teardown.
-6. Test on physical devices across vendors, API levels, thermal states, rotation, pause/resume and Surface recreation.
+1. Verify the 19-value JNI snapshot and Kotlin adapter.
+2. Serialize live VkSurfaceFormatKHR pairs and VkPresentModeKHR values with bounded counts.
+3. Tie all returned capabilities to one selected device and queue-family selection.
+4. Implement VkDevice, swapchain creation/recreation and deterministic teardown on a dedicated thread.
+5. Present a minimal clear frame, then a triangle.
+6. Preserve GLES2 fallback until physical-device validation passes.
 
 ## Release gates
 
-Vulkan remains diagnostic/planning-only and cannot be selected until a real renderer and physical-device validation pass. GLES2 remains the reliable fallback. No Vulkan renderer or device support is claimed by this document.
+Vulkan remains diagnostic/planning-only and cannot be selected until a real renderer and physical-device validation pass. No Vulkan renderer or device support is claimed.

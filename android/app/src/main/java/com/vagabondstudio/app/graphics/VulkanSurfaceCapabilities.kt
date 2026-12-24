@@ -1,6 +1,6 @@
 package com.vagabondstudio.app.graphics
 
-/** Surface-specific Vulkan presentation result; this is diagnostic, not renderer activation. */
+/** Surface-specific Vulkan presentation result; diagnostic only, never renderer activation. */
 data class VulkanSurfaceCapabilities(
     val instanceCreated: Boolean,
     val surfaceCreated: Boolean,
@@ -12,7 +12,14 @@ data class VulkanSurfaceCapabilities(
     val formatCount: Int,
     val presentModeCount: Int,
     val minImageCount: Int,
-    val maxImageCount: Int
+    val maxImageCount: Int,
+    /** Null means Vulkan's UINT32_MAX variable-extent sentinel was reported. */
+    val currentExtent: VulkanSwapchainPolicy.Extent?,
+    val minExtent: VulkanSwapchainPolicy.Extent,
+    val maxExtent: VulkanSwapchainPolicy.Extent,
+    /** Vulkan bitmasks are retained as Int bit patterns. */
+    val supportedUsageFlags: Int,
+    val supportedCompositeAlphaFlags: Int
 ) {
     val presentationCandidate: Boolean
         get() = instanceCreated && surfaceCreated && physicalDeviceCount > 0 &&
@@ -33,10 +40,31 @@ data class VulkanSurfaceCapabilities(
     }
 
     companion object {
-        private const val SNAPSHOT_SIZE = 11
+        private const val SNAPSHOT_SIZE = 19
+        private const val VARIABLE_EXTENT = -1L
+
         fun fromNativeSnapshot(snapshot: LongArray?): VulkanSurfaceCapabilities? {
             if (snapshot == null || snapshot.size < SNAPSHOT_SIZE) return null
             fun count(index: Int) = snapshot[index].coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            fun dimension(index: Int): Int? =
+                snapshot[index].takeIf { it in 1L..Int.MAX_VALUE.toLong() }?.toInt()
+
+            val currentWidth = snapshot[11]
+            val currentHeight = snapshot[12]
+            val variableWidth = currentWidth == VARIABLE_EXTENT
+            val variableHeight = currentHeight == VARIABLE_EXTENT
+            if (variableWidth != variableHeight) return null
+            val current = if (variableWidth) null else {
+                val width = dimension(11) ?: return null
+                val height = dimension(12) ?: return null
+                VulkanSwapchainPolicy.Extent(width, height)
+            }
+            val minWidth = dimension(13) ?: return null
+            val minHeight = dimension(14) ?: return null
+            val maxWidth = dimension(15) ?: return null
+            val maxHeight = dimension(16) ?: return null
+            if (maxWidth < minWidth || maxHeight < minHeight) return null
+
             return VulkanSurfaceCapabilities(
                 instanceCreated = snapshot[0] != 0L,
                 surfaceCreated = snapshot[1] != 0L,
@@ -48,8 +76,43 @@ data class VulkanSurfaceCapabilities(
                 formatCount = count(7),
                 presentModeCount = count(8),
                 minImageCount = count(9),
-                maxImageCount = count(10)
+                maxImageCount = count(10),
+                currentExtent = current,
+                minExtent = VulkanSwapchainPolicy.Extent(minWidth, minHeight),
+                maxExtent = VulkanSwapchainPolicy.Extent(maxWidth, maxHeight),
+                supportedUsageFlags = snapshot[17].toInt(),
+                supportedCompositeAlphaFlags = snapshot[18].toInt()
             )
         }
+    }
+}
+
+/**
+ * Maps the native VkSurfaceCapabilitiesKHR snapshot into the pure policy model.
+ * Formats and present modes are explicit inputs because they are queried separately.
+ */
+internal object VulkanSurfacePolicyAdapter {
+    fun toSupport(
+        capabilities: VulkanSurfaceCapabilities,
+        formats: List<VulkanSwapchainPolicy.SurfaceFormat>,
+        presentModes: Set<VulkanSwapchainPolicy.PresentMode>,
+        requiredUsageFlags: Int
+    ): VulkanSwapchainPolicy.Support? {
+        if (!capabilities.presentationCandidate || formats.isEmpty() || presentModes.isEmpty()) return null
+        if (capabilities.minImageCount < 1 || capabilities.maxImageCount < 0) return null
+        return VulkanSwapchainPolicy.Support(
+            minImageCount = capabilities.minImageCount,
+            maxImageCount = capabilities.maxImageCount,
+            minWidth = capabilities.minExtent.width,
+            maxWidth = capabilities.maxExtent.width,
+            minHeight = capabilities.minExtent.height,
+            maxHeight = capabilities.maxExtent.height,
+            formats = formats,
+            presentModes = presentModes,
+            supportedUsageFlags = capabilities.supportedUsageFlags,
+            requiredUsageFlags = requiredUsageFlags,
+            compositeAlphaFlags = capabilities.supportedCompositeAlphaFlags,
+            fixedExtent = capabilities.currentExtent
+        )
     }
 }
