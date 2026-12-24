@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    private val onResult: (VulkanSurfaceCapabilities?, String) -> Unit
+    private val onResult: (VulkanSurfaceProbe?, String) -> Unit
 ) : SurfaceView(context, attrs), SurfaceHolder.Callback {
     private val bridge = NativeParticleBridge()
     private val lifecycle = VulkanSurfaceLifecycle()
@@ -43,14 +43,14 @@ internal class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
                     null
                 } else {
                     runCatching {
-                        VulkanSurfaceCapabilities.fromNativeSnapshot(bridge.probeVulkanSurface(surface))
+                        VulkanSurfaceProbe.fromNativeSnapshot(bridge.probeVulkanSurface(surface))
                     }.getOrNull()
                 }
             }
             if (lifecycle.completeProbe(generation) && !closed.get()) {
                 Handler(Looper.getMainLooper()).post {
                     if (!closed.get() && lifecycle.isResultCurrent(generation)) {
-                        onResult(result, result?.summary() ?: "Vulkan surface probe returned an invalid snapshot")
+                        onResult(result, result?.capabilities?.summary() ?: "Vulkan surface probe returned an invalid or incomplete format/mode snapshot")
                     }
                 }
             }
