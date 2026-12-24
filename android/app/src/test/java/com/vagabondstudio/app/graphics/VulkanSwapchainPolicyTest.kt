@@ -58,6 +58,20 @@ class VulkanSwapchainPolicyTest {
         assertEquals(3, plan.imageCount)
     }
 
+    @Test fun capsImageCountAtMinimumWhenMaximumEqualsMinimum() {
+        val exact = support().copy(minImageCount = 3, maxImageCount = 3)
+        val plan = VulkanSwapchainPolicy.choose(exact, 640, 480, emptyList())!!
+        assertEquals(3, plan.imageCount)
+    }
+
+    @Test fun prefersExactFormatAndColorSpacePair() {
+        val sameFormatDifferentColorSpace = VulkanSwapchainPolicy.SurfaceFormat(44, 1)
+        val exactPair = VulkanSwapchainPolicy.SurfaceFormat(44, 2)
+        val capabilities = support().copy(formats = listOf(sameFormatDifferentColorSpace, exactPair))
+        val plan = VulkanSwapchainPolicy.choose(capabilities, 640, 480, listOf(exactPair))!!
+        assertEquals(exactPair, plan.format)
+    }
+
     @Test fun rejectsMissingRequiredUsageAndAcceptsMailboxOnlySupport() {
         assertNull(VulkanSwapchainPolicy.choose(support(usage = 0x1), 640, 480, emptyList()))
         val mailboxOnly = VulkanSwapchainPolicy.choose(
@@ -66,6 +80,14 @@ class VulkanSwapchainPolicyTest {
         )
         assertNotNull(mailboxOnly)
         assertEquals(VulkanSwapchainPolicy.PresentMode.MAILBOX, mailboxOnly?.presentMode)
+    }
+
+    @Test fun rejectsNoSupportedPresentMode() {
+        assertNull(VulkanSwapchainPolicy.choose(support(modes = emptySet()), 640, 480, emptyList()))
+        assertNull(VulkanSwapchainPolicy.choose(
+            support(modes = setOf(VulkanSwapchainPolicy.PresentMode.IMMEDIATE)),
+            640, 480, emptyList()
+        ))
     }
 
     @Test fun rejectsInvalidCountsExtentsAndEmptyFormats() {

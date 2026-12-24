@@ -13,7 +13,7 @@ Milestones are evidence-gated. A feature is not marked complete until implementa
 | M007 | Enforced particle and simulation budgets | Implemented; CI #282 passed |
 | M008 | GLES2 render-target scaling and display-aware frame pacing | Implemented; CI #285 passed; hardware validation pending |
 | M009 | Preview backend boundary, Vulkan inventory and Android surface diagnostics | Implemented; CI #294 passed; physical-device validation pending |
-| M010 | Minimal Vulkan swapchain smoke renderer | In progress: pure Kotlin swapchain policy planner added; corrected tests passed CI #296; fixed-extent and overflow hardening underway; no Vulkan objects/renderer yet |
+| M010 | Minimal Vulkan swapchain smoke renderer | In progress: pure Kotlin policy planner and fixed-extent/overflow guards pass CI #297; no native swapchain/renderer yet |
 | M011 | Image import, glyph rendering, textures and material system | Planned |
 | M012 | Timeline, keyframes, deterministic animation and export pipeline | Planned |
 | M013 | Optional online catalog/download/sync with offline resilience | Planned |
@@ -41,18 +41,18 @@ Implemented profile-driven off-screen RGBA framebuffer rendering and texture com
 
 ### M009 — Vulkan inventory and Android Surface diagnostics
 
-Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Kotlin snapshot and lifecycle tests cover invalid capabilities, stale probe results, destruction/recreation and detach invalidation. CI #294 includes the additional regression tests for missing graphics/swapchain support and unsupported surfaces. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148).
+Added native JNI inventory and a separate Android SurfaceView diagnostic path. The native probe creates a temporary VkSurfaceKHR, checks graphics and presentation support per queue family, and queries surface capabilities, formats and present modes. Kotlin snapshot and lifecycle tests cover invalid capabilities, stale probe results, destruction/recreation and detach invalidation. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51448476148).
 
 No swapchain or Vulkan renderer exists yet. GLES2 remains the only selectable renderer; physical-device validation is pending.
 
-### M010 CI correction
+### M010 — swapchain policy foundation
 
-Android CI #296 passed on `507141ffabd2ed69c982f35c372caa0f30d787ea`, including native CTest, Kotlin unit tests, debug APK assembly and artifact upload. This verifies the MAILBOX-only test correction; it does not verify Vulkan rendering.
+Android CI #297 passed on `58890bc4724be59e3eeadc5c7bcccc5af8a4959e`: [workflow](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51473196878). Native CMake/CTest, Kotlin unit tests, Android debug APK assembly and artifact upload passed. The pure Kotlin planner models supported format/color-space pairs, MAILBOX/FIFO selection, image-count limits, fixed/clamped extents, usage flags and composite alpha. This is policy logic only; it does not call Vulkan or create native resources.
 
 ## Next engineering sequence
 
-1. Implement a dedicated Vulkan render thread and safe VkDevice/swapchain lifecycle.
-2. Present a minimal clear frame, then a triangle, with robust Surface/device-loss recovery.
-3. Add deterministic swapchain/device-selection tests and preserve GLES2 fallback.
+1. Implement and test the native adapter from live Vulkan surface capabilities to the policy model, including variable-extent sentinel handling.
+2. Implement dedicated Vulkan render-thread and swapchain lifecycle with safe Surface/device-loss recovery.
+3. Present a minimal clear frame, then a triangle, with GLES2 fallback preserved.
 4. Validate on actual Android hardware before enabling Vulkan.
 5. Continue image import, glyph rendering, textures/materials, timeline and export.

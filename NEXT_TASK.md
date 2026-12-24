@@ -1,17 +1,17 @@
 # Next Task
 
-## M010 — minimal Vulkan smoke renderer
+## M010 — native swapchain integration (not yet started)
 
-**Latest passing CI:** [Android CI #296 passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51467106260) on `507141ffabd2ed69c982f35c372caa0f30d787ea`. The corrected MAILBOX-only regression is verified. Continue hardening policy tests before native swapchain integration.
+**Latest passing CI:** [Android CI #297 passed](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51473196878) on `58890bc4724be59e3eeadc5c7bcccc5af8a4959e`. The pure Kotlin policy planner's fixed-extent and overflow guards are verified.
 
-M009 loader/device inventory and Android Surface-specific diagnostics are implemented. Android CI #294 passed on `56c7abb5ab25dd13e7f9e782860bac71e4caabd4`. Continue with the first actual Vulkan rendering path; diagnostics alone do not make Vulkan an available renderer.
+### Immediate engineering sequence
 
-- Keep Vulkan rendering on a dedicated thread with explicit ownership of VkInstance, VkDevice, queues, VkSurfaceKHR and swapchain resources.
-- Select only a physical device with graphics and presentation queues, VK_KHR_swapchain, supported formats/modes and required image usage.
-- Create a swapchain from the live Android Surface; handle resize, rotation, pause/resume, Surface loss and device loss.
-- Present a minimal clear-color frame, then a triangle; do not wire scene rendering until the smoke path is stable.
-- Add deterministic tests for device/queue selection, swapchain parameter choice and lifecycle transitions.
-- Preserve GLES2 as active renderer and fallback until physical-device tests pass.
+1. Add a native capability adapter that maps live `VkSurfaceCapabilitiesKHR`, `VkSurfaceFormatKHR` and present-mode values into a validated policy snapshot. Explicitly model Vulkan's variable-extent sentinel instead of treating it as a real pixel size.
+2. Add deterministic adapter tests for format/color-space pairs, image usage, composite alpha, min/max image counts and extent sentinel handling.
+3. Implement dedicated render-thread ownership for VkInstance, VkDevice, queues, VkSurfaceKHR and swapchain resources. Keep Surface lifetime synchronized with native-window ownership.
+4. Create/destroy/recreate the swapchain on resize, rotation, pause/resume, Surface loss and device loss.
+5. Present a minimal clear-color frame, then a triangle. Do not connect full scene rendering or activate Vulkan as the default renderer yet.
+6. Preserve GLES2 as active renderer and fallback until physical-device tests pass.
 
 ## M011 — scene rendering on Vulkan
 
@@ -20,5 +20,5 @@ After M010 smoke validation, incrementally add the existing scene graph and part
 ## Hardware validation
 
 - Confirm the physical test device before claiming device support.
-- Validate EGL context recreation, render-target orientation, blending, pause/resume, rotation, frame pacing, memory, battery and thermal behavior.
+- Validate context/surface recreation, render-target orientation, blending, pause/resume, rotation, frame pacing, memory, battery and thermal behavior.
 - No signed release APK exists yet.
