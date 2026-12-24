@@ -236,6 +236,11 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
     //  formatCount, modeCount, minImages, maxImages, currentW, currentH,
     //  minW, minH, maxW, maxH, usageFlags, compositeAlphaFlags]
     jlong values[19] = {};
+    // Bounded, serialized VkSurfaceFormatKHR and VkPresentModeKHR details follow
+    // the stable 19-value capability header. The policy layer never guesses these.
+    constexpr std::uint32_t kMaxSerializedSurfaceEntries = 256;
+    std::vector<VkSurfaceFormatKHR> selectedFormats;
+    std::vector<VkPresentModeKHR> selectedPresentModes;
     if (javaSurface == nullptr) {
         jlongArray result = env->NewLongArray(19);
         if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
@@ -319,6 +324,35 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                 const bool modesQueried =
                                     vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &modeCount, nullptr) == VK_SUCCESS;
 
+                                // Fetch the actual surface contracts, not just their counts.
+                                // Cap serialized results to keep the JNI payload bounded.
+                                std::vector<VkSurfaceFormatKHR> surfaceFormats;
+                                if (formatsQueried && formatCount > 0) {
+                                    const std::uint32_t requested = std::min(formatCount, kMaxSerializedSurfaceEntries);
+                                    surfaceFormats.resize(requested);
+                                    std::uint32_t returned = requested;
+                                    const VkResult formatResult = vkGetPhysicalDeviceSurfaceFormatsKHR(
+                                        device, surface, &returned, surfaceFormats.data());
+                                    if (formatResult == VK_SUCCESS || formatResult == VK_INCOMPLETE) {
+                                        surfaceFormats.resize(std::min(returned, requested));
+                                    } else {
+                                        surfaceFormats.clear();
+                                    }
+                                }
+                                std::vector<VkPresentModeKHR> surfacePresentModes;
+                                if (modesQueried && modeCount > 0) {
+                                    const std::uint32_t requested = std::min(modeCount, kMaxSerializedSurfaceEntries);
+                                    surfacePresentModes.resize(requested);
+                                    std::uint32_t returned = requested;
+                                    const VkResult modeResult = vkGetPhysicalDeviceSurfacePresentModesKHR(
+                                        device, surface, &returned, surfacePresentModes.data());
+                                    if (modeResult == VK_SUCCESS || modeResult == VK_INCOMPLETE) {
+                                        surfacePresentModes.resize(std::min(returned, requested));
+                                    } else {
+                                        surfacePresentModes.clear();
+                                    }
+                                }
+
                                 // Score every physical device and retain the strongest complete/partial
                                 // presentation candidate. Do not stop at the first swapchain-capable
                                 // device: hybrid-GPU systems may expose different queue/surface support.
@@ -327,18 +361,20 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                     (graphics ? 16 : 0) |
                                     (present ? 8 : 0) |
                                     (hasSurfaceCapabilities ? 4 : 0) |
-                                    (formatsQueried && formatCount > 0 ? 2 : 0) |
-                                    (modesQueried && modeCount > 0 ? 1 : 0);
+                                    (!surfaceFormats.empty() ? 2 : 0) |
+                                    (!surfacePresentModes.empty() ? 1 : 0);
                                 if (score > bestSurfaceScore) {
                                     bestSurfaceScore = score;
                                     values[3] = graphics ? 1 : 0;
                                     values[4] = present ? 1 : 0;
                                     values[5] = hasSwapchain ? 1 : 0;
                                     values[6] = (present && hasSurfaceCapabilities &&
-                                                 formatsQueried && formatCount > 0 &&
-                                                 modesQueried && modeCount > 0) ? 1 : 0;
-                                    values[7] = formatsQueried ? static_cast<jlong>(formatCount) : 0;
-                                    values[8] = modesQueried ? static_cast<jlong>(modeCount) : 0;
+                                                 !surfaceFormats.empty() &&
+                                                 !surfacePresentModes.empty()) ? 1 : 0;
+                                    values[7] = static_cast<jlong>(surfaceFormats.size());
+                                    values[8] = static_cast<jlong>(surfacePresentModes.size());
+                                    selectedFormats = surfaceFormats;
+                                    selectedPresentModes = surfacePresentModes;
                                     values[9] = hasSurfaceCapabilities ?
                                         static_cast<jlong>(capabilities.minImageCount) : 0;
                                     values[10] = hasSurfaceCapabilities ?
@@ -371,8 +407,28 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
     if (instance != VK_NULL_HANDLE) vkDestroyInstance(instance, nullptr);
     ANativeWindow_release(window);
 
-    jlongArray result = env->NewLongArray(19);
-    if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
+    // Snapshot layout: [19 capability values, formatCount, presentModeCount,
+    // (format,colorSpace)*, presentMode*]. Counts reflect the bounded payload.
+    const jsize formatEntries = static_cast<jsize>(selectedFormats.size());
+    const jsize modeEntries = static_cast<jsize>(selectedPresentModes.size());
+    const jsize snapshotSize = 21 + formatEntries * 2 + modeEntries;
+    jlongArray result = env->NewLongArray(snapshotSize);
+    if (result == nullptr) return nullptr;
+    env->SetLongArrayRegion(result, 0, 19, values);
+    const jlong counts[2] = {formatEntries, modeEntries};
+    env->SetLongArrayRegion(result, 19, 2, counts);
+    std::vector<jlong> details;
+    details.reserve(static_cast<std::size_t>(formatEntries) * 2U + static_cast<std::size_t>(modeEntries));
+    for (const auto& format : selectedFormats) {
+        details.push_back(static_cast<jlong>(format.format));
+        details.push_back(static_cast<jlong>(format.colorSpace));
+    }
+    for (const auto mode : selectedPresentModes) {
+        details.push_back(static_cast<jlong>(mode));
+    }
+    if (!details.empty()) {
+        env->SetLongArrayRegion(result, 21, static_cast<jsize>(details.size()), details.data());
+    }
     return result;
 }
 
