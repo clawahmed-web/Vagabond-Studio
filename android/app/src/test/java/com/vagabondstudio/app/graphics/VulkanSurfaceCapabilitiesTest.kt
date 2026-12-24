@@ -14,7 +14,7 @@ class VulkanSurfaceCapabilitiesTest {
         usage: Long = 0x7,
         alpha: Long = 0xF
     ) = longArrayOf(1,1,2,1,1,1,1,2,3,2,4,currentWidth,currentHeight,
-        minWidth,minHeight,maxWidth,maxHeight,usage,alpha)
+        minWidth,minHeight,maxWidth,maxHeight,usage,alpha,0,0)
 
     @Test fun parsesSuccessfulSurfacePresentationCandidate() {
         val result = VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot())
@@ -65,7 +65,7 @@ class VulkanSurfaceCapabilitiesTest {
 
     @Test fun rejectsMissingSurfaceOrPresentQueue() {
         val noSurface = snapshot().also { it[1] = 0 }
-        val noPresent = snapshot().also { it[4] = 0 }
+        val noPresent = snapshot().also { it[4] = 0; it[20] = -1 }
         assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noSurface)!!.presentationCandidate)
         assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noPresent)!!.presentationCandidate)
     }
@@ -78,10 +78,28 @@ class VulkanSurfaceCapabilitiesTest {
     }
 
     @Test fun rejectsMissingGraphicsQueueOrSwapchainExtension() {
-        val noGraphics = snapshot().also { it[3] = 0 }
+        val noGraphics = snapshot().also { it[3] = 0; it[19] = -1 }
         val noSwapchain = snapshot().also { it[5] = 0 }
         assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noGraphics)!!.presentationCandidate)
         assertFalse(VulkanSurfaceCapabilities.fromNativeSnapshot(noSwapchain)!!.presentationCandidate)
+    }
+
+
+    @Test fun retainsDistinctGraphicsAndPresentQueueFamilyIndices() {
+        val result = VulkanSurfaceCapabilities.fromNativeSnapshot(
+            snapshot().also { it[19] = 3; it[20] = 7 }
+        )
+        assertNotNull(result)
+        assertEquals(3, result!!.graphicsQueueFamilyIndex)
+        assertEquals(7, result.presentQueueFamilyIndex)
+        assertTrue(result.presentationCandidate)
+    }
+
+    @Test fun rejectsQueueFlagsWithoutMatchingFamilyIndices() {
+        val missingGraphicsIndex = snapshot().also { it[19] = -1 }
+        val missingPresentIndex = snapshot().also { it[20] = -1 }
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(missingGraphicsIndex))
+        assertNull(VulkanSurfaceCapabilities.fromNativeSnapshot(missingPresentIndex))
     }
 
     @Test fun rejectsSurfaceMarkedUnsupportedEvenWhenCountsArePresent() {
