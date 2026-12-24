@@ -100,6 +100,13 @@ internal object VulkanSurfacePolicyAdapter {
     ): VulkanSwapchainPolicy.Support? {
         if (!capabilities.presentationCandidate || formats.isEmpty() || presentModes.isEmpty()) return null
         if (capabilities.minImageCount < 1 || capabilities.maxImageCount < 0) return null
+
+        // Reject an impossible render-target contract at the adapter boundary rather
+        // than passing contradictory support data into the later swapchain planner.
+        if (requiredUsageFlags == 0 ||
+            (requiredUsageFlags and capabilities.supportedUsageFlags) != requiredUsageFlags) return null
+        if (capabilities.supportedCompositeAlphaFlags and 0xF == 0) return null
+
         return VulkanSwapchainPolicy.Support(
             minImageCount = capabilities.minImageCount,
             maxImageCount = capabilities.maxImageCount,
