@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — M010 native adapter compile fix
+
+- CI #299 compiled native CMake/CTest successfully but Kotlin compilation failed because a public data class exposed the internal `VulkanSwapchainPolicy` type in its constructor.
+- Changed `VulkanSurfaceCapabilities` to internal visibility, matching its module-only policy adapter dependency.
+- The correction awaits a new CI run; no build/test pass is claimed for this correction.
+
 ## 2026-12-24 — M010 native surface capability adapter submitted
 
 - Added 19-field JNI surface diagnostic snapshot for current extent, min/max image extents, supported image usage and composite-alpha flags.

@@ -1,7 +1,7 @@
 package com.vagabondstudio.app.graphics
 
 /** Surface-specific Vulkan presentation result; diagnostic only, never renderer activation. */
-data class VulkanSurfaceCapabilities(
+internal data class VulkanSurfaceCapabilities(
     val instanceCreated: Boolean,
     val surfaceCreated: Boolean,
     val physicalDeviceCount: Int,
