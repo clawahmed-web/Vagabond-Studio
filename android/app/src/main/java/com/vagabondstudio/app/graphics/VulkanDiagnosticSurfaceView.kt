@@ -11,7 +11,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Opt-in, isolated SurfaceView used only to inspect Vulkan presentation support. */
-class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
+internal class VulkanDiagnosticSurfaceView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     private val onResult: (VulkanSurfaceCapabilities?, String) -> Unit

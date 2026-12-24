@@ -1,10 +1,10 @@
 # Changelog
 
-## 2026-12-24 — M010 native adapter compile fix
+## 2026-12-24 — M010 native adapter visibility correction
 
-- CI #299 compiled native CMake/CTest successfully but Kotlin compilation failed because a public data class exposed the internal `VulkanSwapchainPolicy` type in its constructor.
-- Changed `VulkanSurfaceCapabilities` to internal visibility, matching its module-only policy adapter dependency.
-- The correction awaits a new CI run; no build/test pass is claimed for this correction.
+- CI #300 passed native CMake/CTest but Kotlin compilation failed because the public `VulkanDiagnosticSurfaceView` constructor exposed the now-internal `VulkanSurfaceCapabilities` callback type.
+- Made the diagnostic view internal as well, keeping the capability model and its consumer inside the Android app module.
+- The correction awaits a new CI run; no build/test pass is claimed.
 
 ## 2026-12-24 — M010 native surface capability adapter submitted
 

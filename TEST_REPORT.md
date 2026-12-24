@@ -1,13 +1,19 @@
 # Test Report
 
-## Latest attempted CI — native capability adapter
+## Latest attempted CI — native capability adapter visibility correction
+
+- Commit: `aa98f57c25e707a458ab4162fadcb985be8c50a9`.
+- Workflow: [Android CI #300](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51519633542).
+- Native CMake/CTest: passed.
+- Kotlin compilation/unit tests: failed at compile time. After making `VulkanSurfaceCapabilities` internal, the public `VulkanDiagnosticSurfaceView` constructor still exposed that internal type in its callback parameter.
+- APK assembly and artifact upload were skipped.
+- Corrected the visibility at the owning view boundary by making `VulkanDiagnosticSurfaceView` internal as well. This correction awaits CI.
+
+## Earlier adapter attempt
 
 - Commit: `ab56e059d9d5fc53ee9e7d5e5b369a64edd8aa40`.
 - Workflow: [Android CI #299](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/51519213398).
-- Native CMake/CTest: passed.
-- Kotlin compilation/unit tests: failed at compile time. `VulkanSurfaceCapabilities` was public while its constructor exposed internal `VulkanSwapchainPolicy` types.
-- APK assembly and artifact upload were skipped.
-- Corrected by making the capability data class internal; the correction is awaiting CI.
+- Native CMake/CTest passed; Kotlin compilation failed because the public capability model exposed internal policy types.
 
 ## Latest fully verified CI — expanded M010 policy tests
 
