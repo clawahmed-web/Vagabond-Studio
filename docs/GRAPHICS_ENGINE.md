@@ -21,6 +21,8 @@ The Android app now includes a real `GLSurfaceView` renderer using OpenGL ES 2.0
 - The Activity clears its preview reference only when the released view is still the currently registered instance, avoiding an older view release clearing a newer preview.
 - Keeps the GLES 2 feature optional at manifest level so the package is not filtered solely by that declaration.
 
+The active GLES context is also queried on the GL thread for its reported API version, vendor, renderer, shading-language version, maximum texture size, vertex-attribute count, varying-vector count, fragment-uniform-vector count, combined texture-unit count and extension count. The current preview status surfaces a compact subset of these observed limits. This is a diagnostic inventory only: it does not select Vulkan, classify devices by brand, or claim that adaptive quality telemetry is complete.
+
 The renderer consumes immutable scene snapshots and resolves parent-child world matrices once per frame. It supports first-pass user-authored layer types, per-layer transforms, opacity, tint and blend modes. It still does not implement imported textures, off-screen render targets or export.
 
 ## 4. Vulkan path
@@ -84,3 +86,13 @@ The native test suite also exercises full-capacity behavior (including the absen
 ## JNI handle and buffer safety
 
 Particle handles are positive opaque IDs. Allocation wraps safely at the signed JNI handle limit and skips IDs that are still live, so a counter rollover cannot silently replace another emitter. A failed native allocation returns handle zero; C++ exceptions are contained at the JNI boundary. Update rejects non-positive/stale handles and non-direct or undersized buffers before writing, while destroy treats invalid handles as a no-op. The registry remains mutex-protected because lifecycle calls and renderer updates cross the JNI boundary.
+
+
+## Renderer selection and fallback boundary
+
+The preview now evaluates a small backend-selection policy against the actual current EGL context before compiling the preview program. The only selectable backend is the implemented GLES 2.0 path. Missing or incompatible contexts produce an explicit no-backend diagnostic instead of a false success state. A Vulkan preference is deliberately mapped to GLES 2.0 with a visible fallback reason because no Vulkan renderer exists yet. This is a policy boundary and regression-tested fallback contract, not multi-backend rendering or Vulkan support.
+
+
+## Backend status
+
+The active renderer remains GLES2 on GLSurfaceView, including the M008 off-screen render-target path. `PreviewBackendController` now defines the UI-facing command and lifecycle boundary, but no Vulkan surface, loader/device probe, swapchain, or Vulkan rendering path exists yet.

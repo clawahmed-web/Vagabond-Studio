@@ -105,3 +105,8 @@ Remote access is limited to explicit catalog, download and update workflows over
 ## 10. Observability
 
 Use structured logs with privacy-conscious redaction. Record backend selection, capability tier, frame-time aggregates, memory-pressure events and recoverable export failures. Do not log imported image contents, personal file paths or sensitive user content.
+
+
+## Preview backend boundary
+
+The UI-facing preview contract is `PreviewBackendController`. The current implementation is `StudioGlSurfaceView` using OpenGL ES 2.0. The contract separates scene/quality/lifecycle commands from the concrete Android surface; it is not a Vulkan implementation. A future Vulkan backend requires its own native-window surface lifecycle and render thread. See [Vulkan readiness](VULKAN_READINESS.md).

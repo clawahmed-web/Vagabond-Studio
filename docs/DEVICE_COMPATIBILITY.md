@@ -42,3 +42,8 @@ For every tested device, record:
 - Selected backend and quality profile.
 - Installation, launch, editor, import, save, export and thermal results.
 - Known limitations and reproducible failures.
+
+
+## Vulkan status
+
+Vulkan is not implemented and must not be inferred from Android API level or device branding. The app continues to use GLES2 when a compatible live context exists. Future Vulkan selection requires runtime loader/device/queue/surface/format validation and physical-device tests; otherwise the renderer must fall back to GLES2.

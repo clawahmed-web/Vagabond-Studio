@@ -38,11 +38,18 @@ import kotlinx.coroutines.delay
 import com.vagabondstudio.app.editor.SceneEditOutcome
 import com.vagabondstudio.app.editor.SceneEditorState
 import com.vagabondstudio.app.graphics.StudioGlSurfaceView
+import com.vagabondstudio.app.graphics.PreviewBackendController
+import com.vagabondstudio.app.graphics.GlRuntimeCapabilities
+import com.vagabondstudio.app.graphics.VulkanDiagnosticSurfaceView
 import com.vagabondstudio.app.model.SceneBlendMode
 import com.vagabondstudio.app.model.SceneDocument
 import com.vagabondstudio.app.model.SceneNode
 import com.vagabondstudio.app.model.SceneNodeType
 import com.vagabondstudio.app.quality.QualityProfile
+import com.vagabondstudio.app.quality.AndroidRuntimeTelemetry
+import com.vagabondstudio.app.quality.QualityManager
+import com.vagabondstudio.app.quality.QualityRequest
+import com.vagabondstudio.app.quality.QualityHysteresis
 import com.vagabondstudio.app.storage.ProjectCatalog
 import com.vagabondstudio.app.storage.SceneProjectStore
 import java.io.File
@@ -51,7 +58,7 @@ import kotlin.math.roundToInt
 import com.vagabondstudio.app.quality.budget
 
 class MainActivity : ComponentActivity() {
-    private var previewView: StudioGlSurfaceView? = null
+    private var previewView: PreviewBackendController? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,11 +81,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        previewView?.onResume()
+        previewView?.resumeRendering()
     }
 
     override fun onPause() {
-        previewView?.onPause()
+        previewView?.pauseRendering()
         super.onPause()
     }
 
@@ -98,13 +105,25 @@ private external fun nativeEngineStatus(): String
 private fun StudioHome(
     engineStatus: String,
     projectStore: SceneProjectStore,
-    onPreviewCreated: (StudioGlSurfaceView) -> Unit,
-    onPreviewReleased: (StudioGlSurfaceView) -> Unit
+    onPreviewCreated: (PreviewBackendController) -> Unit,
+    onPreviewReleased: (PreviewBackendController) -> Unit
 ) {
     var automaticQuality by remember { mutableStateOf(true) }
     var selectedProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
     var graphicsStatus by remember { mutableStateOf("Starting OpenGL ES preview…") }
+    var showVulkanSurfaceProbe by remember { mutableStateOf(false) }
+    var vulkanSurfaceStatus by remember { mutableStateOf("Not tested; Vulkan renderer is not implemented.") }
+    var averageFrameTimeMs by remember { mutableStateOf<Double?>(null) }
+    var glCapabilities by remember { mutableStateOf<GlRuntimeCapabilities?>(null) }
     val context = LocalContext.current
+    val runtimeTelemetry = remember(context) { AndroidRuntimeTelemetry(context) }
+    var runtimeSnapshot by remember(context) { mutableStateOf(runtimeTelemetry.snapshot(null, null)) }
+    LaunchedEffect(averageFrameTimeMs, glCapabilities) {
+        while (true) {
+            runtimeSnapshot = runtimeTelemetry.snapshot(glCapabilities, averageFrameTimeMs)
+            delay(2_000)
+        }
+    }
     val sessionPreferences = remember(context) {
         context.getSharedPreferences("vagabond_session", Context.MODE_PRIVATE)
     }
@@ -133,7 +152,7 @@ private fun StudioHome(
         )
     }
     var editorState by remember { mutableStateOf(SceneEditorState(initialScene)) }
-    var activePreview by remember { mutableStateOf<StudioGlSurfaceView?>(null) }
+    var activePreview by remember { mutableStateOf<PreviewBackendController?>(null) }
     LaunchedEffect(editorState.scene, activePreview) {
         activePreview?.updateScene(editorState.scene)
     }
@@ -235,7 +254,23 @@ private fun StudioHome(
             }
         }
     }
-    val budget = selectedProfile.budget()
+    val qualityRequest = if (automaticQuality) QualityRequest.Automatic else QualityRequest.Manual(selectedProfile)
+    val qualityHysteresis = remember { QualityHysteresis(QualityProfile.BALANCED) }
+    var effectiveProfile by remember { mutableStateOf(QualityProfile.BALANCED) }
+    LaunchedEffect(qualityRequest, runtimeSnapshot) {
+        val candidate = QualityManager.recommend(qualityRequest, runtimeSnapshot)
+        val emergency = runtimeSnapshot.thermalPressure == com.vagabondstudio.app.quality.ThermalPressure.SEVERE ||
+            runtimeSnapshot.availableMemoryMb < 180
+        effectiveProfile = if (automaticQuality) {
+            qualityHysteresis.update(candidate, emergency)
+        } else {
+            qualityHysteresis.force(candidate)
+        }
+    }
+    val budget = effectiveProfile.budget()
+    LaunchedEffect(activePreview, budget.maxParticles, budget.simulationUpdatesPerSecond, budget.renderScale, budget.targetFramesPerSecond) {
+        activePreview?.updateQualityBudget(budget.maxParticles, budget.simulationUpdatesPerSecond, budget.renderScale, budget.targetFramesPerSecond)
+    }
 
     fun openProject(projectId: String) {
         runCatching { projectStore.load(projectId) }
@@ -302,10 +337,28 @@ private fun StudioHome(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Live graphics preview", style = MaterialTheme.typography.titleMedium)
                 Text(graphicsStatus, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { showVulkanSurfaceProbe = !showVulkanSurfaceProbe }) {
+                    Text(if (showVulkanSurfaceProbe) "Hide Vulkan surface diagnostics" else "Test Vulkan Android surface")
+                }
+                Text(vulkanSurfaceStatus, style = MaterialTheme.typography.bodySmall)
+                if (showVulkanSurfaceProbe) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().height(96.dp),
+                        factory = { context -> VulkanDiagnosticSurfaceView(context) { result, summary ->
+                            vulkanSurfaceStatus = result?.let { probe -> "$summary · graphics queue #${probe.capabilities.graphicsQueueFamilyIndex} · present queue #${probe.capabilities.presentQueueFamilyIndex} · formats ${probe.formats.joinToString { format -> "${format.format}/${format.colorSpace}" }} · present modes ${probe.presentModes.joinToString { mode -> mode.name }}" } ?: summary
+                        } },
+                        onRelease = { it.releaseDiagnostic() }
+                    )
+                }
                 AndroidView(
                     modifier = Modifier.fillMaxWidth().height(250.dp),
                     factory = { context ->
-                        StudioGlSurfaceView(context) { status -> graphicsStatus = status }.also {
+                        StudioGlSurfaceView(
+                            context = context,
+                            onStatusChanged = { status -> graphicsStatus = status },
+                            onPerformanceSample = { sample -> averageFrameTimeMs = sample },
+                            onCapabilitiesChanged = { capabilities -> glCapabilities = capabilities }
+                        ).also {
                             activePreview = it
                             onPreviewCreated(it)
                             it.onResume()
@@ -678,8 +731,8 @@ private fun StudioHome(
                         Text(if (automaticQuality) "Auto ✓" else "Auto")
                     }
                     Text(
-                        if (automaticQuality) "Startup Balanced profile"
-                        else "Manual profile selected",
+                        if (automaticQuality) "Auto · " + effectiveProfile.name.lowercase().replaceFirstChar { it.uppercase() }
+                        else "Manual · " + effectiveProfile.name.lowercase().replaceFirstChar { it.uppercase() },
                         modifier = Modifier.weight(2f),
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -704,11 +757,16 @@ private fun StudioHome(
                     }
                 }
                 Text(
-                    "${budget.maxParticles} particle budget · ${(budget.renderScale * 100).toInt()}% render scale · ${budget.targetFramesPerSecond} FPS target",
+                    "Active enforced preview budget: ≤${budget.maxParticles} particles · ${(budget.renderScale * 100).toInt()}% render scale · ${budget.targetFramesPerSecond} FPS",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    "Budgets are provisional. Live device telemetry and automatic adaptation are not connected yet.",
+                    "Live: " + (averageFrameTimeMs?.let { String.format("%.1f ms / %d FPS", it, (1000.0 / it).toInt()) } ?: "collecting frame samples") +
+                        " · ${runtimeSnapshot.availableMemoryMb} MB available · thermal ${runtimeSnapshot.thermalPressure.name.lowercase()}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    "Auto quality uses observed GLES limits, available memory, rolling GL frame time and Android thermal status. Manual profiles remain subject to emergency safety caps.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

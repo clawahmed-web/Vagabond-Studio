@@ -33,8 +33,17 @@ internal class NativeParticleBridge {
         spreadRadians: Float
     ): Long
 
+    /** Changes the live simulation cap without recreating or resetting its emitter. */
+    external fun setMaxParticles(handle: Long, maxParticles: Int)
+
     /** Writes x/y/opacity triples into [snapshot] and returns the number of particles written. */
     external fun updateInto(handle: Long, deltaSeconds: Float, snapshot: FloatBuffer): Int
 
     external fun destroy(handle: Long)
+
+    /** Returns the native Vulkan loader/device inventory; no Android surface is created. */
+    external fun probeVulkanCapabilities(): LongArray
+
+    /** Probes Vulkan presentation support for a live Android Surface; handles are released before returning. */
+    external fun probeVulkanSurface(surface: android.view.Surface): LongArray
 }

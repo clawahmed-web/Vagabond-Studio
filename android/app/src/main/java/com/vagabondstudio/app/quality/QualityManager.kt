@@ -11,7 +11,7 @@ enum class QualityProfile(val rank: Int) {
 }
 
 enum class GraphicsTier { ENTRY, MID, HIGH }
-enum class ThermalPressure { NONE, LIGHT, MODERATE, SEVERE }
+enum class ThermalPressure { NONE, LIGHT, MODERATE, SEVERE, UNKNOWN }
 
 data class RuntimeSnapshot(
     val graphicsTier: GraphicsTier,
@@ -49,7 +49,7 @@ object QualityManager {
                 QualityProfile.BALANCED
             } else baseline
             ThermalPressure.LIGHT -> if (baseline == QualityProfile.ULTRA) QualityProfile.HIGH else baseline
-            ThermalPressure.NONE, ThermalPressure.SEVERE -> baseline
+            ThermalPressure.NONE, ThermalPressure.UNKNOWN, ThermalPressure.SEVERE -> baseline
         }
 
         if (runtime.availableMemoryMb < 350) {
@@ -82,25 +82,25 @@ data class QualityBudget(
  */
 fun QualityProfile.budget(): QualityBudget = when (this) {
     QualityProfile.LOW -> QualityBudget(
-        maxParticles = 2_000,
+        maxParticles = 96,
         renderScale = 0.65f,
         targetFramesPerSecond = 30,
         simulationUpdatesPerSecond = 30
     )
     QualityProfile.BALANCED -> QualityBudget(
-        maxParticles = 8_000,
+        maxParticles = 256,
         renderScale = 0.80f,
         targetFramesPerSecond = 45,
         simulationUpdatesPerSecond = 45
     )
     QualityProfile.HIGH -> QualityBudget(
-        maxParticles = 20_000,
+        maxParticles = 768,
         renderScale = 1.0f,
         targetFramesPerSecond = 60,
         simulationUpdatesPerSecond = 60
     )
     QualityProfile.ULTRA -> QualityBudget(
-        maxParticles = 40_000,
+        maxParticles = 2_000,
         renderScale = 1.0f,
         targetFramesPerSecond = 60,
         simulationUpdatesPerSecond = 60
