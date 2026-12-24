@@ -14,6 +14,7 @@ class VulkanSurfaceProbeTest {
             1, 1, 1, 1, 1, 1, 1,
             formatCount.toLong(), modeCount.toLong(),
             2, 3, 1080, 2400, 1, 1, 4096, 4096, 0x7, 0xF,
+            0, 0,
             formatCount.toLong(), modeCount.toLong()
         )
         return header + formats + modes
@@ -48,20 +49,20 @@ class VulkanSurfaceProbeTest {
     }
 
     @Test fun rejectsCountsThatDoNotMatchCapabilityHeader() {
-        val mismatched = snapshot().also { it[19] = 1 }
+        val mismatched = snapshot().also { it[21] = 1 }
         assertNull(VulkanSurfaceProbe.fromNativeSnapshot(mismatched))
-        val negative = snapshot().also { it[20] = -1 }
+        val negative = snapshot().also { it[22] = -1 }
         assertNull(VulkanSurfaceProbe.fromNativeSnapshot(negative))
-        val excessive = snapshot().also { it[19] = 257 }
+        val excessive = snapshot().also { it[21] = 257 }
         assertNull(VulkanSurfaceProbe.fromNativeSnapshot(excessive))
     }
 
     @Test fun rejectsInvalidUnsignedVulkanValues() {
-        val invalidFormat = snapshot().also { it[21] = -1 }
+        val invalidFormat = snapshot().also { it[23] = -1 }
         assertNull(VulkanSurfaceProbe.fromNativeSnapshot(invalidFormat))
-        val invalidColorSpace = snapshot().also { it[22] = 0x1_0000_0000L }
+        val invalidColorSpace = snapshot().also { it[24] = 0x1_0000_0000L }
         assertNull(VulkanSurfaceProbe.fromNativeSnapshot(invalidColorSpace))
-        val invalidMode = snapshot().also { it[25] = -1 }
+        val invalidMode = snapshot().also { it[27] = -1 }
         assertNull(VulkanSurfaceProbe.fromNativeSnapshot(invalidMode))
     }
 
@@ -72,6 +73,22 @@ class VulkanSurfaceProbeTest {
         assertNotNull(result)
         assertEquals(listOf(1000, 2), result!!.rawPresentModes)
         assertEquals(setOf(VulkanSwapchainPolicy.PresentMode.FIFO), result.presentModes)
+    }
+
+    @Test fun exposesSelectedQueueFamiliesAndAllowsSplitQueues() {
+        val unified = VulkanSurfaceProbe.fromNativeSnapshot(snapshot())!!
+        assertEquals(0, unified.capabilities.graphicsQueueFamilyIndex)
+        assertEquals(0, unified.capabilities.presentQueueFamilyIndex)
+        val split = snapshot().also { it[19] = 2; it[20] = 5 }
+        val splitResult = VulkanSurfaceProbe.fromNativeSnapshot(split)
+        assertNotNull(splitResult)
+        assertEquals(2, splitResult!!.capabilities.graphicsQueueFamilyIndex)
+        assertEquals(5, splitResult.capabilities.presentQueueFamilyIndex)
+    }
+
+    @Test fun rejectsInconsistentOrInvalidQueueFamilyIndices() {
+        assertNull(VulkanSurfaceProbe.fromNativeSnapshot(snapshot().also { it[19] = -1 }))
+        assertNull(VulkanSurfaceProbe.fromNativeSnapshot(snapshot().also { it[20] = 0x1_0000_0000L }))
     }
 
     @Test fun rejectsPayloadWithoutKnownPolicyPresentMode() {

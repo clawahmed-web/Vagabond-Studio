@@ -7,6 +7,9 @@ internal data class VulkanSurfaceCapabilities(
     val physicalDeviceCount: Int,
     val graphicsQueueAvailable: Boolean,
     val presentQueueAvailable: Boolean,
+    /** Null means the native probe found no usable queue family for this role. */
+    val graphicsQueueFamilyIndex: Int? = 0,
+    val presentQueueFamilyIndex: Int? = 0,
     val swapchainExtensionAvailable: Boolean,
     val surfaceSupported: Boolean,
     val formatCount: Int,
@@ -23,7 +26,8 @@ internal data class VulkanSurfaceCapabilities(
 ) {
     val presentationCandidate: Boolean
         get() = instanceCreated && surfaceCreated && physicalDeviceCount > 0 &&
-            graphicsQueueAvailable && presentQueueAvailable && swapchainExtensionAvailable &&
+            graphicsQueueAvailable && presentQueueAvailable &&
+            graphicsQueueFamilyIndex != null && presentQueueFamilyIndex != null && swapchainExtensionAvailable &&
             surfaceSupported && formatCount > 0 && presentModeCount > 0
 
     fun summary(): String = when {
@@ -33,6 +37,7 @@ internal data class VulkanSurfaceCapabilities(
         !swapchainExtensionAvailable -> "No tested device exposed VK_KHR_swapchain"
         !graphicsQueueAvailable -> "No graphics queue found"
         !presentQueueAvailable -> "No queue can present to this Android surface"
+        graphicsQueueFamilyIndex == null || presentQueueFamilyIndex == null -> "Queue-family selection is incomplete"
         formatCount == 0 -> "Surface exposes no presentation formats"
         presentModeCount == 0 -> "Surface exposes no presentation modes"
         presentationCandidate -> "Android surface presentation capabilities detected; renderer not implemented"
@@ -40,7 +45,7 @@ internal data class VulkanSurfaceCapabilities(
     }
 
     companion object {
-        private const val SNAPSHOT_SIZE = 19
+        private const val SNAPSHOT_SIZE = 21
         private const val VARIABLE_EXTENT = -1L
 
         fun fromNativeSnapshot(snapshot: LongArray?): VulkanSurfaceCapabilities? {
@@ -65,12 +70,21 @@ internal data class VulkanSurfaceCapabilities(
             val maxHeight = dimension(16) ?: return null
             if (maxWidth < minWidth || maxHeight < minHeight) return null
 
+            if (snapshot[19] !in -1L..Int.MAX_VALUE.toLong() ||
+                snapshot[20] !in -1L..Int.MAX_VALUE.toLong()) return null
+            val graphicsFamily = snapshot[19].takeIf { it >= 0L }?.toInt()
+            val presentFamily = snapshot[20].takeIf { it >= 0L }?.toInt()
+            if ((snapshot[3] != 0L) != (graphicsFamily != null) ||
+                (snapshot[4] != 0L) != (presentFamily != null)) return null
+
             return VulkanSurfaceCapabilities(
                 instanceCreated = snapshot[0] != 0L,
                 surfaceCreated = snapshot[1] != 0L,
                 physicalDeviceCount = count(2),
                 graphicsQueueAvailable = snapshot[3] != 0L,
                 presentQueueAvailable = snapshot[4] != 0L,
+                graphicsQueueFamilyIndex = graphicsFamily,
+                presentQueueFamilyIndex = presentFamily,
                 swapchainExtensionAvailable = snapshot[5] != 0L,
                 surfaceSupported = snapshot[6] != 0L,
                 formatCount = count(7),

@@ -229,28 +229,30 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanCapabilitie
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
     JNIEnv* env, jobject, jobject javaSurface) {
-    // 0..10 preserve the original diagnostic fields. 11..18 expose the
-    // selected device's VkSurfaceCapabilitiesKHR values. UINT32_MAX currentExtent
-    // is encoded as -1 so Kotlin can distinguish Vulkan's variable-extent sentinel.
+    // 0..18 retain capability data; 19..20 carry selected queue-family indices.
+    // -1 means that no queue family of that role was found.
     // [instance, surface, devices, graphics, present, swapchain, supported,
     //  formatCount, modeCount, minImages, maxImages, currentW, currentH,
-    //  minW, minH, maxW, maxH, usageFlags, compositeAlphaFlags]
-    jlong values[19] = {};
+    //  minW, minH, maxW, maxH, usageFlags, compositeAlphaFlags,
+    //  graphicsQueueFamily, presentQueueFamily]
+    jlong values[21] = {};
+    values[19] = -1;
+    values[20] = -1;
     // Bounded, serialized VkSurfaceFormatKHR and VkPresentModeKHR details follow
     // the stable 19-value capability header. The policy layer never guesses these.
     constexpr std::uint32_t kMaxSerializedSurfaceEntries = 256;
     std::vector<VkSurfaceFormatKHR> selectedFormats;
     std::vector<VkPresentModeKHR> selectedPresentModes;
     if (javaSurface == nullptr) {
-        jlongArray result = env->NewLongArray(19);
-        if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
+        jlongArray result = env->NewLongArray(21);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 21, values);
         return result;
     }
 
     ANativeWindow* window = ANativeWindow_fromSurface(env, javaSurface);
     if (window == nullptr) {
-        jlongArray result = env->NewLongArray(19);
-        if (result != nullptr) env->SetLongArrayRegion(result, 0, 19, values);
+        jlongArray result = env->NewLongArray(21);
+        if (result != nullptr) env->SetLongArrayRegion(result, 0, 21, values);
         return result;
     }
 
@@ -302,17 +304,31 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                     vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, queues.data());
                                 }
 
-                                bool graphics = false;
-                                bool present = false;
+                                const std::uint32_t noQueueFamily = std::numeric_limits<std::uint32_t>::max();
+                                std::uint32_t graphicsQueueFamily = noQueueFamily;
+                                std::uint32_t presentQueueFamily = noQueueFamily;
                                 for (std::uint32_t index = 0; index < queueCount; ++index) {
                                     if (queues[index].queueCount == 0) continue;
-                                    if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) graphics = true;
-                                    VkBool32 supported = VK_FALSE;
-                                    if (vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface, &supported) == VK_SUCCESS &&
-                                        supported == VK_TRUE) {
-                                        present = true;
+                                    const bool supportsGraphics =
+                                        (queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0;
+                                    VkBool32 surfacePresent = VK_FALSE;
+                                    const bool supportsPresent =
+                                        vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface, &surfacePresent) == VK_SUCCESS &&
+                                        surfacePresent == VK_TRUE;
+                                    // Prefer one family that can do both jobs; otherwise retain
+                                    // the first valid family for each role independently.
+                                    if (supportsGraphics && graphicsQueueFamily == noQueueFamily) graphicsQueueFamily = index;
+                                    if (supportsPresent && presentQueueFamily == noQueueFamily) presentQueueFamily = index;
+                                    if (supportsGraphics && supportsPresent) {
+                                        graphicsQueueFamily = index;
+                                        presentQueueFamily = index;
+                                        break;
                                     }
                                 }
+                                const bool graphics = graphicsQueueFamily != noQueueFamily;
+                                const bool present = presentQueueFamily != noQueueFamily;
+                                const bool unifiedQueueFamily = graphics && present &&
+                                    graphicsQueueFamily == presentQueueFamily;
 
                                 VkSurfaceCapabilitiesKHR capabilities{};
                                 const bool hasSurfaceCapabilities =
@@ -362,12 +378,15 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                     (present ? 8 : 0) |
                                     (hasSurfaceCapabilities ? 4 : 0) |
                                     (!surfaceFormats.empty() ? 2 : 0) |
-                                    (!surfacePresentModes.empty() ? 1 : 0);
+                                    (!surfacePresentModes.empty() ? 1 : 0) |
+                                    (unifiedQueueFamily ? 64 : 0);
                                 if (score > bestSurfaceScore) {
                                     bestSurfaceScore = score;
                                     values[3] = graphics ? 1 : 0;
                                     values[4] = present ? 1 : 0;
                                     values[5] = hasSwapchain ? 1 : 0;
+                                    values[19] = graphics ? static_cast<jlong>(graphicsQueueFamily) : -1;
+                                    values[20] = present ? static_cast<jlong>(presentQueueFamily) : -1;
                                     values[6] = (present && hasSurfaceCapabilities &&
                                                  !surfaceFormats.empty() &&
                                                  !surfacePresentModes.empty()) ? 1 : 0;
@@ -393,7 +412,7 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
                                         values[18] = static_cast<jlong>(capabilities.supportedCompositeAlpha);
                                     }
                                 }
-                                if (bestSurfaceScore == 63) break;
+                                if (bestSurfaceScore == 127) break;
                             }
                         }
                     }
@@ -407,16 +426,16 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
     if (instance != VK_NULL_HANDLE) vkDestroyInstance(instance, nullptr);
     ANativeWindow_release(window);
 
-    // Snapshot layout: [19 capability values, formatCount, presentModeCount,
+    // Snapshot layout: [21 capability/queue values, formatCount, presentModeCount,
     // (format,colorSpace)*, presentMode*]. Counts reflect the bounded payload.
     const jsize formatEntries = static_cast<jsize>(selectedFormats.size());
     const jsize modeEntries = static_cast<jsize>(selectedPresentModes.size());
-    const jsize snapshotSize = 21 + formatEntries * 2 + modeEntries;
+    const jsize snapshotSize = 23 + formatEntries * 2 + modeEntries;
     jlongArray result = env->NewLongArray(snapshotSize);
     if (result == nullptr) return nullptr;
-    env->SetLongArrayRegion(result, 0, 19, values);
+    env->SetLongArrayRegion(result, 0, 21, values);
     const jlong counts[2] = {formatEntries, modeEntries};
-    env->SetLongArrayRegion(result, 19, 2, counts);
+    env->SetLongArrayRegion(result, 21, 2, counts);
     std::vector<jlong> details;
     details.reserve(static_cast<std::size_t>(formatEntries) * 2U + static_cast<std::size_t>(modeEntries));
     for (const auto& format : selectedFormats) {
@@ -427,7 +446,7 @@ Java_com_vagabondstudio_app_graphics_NativeParticleBridge_probeVulkanSurface(
         details.push_back(static_cast<jlong>(mode));
     }
     if (!details.empty()) {
-        env->SetLongArrayRegion(result, 21, static_cast<jsize>(details.size()), details.data());
+        env->SetLongArrayRegion(result, 23, static_cast<jsize>(details.size()), details.data());
     }
     return result;
 }

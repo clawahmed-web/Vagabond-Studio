@@ -3,8 +3,8 @@ package com.vagabondstudio.app.graphics
 /**
  * Immutable result of a single native Android-surface probe.
  *
- * The native bridge returns the 19-value capability header followed by two
- * bounded counts, VkSurfaceFormatKHR (format/colorSpace) pairs, and present
+ * The native bridge returns the 21-value capability/queue header followed by
+ * two bounded counts, VkSurfaceFormatKHR (format/colorSpace) pairs, and present
  * mode values. Unknown Vulkan present modes are retained in rawPresentModes
  * but are not offered to the current swapchain policy.
  */
@@ -15,15 +15,15 @@ internal data class VulkanSurfaceProbe(
     val rawPresentModes: List<Int>
 ) {
     companion object {
-        private const val HEADER_SIZE = 21
+        private const val HEADER_SIZE = 23
         private const val MAX_ENTRIES = 256
         private const val UINT32_MAX = 0xFFFF_FFFFL
 
         fun fromNativeSnapshot(snapshot: LongArray?): VulkanSurfaceProbe? {
             if (snapshot == null || snapshot.size < HEADER_SIZE) return null
             val capabilities = VulkanSurfaceCapabilities.fromNativeSnapshot(snapshot) ?: return null
-            val formatCount = snapshot[19]
-            val modeCount = snapshot[20]
+            val formatCount = snapshot[21]
+            val modeCount = snapshot[22]
             if (formatCount !in 0L..MAX_ENTRIES.toLong() ||
                 modeCount !in 0L..MAX_ENTRIES.toLong()) return null
             if (formatCount != capabilities.formatCount.toLong() ||

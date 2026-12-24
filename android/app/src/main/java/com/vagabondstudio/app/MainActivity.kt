@@ -345,7 +345,7 @@ private fun StudioHome(
                     AndroidView(
                         modifier = Modifier.fillMaxWidth().height(96.dp),
                         factory = { context -> VulkanDiagnosticSurfaceView(context) { result, summary ->
-                            vulkanSurfaceStatus = result?.let { probe -> "$summary · formats ${probe.formats.joinToString { format -> "${format.format}/${format.colorSpace}" }} · present modes ${probe.presentModes.joinToString { mode -> mode.name }}" } ?: summary
+                            vulkanSurfaceStatus = result?.let { probe -> "$summary · graphics queue #${probe.capabilities.graphicsQueueFamilyIndex} · present queue #${probe.capabilities.presentQueueFamilyIndex} · formats ${probe.formats.joinToString { format -> "${format.format}/${format.colorSpace}" }} · present modes ${probe.presentModes.joinToString { mode -> mode.name }}" } ?: summary
                         } },
                         onRelease = { it.releaseDiagnostic() }
                     )
