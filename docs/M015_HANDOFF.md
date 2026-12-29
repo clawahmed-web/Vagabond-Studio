@@ -1,27 +1,26 @@
-# M015 handoff — first visual canvas slice
+# M015 handoff — first no-code visual canvas
 
 Branch: `work/m015-visual-canvas-20261229`
-Base SHA: `0502a5f0437062241e2d5f2e5a13252490a43770`
-Source/test SHA: `1c75ee758a602d412d3dfb30a8c55504b6c79c32`
-Status update SHA: `bafed2264bbe55205325d7a33f159ccf4bfdda92`
+Base: `0502a5f0437062241e2d5f2e5a13252490a43770`
+Initial canvas/test checkpoint: `1c75ee758a602d412d3dfb30a8c55504b6c79c32`
+Strict import validation source/test checkpoint: `c8a022534b01f5d068a6478a6ff084832a0b520f`
 PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 
 ## Delivered
-- Added a self-contained browser canvas at editor/index.html.
-- Shape palette: rectangle, circle, line and text.
-- Select and drag objects; edit position, dimensions, fill, rotation and opacity.
-- Import bounded version-1 declarative JSON; export project JSON and SVG.
-- No external scripts, eval, Function constructor, imported code execution or shader execution.
-- Added static Python contract tests in tests/test_canvas_contract.py.
+- Browser canvas with rectangle/circle/line/text palette.
+- Selection, pointer dragging, position/dimension/fill/rotation/opacity inspector.
+- Bounded JSON import and JSON/SVG export.
+- Strict object whitelist, required geometry by primitive, finite/ranged numbers, bounded IDs/text/object count and safe color values.
+- Static Python contract tests ensure the editor does not use eval, Function, innerHTML or external scripts.
 
 ## Verification
-- GitHub Actions Python run 52594244052 passed on exact source/test SHA `1c75ee758a602d412d3dfb30a8c55504b6c79c32`.
-- A later run for the same source/test SHA was observed in progress; the completed successful run is the acceptance evidence.
-- No browser visual QA, integrated Python bridge, Blender run, video export, Android build or device test is claimed.
-- The legacy Android CI path remains failed on M014 because its workflow invokes CMake in missing `engine/native`; it is not silently skipped.
+- Initial canvas/test checkpoint passed Python CI: run 52594360066.
+- Strict import validation checkpoint `c8a0225...` is awaiting exact-head Python CI; run 52594724211 was queued at handoff update time.
+- No browser visual QA or live Python bridge has been performed.
+- No playback, Blender, video export, Android build or device test is claimed.
 
 ## Resume
-1. Perform browser interaction/visual QA.
-2. Add an explicit local bridge that validates project JSON with tools/scene_model.py and renders with tools/svg_preview.py.
-3. Connect deterministic frame evaluation, then timeline scrub/playback.
-4. Add persistence and bounded animation export only after canvas acceptance.
+1. Check run 52594724211 for exact-head result and fix failures.
+2. Browser QA: add/select/drag/edit/delete, invalid JSON rejection, project JSON round-trip and SVG export.
+3. Connect JSON to `tools/scene_model.py` and `tools/svg_preview.py` through a local explicit bridge.
+4. Add timeline scrubbing and deterministic playback after canvas acceptance.
