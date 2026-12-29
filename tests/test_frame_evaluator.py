@@ -1,6 +1,6 @@
 import unittest
 
-from frame_evaluator import evaluate_frame
+from tools.frame_evaluator import evaluate_frame
 
 
 class FrameEvaluatorTests(unittest.TestCase):
