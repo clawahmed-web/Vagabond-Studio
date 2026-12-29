@@ -82,6 +82,7 @@ for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEv
  else if(k==="fill")o.fill=v;else o[k]=v;render();say("Property updated.");
 });
 $("delete").addEventListener("click",()=>{scene.objects=scene.objects.filter(o=>o.id!==selected);select(null);say("Object deleted.");});
+window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();scene.objects=scene.objects.filter(o=>o.id!==selected);select(null);say("Object deleted.");});
 $("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};select(null);render();say("New scene.");});
 $("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify(scene,null,2),"application/json"));
 $("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
