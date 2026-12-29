@@ -42,3 +42,11 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - Contract test commit: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650
 - Exact-head Python CI for the earlier M015 head e0bf286bfc81e9056db5515f2103eaa24b97633e passed in run 52594871683. The M016 source/test changes require a new run.
 - Browser visual QA and live Python bridge remain unverified.
+
+ 
+## Exact-head M016 verification update — 2026-12-29
+
+- GitHub Actions run 52604983603 completed successfully on branch head 4abb466d2fbed850c1a95a43e5a4afb619892783.
+- [Python scene model and preview tests](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52604983603) — success.
+- This confirms the repository's configured Python/static contract workflow; it is not browser visual QA and does not execute the browser UI or prove a live Python bridge.
+- M016 keyboard deletion and focus-safety contract checks are included in this branch.
