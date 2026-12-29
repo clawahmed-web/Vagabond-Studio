@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vagabond Studio — Visual Canvas Preview</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui;background:#11151c;color:#e8edf5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr}header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#1b2330;border-bottom:1px solid #344154;flex-wrap:wrap}header strong{margin-right:auto;font-size:16px}button,label.file{background:#2a394c;color:#edf4ff;border:1px solid #455a73;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,label.file:hover{background:#38516e}main{display:grid;grid-template-columns:170px minmax(280px,1fr) 230px;min-height:0}.panel{padding:14px;background:#19212c;border-right:1px solid #344154}.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9fb2c9}.tools{display:grid;gap:8px}.stage-wrap{padding:18px;display:grid;place-items:center;min-width:0}.stage{width:min(100%,960px);aspect-ratio:16/9;background:#f4f6f8;border-radius:8px;box-shadow:0 12px 40px #0008;touch-action:none}.stage svg{display:block;width:100%;height:100%}.selected{filter:drop-shadow(0 0 3px #1677ff)}.field{display:grid;gap:4px;margin:12px 0}.field label{color:#aebed0;font-size:12px}.field input{width:100%;background:#101720;color:#fff;border:1px solid #455a73;border-radius:6px;padding:7px}.muted{color:#91a2b6;font-size:12px;line-height:1.5}.status{padding:8px 14px;background:#121923;color:#aebed0;border-top:1px solid #344154}.danger{border-color:#9d4b4b}.file input{display:none}@media(max-width:760px){main{grid-template-columns:120px minmax(180px,1fr)}.inspector{grid-column:1/-1;border-top:1px solid #344154}.panel{padding:10px}.tools button{padding:7px 4px}}
+</style></head>
+<body>
+<header><strong>Vagabond Studio <span class="muted">/ visual canvas preview</span></strong>
+<button id="new">New scene</button><button id="save">Export project JSON</button><label class="file">Open JSON<input id="open" type="file" accept="application/json,.json"></label><button id="svg">Export SVG</button>
+</header>
+<main>
+<aside class="panel"><h2>Shape library</h2><div class="tools">
+<button data-add="rect">＋ Rectangle</button><button data-add="circle">＋ Circle</button><button data-add="line">＋ Line</button><button data-add="text">＋ Text</button>
+</div><p class="muted">Choose a shape, then drag it on the canvas. Select an object to edit its properties.</p></aside>
+<section class="stage-wrap"><div class="stage"><svg id="canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Scene canvas"></svg></div></section>
+<aside class="panel inspector"><h2>Properties</h2><div id="empty" class="muted">Select an object to edit it.</div>
+<div id="properties" hidden>
+<div class="field"><label for="objectId">Object ID</label><input id="objectId" disabled></div>
+<div class="field"><label for="x">X</label><input id="x" type="number" step="1"></div>
+<div class="field"><label for="y">Y</label><input id="y" type="number" step="1"></div>
+<div class="field"><label for="width">Width</label><input id="width" type="number" min="1" step="1"></div>
+<div class="field"><label for="height">Height</label><input id="height" type="number" min="1" step="1"></div>
+<div class="field"><label for="fill">Fill</label><input id="fill" type="color"></div>
+<div class="field"><label for="rotation">Rotation</label><input id="rotation" type="number" min="-360" max="360"></div>
+<div class="field"><label for="opacity">Opacity</label><input id="opacity" type="number" min="0" max="1" step=".05"></div>
+<button id="delete" class="danger">Delete selected</button></div>
+</aside></main><div id="status" class="status" role="status">Ready. Changes stay in this browser until you export the project JSON.</div>
+<script>
+(() => {
+"use strict";
+const NS="http://www.w3.org/2000/svg", MAX=500, canvas=document.getElementById("canvas");
+let scene={version:1,objects:[]}, selected=null, drag=null, serial=1;
+const $=id=>document.getElementById(id);
+const allowed=new Set(["rect","circle","line","text"]);
+function validColor(v){return typeof v==="string" && (/^#[0-9a-f]{6}$/i.test(v)||["black","white","red","green","blue","yellow","orange","purple","gray","grey","none","transparent"].includes(v.toLowerCase()));}
+function validate(data){
+ if(!data||data.version!==1||!Array.isArray(data.objects)||data.objects.length>MAX)throw Error("Unsupported scene or object limit exceeded.");
+ const ids=new Set();
+ for(const o of data.objects){
+  if(!o||typeof o!=="object"||!allowed.has(o.type)||typeof o.id!=="string"||!o.id||ids.has(o.id))throw Error("Invalid or duplicate object.");
+  ids.add(o.id);
+  for(const k of ["x","y","rotation","opacity"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||(k==="opacity"&&(o[k]<0||o[k]>1))))throw Error("Invalid "+k+".");
+  for(const k of ["width","height","radius"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||o[k]<=0||o[k]>100000))throw Error("Invalid "+k+".");
+  if(o.fill!==undefined&&!validColor(o.fill))throw Error("Unsupported fill.");
+  if(o.type==="text"&&(typeof o.text!=="string"||o.text.length>2000))throw Error("Invalid text.");
+ }
+ return {version:1,objects:data.objects.map(o=>({...o}))};
+}
+function el(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
+function render(){
+ canvas.replaceChildren();
+ for(const o of scene.objects){
+  const common={fill:o.fill||"#808080",opacity:o.opacity??1,stroke:"#202938","stroke-width":o.stroke_width??1};
+  let n;
+  if(o.type==="rect")n=el("rect",{x:o.x,y:o.y,width:o.width,height:o.height,...common});
+  else if(o.type==="circle")n=el("circle",{cx:o.x,cy:o.y,r:o.radius,...common});
+  else if(o.type==="line")n=el("line",{x1:o.x,y1:o.y,x2:o.x+o.width,y2:o.y+o.height,fill:"none",stroke:o.fill||"#202938","stroke-width":3,opacity:o.opacity??1});
+  else {n=el("text",{x:o.x,y:o.y,fill:o.fill||"#202938","font-size":28,opacity:o.opacity??1});n.textContent=o.text;}
+  if(o.rotation)n.setAttribute("transform","rotate("+o.rotation+" "+o.x+" "+o.y+")");
+  n.dataset.id=o.id;if(o.id===selected)n.classList.add("selected");
+  n.addEventListener("pointerdown",e=>{e.stopPropagation();select(o.id);const p=point(e);drag={id:o.id,x:p.x,y:p.y,ox:o.x,oy:o.y};canvas.setPointerCapture(e.pointerId);});
+  canvas.append(n);
+ }
+}
+function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
+function select(id){selected=id;const o=scene.objects.find(x=>x.id===id);$("empty").hidden=!!o;$("properties").hidden=!o;if(o){$("objectId").value=o.id;for(const k of ["x","y","rotation","opacity"])$(k).value=o[k]??(k==="opacity"?1:0);$("width").value=o.width??(o.radius?o.radius*2:1);$("height").value=o.height??(o.radius?o.radius*2:1);$("fill").value=/^#[0-9a-f]{6}$/i.test(o.fill||"")?o.fill:"#808080";}render();}
+function add(type){if(scene.objects.length>=MAX){say("Object limit reached.");return;}const id="shape-"+serial++;const o={id,type,x:100+scene.objects.length*12,y:90+scene.objects.length*12,fill:"#4f8bd6",opacity:1};if(type==="rect")Object.assign(o,{width:180,height:100});if(type==="circle")o.radius=55;if(type==="line")Object.assign(o,{width:150,height:70});if(type==="text")Object.assign(o,{text:"Your text"});scene.objects.push(o);select(id);say(type+" added.");}
+function say(s){$("status").textContent=s;}
+canvas.addEventListener("pointerdown",()=>select(null));
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const p=point(e),o=scene.objects.find(x=>x.id===drag.id);if(o){o.x=drag.ox+p.x-drag.x;o.y=drag.oy+p.y-drag.y;render();}});
+canvas.addEventListener("pointerup",()=>{if(drag){drag=null;select(selected);}});
+for(const b of document.querySelectorAll("[data-add]"))b.addEventListener("click",()=>add(b.dataset.add));
+for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEventListener("change",()=>{
+ const o=scene.objects.find(x=>x.id===selected);if(!o)return;let v=$(k).type==="number"?Number($(k).value):$(k).value;if(k!=="fill"&&!Number.isFinite(v)){say("Enter a finite number.");return;}
+ if(k==="width"||k==="height"){if(v<=0||v>100000){say("Dimension out of range.");return;}if(o.type==="circle")o.radius=v/2;else o[k]=v;}
+ else if(k==="fill")o.fill=v;else o[k]=v;render();say("Property updated.");
+});
+$("delete").addEventListener("click",()=>{scene.objects=scene.objects.filter(o=>o.id!==selected);select(null);say("Object deleted.");});
+$("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};select(null);render();say("New scene.");});
+$("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify(scene,null,2),"application/json"));
+$("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
+$("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const parsed=validate(JSON.parse(await f.text()));scene=parsed;selected=null;render();select(null);say("Project opened. "+scene.objects.length+" objects.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
+function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+render();
+})();
+</script></body></html>
