@@ -20,7 +20,7 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - No playback, Blender, video export, Android build or device test is claimed.
 
 ## Resume
-1. Check run 52594724211 for exact-head result and fix failures.
+1. Preserve the passing strict-import regression; rerun only if its source/test files change.
 2. Browser QA: add/select/drag/edit/delete, invalid JSON rejection, project JSON round-trip and SVG export.
 3. Connect JSON to `tools/scene_model.py` and `tools/svg_preview.py` through a local explicit bridge.
 4. Add timeline scrubbing and deterministic playback after canvas acceptance.
