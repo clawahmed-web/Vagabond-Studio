@@ -50,3 +50,15 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - [Python scene model and preview tests](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52604983603) — success.
 - This confirms the repository's configured Python/static contract workflow; it is not browser visual QA and does not execute the browser UI or prove a live Python bridge.
 - M016 keyboard deletion and focus-safety contract checks are included in this branch.
+
+
+## M017 — safe scene-to-SVG file bridge (2026-12-29)
+
+- Added `tools/render_scene_file.py`: a bounded JSON-file CLI that validates the declarative scene through the existing SVG renderer and writes an SVG output.
+- Input is capped at 2 MB; output is created without overwrite by default. Replacing an existing output requires the explicit `--overwrite` flag.
+- Added `tests/test_render_scene_file.py` for valid render, overwrite protection, explicit overwrite, invalid scene rejection, and input/output alias rejection.
+- Source commit: 37c1e2e349ced24bb8794bb8a90b714253d4df86.
+- Test commit: 695d4c96dfb824553d914c8a440c24d274a9a123.
+- Exact-head CI is pending; no Python execution or visual browser QA is claimed in this handoff.
+- This CLI is a local file bridge only. It does not expose a network service or execute imported code. The browser canvas is not yet wired to it.
+- Resume: inspect exact-head Python CI; if green, connect an explicit user-triggered local bridge and add deterministic timeline preview.
