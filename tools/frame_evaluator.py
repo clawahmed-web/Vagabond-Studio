@@ -8,8 +8,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from scene_model import validate_scene
-from timeline_model import validate_timeline, sample_track
+from tools.scene_model import validate_scene
+from tools.timeline_model import validate_timeline, sample_track
 
 
 def evaluate_frame(scene: Any, timeline: Any, frame: float) -> dict[str, Any]:
