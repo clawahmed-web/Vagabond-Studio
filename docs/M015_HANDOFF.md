@@ -1,0 +1,52 @@
+# M015 handoff — first no-code visual canvas
+
+Branch: `work/m015-visual-canvas-20261229`
+Base: `0502a5f0437062241e2d5f2e5a13252490a43770`
+Initial canvas/test checkpoint: `1c75ee758a602d412d3dfb30a8c55504b6c79c32`
+Strict import validation source/test checkpoint: `c8a022534b01f5d068a6478a6ff084832a0b520f`
+PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
+
+## Delivered
+- Browser canvas with rectangle/circle/line/text palette.
+- Selection, pointer dragging, position/dimension/fill/rotation/opacity inspector.
+- Bounded JSON import and JSON/SVG export.
+- Strict object whitelist, required geometry by primitive, finite/ranged numbers, bounded IDs/text/object count and safe color values.
+- Static Python contract tests ensure the editor does not use eval, Function, innerHTML or external scripts.
+
+## Verification
+- Initial canvas/test checkpoint passed Python CI: run 52594360066.
+- Strict import validation checkpoint `c8a0225...` is awaiting exact-head Python CI; run 52594724211 was queued at handoff update time.
+- No browser visual QA or live Python bridge has been performed.
+- No playback, Blender, video export, Android build or device test is claimed.
+
+## Resume
+1. Preserve the passing strict-import regression; rerun only if its source/test files change.
+2. Browser QA: add/select/drag/edit/delete, invalid JSON rejection, project JSON round-trip and SVG export.
+3. Connect JSON to `tools/scene_model.py` and `tools/svg_preview.py` through a local explicit bridge.
+4. Add timeline scrubbing and deterministic playback after canvas acceptance.
+
+## M016 keyboard deletion checkpoint — 2026-12-29
+
+- Added Delete/Backspace removal for the selected canvas object.
+- Keyboard deletion is ignored while focus is in input, textarea, select, or contenteditable controls, so property editing is not hijacked.
+- Source commit: e58ecaa1ae3557f8c9b60bb8ab65701a5c26355c
+- Contract test commit: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650
+- Exact-head CI for the updated source/test pair is pending; do not claim acceptance until the workflow run completes.
+- No browser visual QA or live Python bridge is claimed.
+
+## M016 keyboard-delete follow-up — 2026-12-29
+
+- Added Delete/Backspace removal for the selected canvas object.
+- The shortcut does not intercept typing in input, textarea, select, or contenteditable controls.
+- Source commit: e58ecaa1ae3557f8c9b60bb8ab65701a5c26355c
+- Contract test commit: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650
+- Exact-head Python CI for the earlier M015 head e0bf286bfc81e9056db5515f2103eaa24b97633e passed in run 52594871683. The M016 source/test changes require a new run.
+- Browser visual QA and live Python bridge remain unverified.
+
+ 
+## Exact-head M016 verification update — 2026-12-29
+
+- GitHub Actions run 52604983603 completed successfully on branch head 4abb466d2fbed850c1a95a43e5a4afb619892783.
+- [Python scene model and preview tests](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52604983603) — success.
+- This confirms the repository's configured Python/static contract workflow; it is not browser visual QA and does not execute the browser UI or prove a live Python bridge.
+- M016 keyboard deletion and focus-safety contract checks are included in this branch.
