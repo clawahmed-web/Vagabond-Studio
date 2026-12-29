@@ -1,35 +1,34 @@
 # Project Status
 
-**Product direction:** visual no-code creative studio. Users create scenes from the canvas, shape palette, properties and timeline. Python is the internal declarative engine; Android/native rendering remains an optional delivery layer and not the only authoring surface.
+**Product direction:** visual no-code creative studio. Users create scenes through a visible canvas, shape library, properties and timeline. Python is the internal declarative engine. Android/native rendering is a delivery layer, not the only authoring path.
 
 ## Current milestone: M015 — first browser canvas slice
 
 - Branch: `work/m015-visual-canvas-20261229`
-- Source/test checkpoint: `1c75ee758a602d412d3dfb30a8c55504b6c79c32`
 - PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
+- Current source/test checkpoint: `c8a022534b01f5d068a6478a6ff084832a0b520f`
 
 ## Implemented
-- Validated declarative scene model.
-- Timeline/keyframe model and deterministic frame evaluator.
-- Bounded SVG preview renderer.
-- First self-contained browser canvas: rectangle/circle/line/text palette, selection, drag movement, property editing, bounded JSON open, JSON project export and SVG export.
-- Canvas static contract tests prohibit eval, Function construction, innerHTML and external script loading.
+- Declarative scene model, timeline/keyframe model, frame evaluator and bounded SVG preview renderer remain available on the parent work branch.
+- Browser canvas adds rectangle, circle, line and text tools; selection, pointer drag, property editing, bounded JSON open, JSON export and SVG export.
+- Imported scenes now reject unknown object fields, duplicate/oversized IDs, missing shape geometry, invalid numeric ranges, unsafe colors, invalid stroke width and oversized text.
+- No external scripts, eval, Function constructor, innerHTML or imported-code execution.
 
-## Exact-head verification
-- Python workflow run 52594244052 passed on source/test SHA `1c75ee758a602d412d3dfb30a8c55504b6c79c32`.
-- This is static contract/unit CI only. It does not establish browser visual QA or Python/Canvas runtime integration.
-- Android CI remains a separate failed legacy delivery path on M014 SHA `0502a5f0437062241e2d5f2e5a13252490a43770`: CMake references missing `engine/native`. No APK or Gradle build is claimed.
+## Verification
+- Initial canvas contract CI passed on `1c75ee758a602d412d3dfb30a8c55504b6c79c32`: https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52594360066
+- Strict-import follow-up at `c8a022534b01f5d068a6478a6ff084832a0b520f` has an exact-head Python CI run queued; do not mark it passed until completed.
+- No browser visual QA, Python/browser runtime bridge, timeline playback, video export, Blender run, Android build or device validation is claimed.
+- Legacy Android CI failure on M014 remains a separate unresolved delivery-path issue: workflow calls CMake in missing `engine/native`.
 
-## Not yet complete
-- Browser visual QA and accessibility review.
-- Bridge canvas project JSON to Python scene validation/SVG preview.
-- Timeline scrubber and playback.
-- Undo/redo, layers and templates.
-- Atomic project persistence/recovery.
-- PNG sequence/video export and Android release.
+## Remaining
+- Browser visual QA and accessibility.
+- Local explicit bridge to Python scene validation and SVG renderer.
+- Timeline scrub/playback connected to frame evaluation.
+- Undo/redo, layers, templates and project persistence/recovery.
+- Bounded PNG sequence/video export and eventual Android delivery.
 
 ## Next
-1. Perform browser QA on M015.
-2. Add a local explicit bridge that validates through `tools/scene_model.py` and renders with `tools/svg_preview.py`.
-3. Integrate deterministic frame evaluation before timeline playback.
-4. Keep Android/native CI failure visible until a real Android delivery project/toolchain exists; do not replace it with a false-green skipped build.
+1. Resolve exact-head CI for strict import validation.
+2. Perform browser QA.
+3. Integrate the canvas with Python scene validation and frame evaluation.
+4. Add timeline UI only after canvas acceptance.
