@@ -1,7 +1,10 @@
 # M015 handoff — first visual canvas slice
 
-Branch: work/m015-visual-canvas-20261229
-Base SHA: 0502a5f0437062241e2d5f2e5a13252490a43770
+Branch: `work/m015-visual-canvas-20261229`
+Base SHA: `0502a5f0437062241e2d5f2e5a13252490a43770`
+Source/test SHA: `1c75ee758a602d412d3dfb30a8c55504b6c79c32`
+Status update SHA: `bafed2264bbe55205325d7a33f159ccf4bfdda92`
+PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 
 ## Delivered
 - Added a self-contained browser canvas at editor/index.html.
@@ -11,10 +14,14 @@ Base SHA: 0502a5f0437062241e2d5f2e5a13252490a43770
 - No external scripts, eval, Function constructor, imported code execution or shader execution.
 - Added static Python contract tests in tests/test_canvas_contract.py.
 
-## Verification boundary
-The source and tests are committed. Browser interaction/visual QA and Python test execution were not performed in this GitHub-only operation. This page is a first canvas slice, not integrated with the Python frame evaluator or timeline playback yet.
+## Verification
+- GitHub Actions Python run 52594244052 passed on exact source/test SHA `1c75ee758a602d412d3dfb30a8c55504b6c79c32`.
+- A later run for the same source/test SHA was observed in progress; the completed successful run is the acceptance evidence.
+- No browser visual QA, integrated Python bridge, Blender run, video export, Android build or device test is claimed.
+- The legacy Android CI path remains failed on M014 because its workflow invokes CMake in missing `engine/native`; it is not silently skipped.
 
 ## Resume
-Run:
-python -m unittest tests.test_canvas_contract
-Then perform browser QA. Next integrate scene JSON with tools/scene_model.py and tools/svg_preview.py through a local, explicit bridge; add timeline scrubbing only after the canvas acceptance passes.
+1. Perform browser interaction/visual QA.
+2. Add an explicit local bridge that validates project JSON with tools/scene_model.py and renders with tools/svg_preview.py.
+3. Connect deterministic frame evaluation, then timeline scrub/playback.
+4. Add persistence and bounded animation export only after canvas acceptance.
