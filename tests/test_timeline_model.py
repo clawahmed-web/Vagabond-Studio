@@ -1,0 +1,41 @@
+import unittest
+from tools.timeline_model import TimelineValidationError, sample_track, validate_timeline
+
+SCENE = {"version": 1, "objects": [{"id": "shape-1", "type": "rect"}]}
+
+class TimelineTests(unittest.TestCase):
+    def test_linear_sampling_and_clamping(self):
+        raw = {"version": 1, "fps": 30, "duration": 2, "tracks": [{"object_id": "shape-1", "property": "x", "keys": [{"frame": 0, "value": 0}, {"frame": 30, "value": 60}]}]}
+        track = validate_timeline(raw, SCENE)["tracks"][0]
+        self.assertEqual(sample_track(track, 15), 30)
+        self.assertEqual(sample_track(track, -1), 0)
+        self.assertEqual(sample_track(track, 99), 60)
+
+    def test_rejects_unknown_target_and_property(self):
+        for oid, prop in (("missing", "x"), ("shape-1", "python")):
+            raw = {"version": 1, "fps": 24, "duration": 1, "tracks": [{"object_id": oid, "property": prop, "keys": [{"frame": 0, "value": 1}]}]}
+            with self.assertRaises(TimelineValidationError):
+                validate_timeline(raw, SCENE)
+
+    def test_rejects_duplicate_tracks_and_unsorted_frames(self):
+        track = {"object_id": "shape-1", "property": "x", "keys": [{"frame": 2, "value": 1}, {"frame": 1, "value": 2}]}
+        raw = {"version": 1, "fps": 24, "duration": 1, "tracks": [track]}
+        with self.assertRaises(TimelineValidationError):
+            validate_timeline(raw, SCENE)
+        raw["tracks"] = [dict(track, keys=[{"frame": 0, "value": 0}])] * 2
+        with self.assertRaises(TimelineValidationError):
+            validate_timeline(raw, SCENE)
+
+    def test_rejects_nonfinite_and_invalid_opacity(self):
+        for value in (float("nan"), float("inf"), 1.1):
+            raw = {"version": 1, "fps": 24, "duration": 1, "tracks": [{"object_id": "shape-1", "property": "opacity", "keys": [{"frame": 0, "value": value}]}]}
+            with self.assertRaises(TimelineValidationError):
+                validate_timeline(raw, SCENE)
+
+    def test_rejects_unknown_fields_and_duration_overflow(self):
+        raw = {"version": 1, "fps": 24, "duration": 3601, "tracks": [], "script": "unsafe"}
+        with self.assertRaises(TimelineValidationError):
+            validate_timeline(raw, SCENE)
+
+if __name__ == "__main__":
+    unittest.main()

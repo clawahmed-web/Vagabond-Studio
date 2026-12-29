@@ -1,44 +1,43 @@
 # Vagabond Studio
 
-Vagabond Studio is an offline-first Android creative studio for building animated, particle-driven and image-derived visual scenes. It consolidates five visual experiment families—Vagabond, Ice Flower, Koi Pond, Flame Lily and Higanbana—behind one native Android application and a reusable graphics engine.
+> **Owner-approved product direction:** a visual no-code creative studio. Users create scenes and animation by choosing shapes, editing properties and keyframes, previewing and exporting. Python is the internal generation/automation engine; users do not need to write code. Android is a later delivery target, not the only creation surface. See [OWNER_PRODUCT_DIRECTION.md](docs/OWNER_PRODUCT_DIRECTION.md).
 
-## Project status
+Vagabond Studio is an offline-first visual creative editor for building animated, particle-driven and image-derived scenes. The primary workflow is a visible canvas, declarative scene model, shape library, property inspector, timeline/keyframes and preview/playback. Python translates validated UI choices into safe internal operations. Native Android and graphics backends are optional delivery/rendering components, not the sole authoring workflow.
 
-**Stage:** Foundation / product and architecture specification  
-**Android application:** Not yet implemented  
-**APK:** Not yet built or tested  
-**Source-port status:** Not started; source licenses and assets must be audited first
+## Current repository status
 
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+The repository contains both historical Android/native research and the newer Python declarative scene/timeline/preview foundation. These must remain clearly separated. Do not describe the app as a completed Android product or claim a visual editor, APK, export or device test unless the relevant evidence exists.
 
 ## Product principles
 
+- No-code visual authoring is the primary user workflow.
+- Python is an internal engine; code display is optional and never required for creation.
+- Scene templates and imports are declarative data, never arbitrary executable code.
 - Offline creation, editing, saving and local export are core capabilities.
-- Online services are optional and must not block local workflows.
-- Prefer native Android components and a native graphics engine; do not assume desktop Python/Pygame/ModernGL code can run unchanged on Android.
-- Use Vulkan when supported and a tested OpenGL ES fallback where appropriate.
-- Adapt quality to device capability and thermal state, while allowing manual overrides.
-- Importable templates are declarative data, never arbitrary executable code.
 - Preserve user projects; never silently discard or overwrite user content.
+- Apply strict operation, geometry, text, output-size and execution-time budgets.
 - Reuse code and assets only after reviewing each source repository's license and provenance.
+- Android/native rendering is an output/runtime target and must not replace the visual authoring workflow.
 
-## Source inspiration
+## Historical source inspiration
 
 The intended source projects are the public repositories `koinoxlovesentropy/vagabond`, `ice-flower`, `koi-pond`, `flame-lily` and `higanbana`. They are separate projects and are not presumed to grant compatible reuse rights. A source and asset audit is a release gate.
 
-## Proposed technology
+## Proposed implementation layers
 
-- Kotlin and Jetpack Compose for Android UI.
-- C++ with Android NDK and CMake for performance-critical engine components.
-- Vulkan with OpenGL ES fallback.
-- GLSL shaders, with SPIR-V compilation for Vulkan pipelines.
-- Room/SQLite for project metadata; app-private files for project assets.
-- DataStore for preferences; Kotlin coroutines and Flow for asynchronous work.
-- HTTPS for optional template and pack downloads.
+- Visual editor UI: canvas, shape library, property inspector, timeline, playback and project browser.
+- Python declarative engine: scene validation, keyframe evaluation, preview rendering and export orchestration.
+- Safe project format: versioned JSON plus bounded local assets.
+- Optional native rendering backends for platform-specific performance; never the only creation path.
+- Local persistence with atomic save/recovery and explicit export destinations.
 
-## Build status
+## Current implementation evidence
 
-Build instructions will be added with the first compilable Android Gradle project. Until then, this repository contains specifications, not a buildable APK.
+- Scene model and timeline/keyframe model have source and test coverage in the open PR chain.
+- Frame evaluation and bounded SVG preview source are present on the M012/M013 work branches.
+- SVG paint values are restricted to named/hex colors; text is escaped and viewport/output budgets are enforced.
+- Exact-head Python CI passed for the M013 candidate documented in its handoff. The later security-hardening commits require a fresh exact-head run.
+- Interactive canvas, playback UI, project persistence integration, video export, Blender integration and Android release remain incomplete.
 
 ## Documentation
 
