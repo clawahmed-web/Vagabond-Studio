@@ -32,3 +32,12 @@
 2. Perform browser QA.
 3. Integrate the canvas with Python scene validation and frame evaluation.
 4. Add timeline UI only after canvas acceptance.
+
+ 
+## M016 — keyboard deletion
+
+- Added Delete/Backspace deletion for selected canvas objects, while preserving typing in form and contenteditable controls.
+- Source: e58ecaa1ae3557f8c9b60bb8ab65701a5c26355c.
+- Static contract test: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650.
+- Exact-head workflow is queued at run 52604933928; not yet passed.
+- Browser visual QA and Python/browser bridge remain pending.
