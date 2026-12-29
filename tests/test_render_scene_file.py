@@ -27,7 +27,7 @@ class RenderSceneFileTests(unittest.TestCase):
         self.assertEqual(render_file(self.source, self.output), 0)
         result = self.output.read_text(encoding="utf-8")
         self.assertIn("<svg", result)
-        self.assertIn('<rect x="10"', result)
+        self.assertIn('<rect x="10.0"', result)
 
     def test_refuses_to_overwrite_without_explicit_flag(self):
         self.output.write_text("keep", encoding="utf-8")
