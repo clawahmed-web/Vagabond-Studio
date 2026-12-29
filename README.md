@@ -1,5 +1,7 @@
 # Vagabond Studio
 
+> **Owner-approved product direction:** this is a visual no-code creative studio with Python as its internal generation engine, not an Android/Vulkan-only product. See [OWNER_PRODUCT_DIRECTION.md](docs/OWNER_PRODUCT_DIRECTION.md). Earlier Android/native documents are historical research until reconciled with this direction.
+
 Vagabond Studio is an offline-first Android creative studio for building animated, particle-driven and image-derived visual scenes. It consolidates five visual experiment families—Vagabond, Ice Flower, Koi Pond, Flame Lily and Higanbana—behind one native Android application and a reusable graphics engine.
 
 ## Project status
