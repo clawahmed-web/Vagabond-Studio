@@ -62,3 +62,11 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - Exact-head CI is pending; no Python execution or visual browser QA is claimed in this handoff.
 - This CLI is a local file bridge only. It does not expose a network service or execute imported code. The browser canvas is not yet wired to it.
 - Resume: inspect exact-head Python CI; if green, connect an explicit user-triggered local bridge and add deterministic timeline preview.
+
+
+## M017 exact-head CI result — 2026-12-29
+
+- GitHub Actions run 52615563718 completed successfully on commit 2f9287438658aef91051558de69f3c3617908269.
+- Job: `python-tests`; step `Run declarative scene and SVG preview tests` completed successfully.
+- This confirms the repository's configured Python scene/preview workflow on the M017 commit. The new file-bridge test module is present in the PR, but the current workflow step does not explicitly report a separate test count for it; do not claim browser QA or a live Python/browser bridge.
+- The CLI remains local-file only, bounded, and non-executing.
