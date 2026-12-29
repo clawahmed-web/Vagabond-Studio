@@ -1,45 +1,35 @@
 # Project Status
 
-**Current product direction:** visual no-code creative studio; Python is the internal declarative engine. Android/native graphics are optional delivery/rendering layers, not the authoring workflow.
+**Product direction:** visual no-code creative studio. Users create scenes from the canvas, shape palette, properties and timeline. Python is the internal declarative engine; Android/native rendering remains an optional delivery layer and not the only authoring surface.
 
-**Current milestone:** validated scene, timeline, frame evaluation and bounded SVG preview foundation. The interactive visual editor is not yet complete.
+## Current milestone: M015 — first browser canvas slice
 
-## Verified repository context
+- Branch: `work/m015-visual-canvas-20261229`
+- Source/test checkpoint: `1c75ee758a602d412d3dfb30a8c55504b6c79c32`
+- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 
-- Repository: `clawahmed-web/Vagabond-Studio`
-- Default branch: `main`
-- Current work: M013 PR branch `work/m013-svg-preview-20261229`
-- Latest branch checkpoint before this status update: `6d91b4f471aa589ac534c0d6c9205e07b69cfa0a`
-- M013 Python CI passed on that checkpoint; subsequent README/status/handoff commits require their own exact-head run.
+## Implemented
+- Validated declarative scene model.
+- Timeline/keyframe model and deterministic frame evaluator.
+- Bounded SVG preview renderer.
+- First self-contained browser canvas: rectangle/circle/line/text palette, selection, drag movement, property editing, bounded JSON open, JSON project export and SVG export.
+- Canvas static contract tests prohibit eval, Function construction, innerHTML and external script loading.
 
-## Implemented source layers
+## Exact-head verification
+- Python workflow run 52594244052 passed on source/test SHA `1c75ee758a602d412d3dfb30a8c55504b6c79c32`.
+- This is static contract/unit CI only. It does not establish browser visual QA or Python/Canvas runtime integration.
+- Android CI remains a separate failed legacy delivery path on M014 SHA `0502a5f0437062241e2d5f2e5a13252490a43770`: CMake references missing `engine/native`. No APK or Gradle build is claimed.
 
-- Declarative scene validation for bounded rect/circle/line/text objects.
-- Declarative timeline/keyframe validation and sampling.
-- Renderer-independent frame evaluation into copied scene snapshots.
-- SVG preview renderer with escaped text, safe named/hex paint values, bounded viewport and output size.
+## Not yet complete
+- Browser visual QA and accessibility review.
+- Bridge canvas project JSON to Python scene validation/SVG preview.
+- Timeline scrubber and playback.
+- Undo/redo, layers and templates.
+- Atomic project persistence/recovery.
+- PNG sequence/video export and Android release.
 
-## Current verification boundaries
-
-- M013 Python CI passed on SHA `6d91b4f471aa589ac534c0d6c9205e07b69cfa0a`.
-- Later commits in this branch have not yet received exact-head CI.
-- No interactive browser canvas or visual QA is accepted yet.
-- No animation playback UI, video export, Blender run, Android build or physical-device validation is claimed.
-
-## Not yet completed
-
-- Interactive canvas and selection/manipulation tools.
-- Shape library and property inspector.
-- Timeline scrubber and playback controls connected to frame evaluation.
-- Template browser and safe declarative import.
-- Project browser, atomic save/recovery and reopen workflow.
-- PNG/SVG sequence/video export with bounded resources.
-- Optional native renderer integration after visual workflow is established.
-
-## Next actions
-
-1. Run exact-head Python CI after the README/status updates and resolve any failures.
-2. Add a thin visual canvas consuming SVG preview output and frame-evaluator snapshots.
-3. Connect timeline scrubbing to deterministic frame evaluation.
-4. Add project persistence and export only after the interactive workflow is usable.
-5. Keep Android/native work separate from the no-code authoring acceptance criteria.
+## Next
+1. Perform browser QA on M015.
+2. Add a local explicit bridge that validates through `tools/scene_model.py` and renders with `tools/svg_preview.py`.
+3. Integrate deterministic frame evaluation before timeline playback.
+4. Keep Android/native CI failure visible until a real Android delivery project/toolchain exists; do not replace it with a false-green skipped build.
