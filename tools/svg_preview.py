@@ -3,12 +3,24 @@ from __future__ import annotations
 
 from html import escape
 import math
+import re
 from typing import Any
 
 from tools.scene_model import validate_scene
 
 MAX_VIEWPORT = 8192
 MAX_SVG_BYTES = 2_000_000
+_HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{3,4}(?:[0-9a-fA-F]{2}){0,2}$")
+_NAMED_COLORS = {"black", "white", "red", "green", "blue", "yellow", "orange",
+                 "purple", "gray", "grey", "transparent", "none"}
+
+
+def _safe_color(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not (
+        value.lower() in _NAMED_COLORS or _HEX_COLOR.fullmatch(value)
+    ):
+        raise ValueError(f"{field} must be a supported named or hexadecimal color")
+    return value.lower()
 
 
 def render_svg(scene: Any, width: int = 1280, height: int = 720) -> str:
@@ -20,9 +32,10 @@ def render_svg(scene: Any, width: int = 1280, height: int = 720) -> str:
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">']
     for obj in clean["objects"]:
         x, y = obj["x"], obj["y"]
-        fill = escape(obj.get("fill", "#808080"), quote=True)
-        stroke = escape(obj.get("stroke", "none"), quote=True)
-        common = f'fill="{fill}" stroke="{stroke}" stroke-width="{obj.get("stroke_width", 0)}" opacity="{obj["opacity"]}"'
+        fill = _safe_color(obj.get("fill", "#808080"), f'{obj["id"]}.fill')
+        stroke = _safe_color(obj.get("stroke", "none"), f'{obj["id"]}.stroke')
+        stroke_width = obj.get("stroke_width", 0)
+        common = f'fill="{escape(fill, quote=True)}" stroke="{escape(stroke, quote=True)}" stroke-width="{stroke_width}" opacity="{obj["opacity"]}"'
         transform = f' transform="rotate({obj["rotation"]} {x} {y})"' if obj["rotation"] else ""
         kind = obj["type"]
         if kind == "rect":
@@ -30,7 +43,8 @@ def render_svg(scene: Any, width: int = 1280, height: int = 720) -> str:
         elif kind == "circle":
             shape = f'<circle cx="{x}" cy="{y}" r="{obj["radius"]}" {common}{transform}/>'
         elif kind == "line":
-            shape = f'<line x1="{x}" y1="{y}" x2="{x + obj["width"]}" y2="{y + obj["height"]}" fill="none" stroke="{stroke if stroke != "none" else fill}" stroke-width="{obj.get("stroke_width", 1)}" opacity="{obj["opacity"]}"{transform}/>'
+            line_stroke = stroke if stroke != "none" else fill
+            shape = f'<line x1="{x}" y1="{y}" x2="{x + obj["width"]}" y2="{y + obj["height"]}" fill="none" stroke="{line_stroke}" stroke-width="{obj.get("stroke_width", 1)}" opacity="{obj["opacity"]}"{transform}/>'
         else:
             shape = f'<text x="{x}" y="{y}" {common}{transform}>{escape(obj["text"])}</text>'
         parts.append(shape)
