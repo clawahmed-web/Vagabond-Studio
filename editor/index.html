@@ -36,14 +36,18 @@ const $=id=>document.getElementById(id);
 const allowed=new Set(["rect","circle","line","text"]);
 function validColor(v){return typeof v==="string" && (/^#[0-9a-f]{6}$/i.test(v)||["black","white","red","green","blue","yellow","orange","purple","gray","grey","none","transparent"].includes(v.toLowerCase()));}
 function validate(data){
- if(!data||data.version!==1||!Array.isArray(data.objects)||data.objects.length>MAX)throw Error("Unsupported scene or object limit exceeded.");
- const ids=new Set();
+ if(!data||data.version!==1||Object.keys(data).some(k=>k!=="version"&&k!=="objects")||!Array.isArray(data.objects)||data.objects.length>MAX)throw Error("Unsupported scene or object limit exceeded.");
+ const ids=new Set(),keys=new Set(["id","type","x","y","width","height","radius","rotation","opacity","fill","stroke","stroke_width","text"]);
+ const required={rect:["width","height"],circle:["radius"],line:["width","height"],text:["text"]};
  for(const o of data.objects){
-  if(!o||typeof o!=="object"||!allowed.has(o.type)||typeof o.id!=="string"||!o.id||ids.has(o.id))throw Error("Invalid or duplicate object.");
+  if(!o||typeof o!=="object"||Array.isArray(o)||!allowed.has(o.type)||typeof o.id!=="string"||!o.id||o.id.length>80||ids.has(o.id))throw Error("Invalid or duplicate object.");
+  if(Object.keys(o).some(k=>!keys.has(k)))throw Error("Unsupported object property.");
   ids.add(o.id);
-  for(const k of ["x","y","rotation","opacity"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||(k==="opacity"&&(o[k]<0||o[k]>1))))throw Error("Invalid "+k+".");
+  for(const k of ["x","y","rotation","opacity"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||(k==="opacity"&&(o[k]<0||o[k]>1))||(k==="rotation"&&(o[k]<-360000||o[k]>360000))||(k!=="opacity"&&k!=="rotation"&&(o[k]<-100000||o[k]>100000))))throw Error("Invalid "+k+".");
+  for(const k of required[o.type])if(o[k]===undefined)throw Error("Missing "+k+".");
   for(const k of ["width","height","radius"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||o[k]<=0||o[k]>100000))throw Error("Invalid "+k+".");
-  if(o.fill!==undefined&&!validColor(o.fill))throw Error("Unsupported fill.");
+  for(const k of ["fill","stroke"])if(o[k]!==undefined&&!validColor(o[k]))throw Error("Unsupported "+k+".");
+  if(o.stroke_width!==undefined&&(!Number.isFinite(o.stroke_width)||o.stroke_width<0||o.stroke_width>10000))throw Error("Invalid stroke width.");
   if(o.type==="text"&&(typeof o.text!=="string"||o.text.length>2000))throw Error("Invalid text.");
  }
  return {version:1,objects:data.objects.map(o=>({...o}))};
