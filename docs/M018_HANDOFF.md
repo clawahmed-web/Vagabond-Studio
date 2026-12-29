@@ -12,3 +12,9 @@ Base: M017 branch head `ade3d4ae3df0634130a18b5cb9969d9d3c7b3c99`
 - Exact-head CI must run `tests.test_render_timeline_frame` together with existing scene/preview/file-bridge tests.
 - No browser visual QA or live browser/Python bridge is claimed.
 - Resume only after exact-head CI passes; then implement user-driven timeline scrubbing in the editor.
+
+
+## Final handoff checkpoint
+- Branch head after workflow update: `b0d837cba4022592bc9a3f628fffdf5ba18a16eb`.
+- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/13.
+- Exact-head CI has not yet appeared at the last status query; do not mark M018 accepted until the workflow completes.
