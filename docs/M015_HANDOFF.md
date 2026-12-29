@@ -33,3 +33,12 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - Contract test commit: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650
 - Exact-head CI for the updated source/test pair is pending; do not claim acceptance until the workflow run completes.
 - No browser visual QA or live Python bridge is claimed.
+
+## M016 keyboard-delete follow-up — 2026-12-29
+
+- Added Delete/Backspace removal for the selected canvas object.
+- The shortcut does not intercept typing in input, textarea, select, or contenteditable controls.
+- Source commit: e58ecaa1ae3557f8c9b60bb8ab65701a5c26355c
+- Contract test commit: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650
+- Exact-head Python CI for the earlier M015 head e0bf286bfc81e9056db5515f2103eaa24b97633e passed in run 52594871683. The M016 source/test changes require a new run.
+- Browser visual QA and live Python bridge remain unverified.
