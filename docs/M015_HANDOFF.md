@@ -70,3 +70,11 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - Job: `python-tests`; step `Run declarative scene and SVG preview tests` completed successfully.
 - This confirms the repository's configured Python scene/preview workflow on the M017 commit. The new file-bridge test module is present in the PR, but the current workflow step does not explicitly report a separate test count for it; do not claim browser QA or a live Python/browser bridge.
 - The CLI remains local-file only, bounded, and non-executing.
+
+
+## M017 regression correction — 2026-12-29
+
+- The first CI run including the new file-bridge tests failed because the assertion expected integer formatting (`x="10"`) while the validated scene renderer normalizes numeric values to floats (`x="10.0"`). The renderer output was correct; the test expectation was wrong.
+- Corrected `tests/test_render_scene_file.py` to assert the normalized SVG representation.
+- Correction commit: `b0e80cf8197f4f44f3a9ae634c5227f56eba3b7f`.
+- Exact-head run 52615867591 was queued at the last check; acceptance remains pending until it completes successfully.
