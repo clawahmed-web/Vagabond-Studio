@@ -24,3 +24,12 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 2. Browser QA: add/select/drag/edit/delete, invalid JSON rejection, project JSON round-trip and SVG export.
 3. Connect JSON to `tools/scene_model.py` and `tools/svg_preview.py` through a local explicit bridge.
 4. Add timeline scrubbing and deterministic playback after canvas acceptance.
+
+## M016 keyboard deletion checkpoint — 2026-12-29
+
+- Added Delete/Backspace removal for the selected canvas object.
+- Keyboard deletion is ignored while focus is in input, textarea, select, or contenteditable controls, so property editing is not hijacked.
+- Source commit: e58ecaa1ae3557f8c9b60bb8ab65701a5c26355c
+- Contract test commit: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650
+- Exact-head CI for the updated source/test pair is pending; do not claim acceptance until the workflow run completes.
+- No browser visual QA or live Python bridge is claimed.
