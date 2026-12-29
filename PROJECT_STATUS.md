@@ -16,7 +16,7 @@
 
 ## Verification
 - Initial canvas contract CI passed on `1c75ee758a602d412d3dfb30a8c55504b6c79c32`: https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52594360066
-- Strict-import follow-up at `c8a022534b01f5d068a6478a6ff084832a0b520f` has an exact-head Python CI run queued; do not mark it passed until completed.
+- Strict-import source/test SHA `c8a022534b01f5d068a6478a6ff084832a0b520f` passed exact-head Python CI in runs 52594724211 and 52594714899.
 - No browser visual QA, Python/browser runtime bridge, timeline playback, video export, Blender run, Android build or device validation is claimed.
 - Legacy Android CI failure on M014 remains a separate unresolved delivery-path issue: workflow calls CMake in missing `engine/native`.
 
