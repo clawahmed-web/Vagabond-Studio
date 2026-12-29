@@ -31,6 +31,23 @@ class SvgPreviewTests(unittest.TestCase):
         self.assertNotIn("<script>", svg)
         self.assertIn("&lt;script&gt;", svg)
 
+    def test_rejects_external_paint_references(self):
+        scene = {"version": 1, "objects": [
+            {"id": "r", "type": "rect", "width": 2, "height": 2,
+             "fill": "url(https://example.invalid/payload.svg#paint)"}
+        ]}
+        with self.assertRaises(ValueError):
+            render_svg(scene)
+
+    def test_accepts_safe_named_and_hex_colors(self):
+        scene = {"version": 1, "objects": [
+            {"id": "a", "type": "rect", "width": 2, "height": 2, "fill": "orange"},
+            {"id": "b", "type": "circle", "radius": 1, "stroke": "#abc8"}
+        ]}
+        svg = render_svg(scene)
+        self.assertIn('fill="orange"', svg)
+        self.assertIn('stroke="#abc8"', svg)
+
 
 if __name__ == "__main__":
     unittest.main()
