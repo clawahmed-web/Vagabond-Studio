@@ -1,52 +1,45 @@
 # Project Status
 
-**Current milestone:** Repository and specification foundation  
-**Current branch:** main  
-**Android source:** Not yet created  
-**APK:** Not built  
-**Physical-device validation:** Not started
+**Current product direction:** visual no-code creative studio; Python is the internal declarative engine. Android/native graphics are optional delivery/rendering layers, not the authoring workflow.
 
-## Repository verification
+**Current milestone:** validated scene, timeline, frame evaluation and bounded SVG preview foundation. The interactive visual editor is not yet complete.
+
+## Verified repository context
 
 - Repository: `clawahmed-web/Vagabond-Studio`
-- Visibility: Public
 - Default branch: `main`
-- Write/admin access: verified
-- Initial repository state: empty at setup
+- Current work: M013 PR branch `work/m013-svg-preview-20261229`
+- Latest branch checkpoint before this status update: `6d91b4f471aa589ac534c0d6c9205e07b69cfa0a`
+- M013 Python CI passed on that checkpoint; subsequent README/status/handoff commits require their own exact-head run.
 
-## Completed in this milestone
+## Implemented source layers
 
-- [x] Product specification drafted.
-- [x] Proposed Android/native architecture documented.
-- [x] Graphics backend and engine requirements documented.
-- [x] Adaptive quality policy documented.
-- [x] Safe declarative template format documented.
-- [x] Compatibility, test plan, acceptance criteria and roadmap documented.
+- Declarative scene validation for bounded rect/circle/line/text objects.
+- Declarative timeline/keyframe validation and sampling.
+- Renderer-independent frame evaluation into copied scene snapshots.
+- SVG preview renderer with escaped text, safe named/hex paint values, bounded viewport and output size.
+
+## Current verification boundaries
+
+- M013 Python CI passed on SHA `6d91b4f471aa589ac534c0d6c9205e07b69cfa0a`.
+- Later commits in this branch have not yet received exact-head CI.
+- No interactive browser canvas or visual QA is accepted yet.
+- No animation playback UI, video export, Blender run, Android build or physical-device validation is claimed.
 
 ## Not yet completed
 
-- [ ] Audit source code and licenses in all five upstream repositories.
-- [ ] Establish Android Gradle project.
-- [ ] Implement Compose UI.
-- [ ] Implement NDK/CMake native bridge.
-- [ ] Implement Vulkan/OpenGL ES renderer.
-- [ ] Implement scene graph and first working scene.
-- [ ] Implement project persistence and export.
-- [ ] Build debug APK.
-- [ ] Run emulator and physical-device tests.
-- [ ] Produce signed release APK.
-
-## Critical constraints
-
-1. Do not assume upstream repositories or assets are reusable until licenses and provenance are checked.
-2. Do not ship copyrighted manga or other third-party artwork without permission.
-3. Do not execute scripts or arbitrary shader code from imported packs.
-4. Preserve offline editing and user projects.
-5. Do not claim build/test success without reproducible evidence.
+- Interactive canvas and selection/manipulation tools.
+- Shape library and property inspector.
+- Timeline scrubber and playback controls connected to frame evaluation.
+- Template browser and safe declarative import.
+- Project browser, atomic save/recovery and reopen workflow.
+- PNG/SVG sequence/video export with bounded resources.
+- Optional native renderer integration after visual workflow is established.
 
 ## Next actions
 
-1. Audit each upstream repository's license, source layout, dependencies and asset provenance.
-2. Record a reuse/reimplementation matrix.
-3. Create the Android Gradle/Compose/NDK foundation.
-4. Add CI build verification before expanding engine features.
+1. Run exact-head Python CI after the README/status updates and resolve any failures.
+2. Add a thin visual canvas consuming SVG preview output and frame-evaluator snapshots.
+3. Connect timeline scrubbing to deterministic frame evaluation.
+4. Add project persistence and export only after the interactive workflow is usable.
+5. Keep Android/native work separate from the no-code authoring acceptance criteria.
