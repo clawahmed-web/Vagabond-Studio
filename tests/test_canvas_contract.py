@@ -18,6 +18,10 @@ class CanvasContractTests(unittest.TestCase):
         self.assertIn("MAX=500", self.source)
         self.assertIn("f.size>2000000", self.source)
         self.assertIn("function validate(data)", self.source)
+        self.assertIn("Object.keys(o).some(k=>!keys.has(k))", self.source)
+        self.assertIn('rect:["width","height"]', self.source)
+        self.assertIn('circle:["radius"]', self.source)
+        self.assertIn("o.id.length>80", self.source)
 
     def test_does_not_execute_imported_code(self):
         self.assertNotIn("eval(", self.source)
