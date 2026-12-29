@@ -29,6 +29,11 @@ class CanvasContractTests(unittest.TestCase):
         self.assertNotIn("innerHTML", self.source)
         self.assertNotIn("<script src=", self.source)
 
+    def test_supports_keyboard_delete_without_stealing_text_input(self):
+        self.assertIn('e.key!=="Delete"&&e.key!=="Backspace"', self.source)
+        self.assertIn('target.isContentEditable', self.source)
+        self.assertIn('["INPUT","TEXTAREA","SELECT"].includes(target.tagName)', self.source)
+
     def test_uses_safe_dom_text_assignment(self):
         self.assertIn("n.textContent=o.text", self.source)
         self.assertIn("createElementNS", self.source)
