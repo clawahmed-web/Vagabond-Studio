@@ -78,3 +78,11 @@ PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
 - Corrected `tests/test_render_scene_file.py` to assert the normalized SVG representation.
 - Correction commit: `b0e80cf8197f4f44f3a9ae634c5227f56eba3b7f`.
 - Exact-head run 52615867591 was queued at the last check; acceptance remains pending until it completes successfully.
+
+
+## M017 exact code verification after correction — 2026-12-29
+
+- GitHub Actions run 52615878012 passed on corrected source/test SHA `b0e80cf8197f4f44f3a9ae634c5227f56eba3b7f`.
+- The workflow executed `python -m unittest tests.test_svg_preview tests.test_render_scene_file`; 11 tests passed, 0 failures.
+- The earlier failing assertion was corrected to match the renderer's normalized float output; no renderer behavior was changed for that test-only failure.
+- The current PR branch has a later documentation-only handoff commit `91f74e7c42c938e9f044385b6964dfbb9eff4d50`. The successful run validates the code/test checkpoint; no browser visual QA or live Python/browser bridge is claimed.
