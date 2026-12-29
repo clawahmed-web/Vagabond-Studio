@@ -5,6 +5,9 @@ on:
     paths:
       - 'tools/**'
       - 'tests/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'PROJECT_STATUS.md'
       - '.github/workflows/python-scene-tests.yml'
   push:
     branches:
