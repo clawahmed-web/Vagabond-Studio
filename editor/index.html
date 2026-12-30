@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vagabond Studio — Visual Canvas Preview</title>
 <style>
-:root{color-scheme:dark;font:14px system-ui;background:#11151c;color:#e8edf5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr}header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#1b2330;border-bottom:1px solid #344154;flex-wrap:wrap}header strong{margin-right:auto;font-size:16px}button,label.file{background:#2a394c;color:#edf4ff;border:1px solid #455a73;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,label.file:hover{background:#38516e}main{display:grid;grid-template-columns:170px minmax(280px,1fr) 230px;min-height:0}.panel{padding:14px;background:#19212c;border-right:1px solid #344154}.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9fb2c9}.tools{display:grid;gap:8px}.stage-wrap{padding:18px;display:grid;place-items:center;min-width:0}.stage{width:min(100%,960px);aspect-ratio:16/9;background:#f4f6f8;border-radius:8px;box-shadow:0 12px 40px #0008;touch-action:none}.stage svg{display:block;width:100%;height:100%}.selected{filter:drop-shadow(0 0 3px #1677ff)}.field{display:grid;gap:4px;margin:12px 0}.field label{color:#aebed0;font-size:12px}.field input{width:100%;background:#101720;color:#fff;border:1px solid #455a73;border-radius:6px;padding:7px}.muted{color:#91a2b6;font-size:12px;line-height:1.5}.status{padding:8px 14px;background:#121923;color:#aebed0;border-top:1px solid #344154}.danger{border-color:#9d4b4b}.file input{display:none}@media(max-width:760px){main{grid-template-columns:120px minmax(180px,1fr)}.inspector{grid-column:1/-1;border-top:1px solid #344154}.panel{padding:10px}.tools button{padding:7px 4px}}
+:root{color-scheme:dark;font:14px system-ui;background:#11151c;color:#e8edf5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr}header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#1b2330;border-bottom:1px solid #344154;flex-wrap:wrap}header strong{margin-right:auto;font-size:16px}button,label.file{background:#2a394c;color:#edf4ff;border:1px solid #455a73;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,label.file:hover{background:#38516e}main{display:grid;grid-template-columns:170px minmax(280px,1fr) 230px;min-height:0}.panel{padding:14px;background:#19212c;border-right:1px solid #344154}.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9fb2c9}.tools{display:grid;gap:8px}.stage-wrap{padding:18px;display:grid;place-items:center;min-width:0}.stage{width:min(100%,960px);aspect-ratio:16/9;background:#f4f6f8;border-radius:8px;box-shadow:0 12px 40px #0008;touch-action:none}.stage svg{display:block;width:100%;height:100%}.selected{filter:drop-shadow(0 0 3px #1677ff)}.field{display:grid;gap:4px;margin:12px 0}.field label{color:#aebed0;font-size:12px}.field input{width:100%;background:#101720;color:#fff;border:1px solid #455a73;border-radius:6px;padding:7px}.muted{color:#91a2b6;font-size:12px;line-height:1.5}.status{padding:8px 14px;background:#121923;color:#aebed0;border-top:1px solid #344154}.danger{border-color:#9d4b4b}.timeline-panel{margin-top:18px;padding-top:12px;border-top:1px solid #344154}.timeline-panel select{width:100%;background:#101720;color:#fff;border:1px solid #455a73;border-radius:6px;padding:7px}.timeline-panel input[type=range]{padding:0}.file input{display:none}@media(max-width:760px){main{grid-template-columns:120px minmax(180px,1fr)}.inspector{grid-column:1/-1;border-top:1px solid #344154}.panel{padding:10px}.tools button{padding:7px 4px}}
 </style></head>
 <body>
 <header><strong>Vagabond Studio <span class="muted">/ visual canvas preview</span></strong>
@@ -25,8 +25,16 @@
 <div class="field"><label for="fill">Fill</label><input id="fill" type="color"></div>
 <div class="field"><label for="rotation">Rotation</label><input id="rotation" type="number" min="-360" max="360"></div>
 <div class="field"><label for="opacity">Opacity</label><input id="opacity" type="number" min="0" max="1" step=".05"></div>
-<button id="delete" class="danger">Delete selected</button></div>
-</aside></main><div id="status" class="status" role="status">Ready. Changes stay in this browser until you export the project JSON.</div>
+<button id="delete" class="danger">Delete selected</button>
+<section class="timeline-panel" aria-label="Timeline keyframe authoring">
+<h2>Timeline</h2>
+<div class="field"><label for="timelineFrame">Current frame: <output id="frameValue">0</output></label><input id="timelineFrame" type="range" min="0" max="150" value="0"></div>
+<div class="field"><label for="timelineProperty">Animated property</label><select id="timelineProperty"><option value="x">X position</option><option value="y">Y position</option><option value="rotation">Rotation</option><option value="opacity">Opacity</option></select></div>
+<div class="tools"><button id="addKeyframe">Add / replace keyframe</button><button id="exportTimeline">Export timeline JSON</button></div>
+<div id="keyframeList" class="muted" aria-live="polite">No keyframes yet.</div>
+<p class="muted">Keyframes are saved as declarative timeline data. Python remains the authoritative frame evaluator; this panel does not claim live playback.</p>
+</section></div>
+</aside></main><div id="status" class="status" role="status">Ready. Export the scene JSON and timeline JSON separately for the Python renderer.</div>
 <script>
 (() => {
 "use strict";
@@ -88,6 +96,37 @@ $("save").addEventListener("click",()=>download("vagabond-project.json",JSON.str
 $("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
 $("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const parsed=validate(JSON.parse(await f.text()));scene=parsed;selected=null;render();select(null);say("Project opened. "+scene.objects.length+" objects.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+const timeline={version:1,fps:30,duration:5,tracks:[]};
+function redrawKeyframes(){
+ const list=$("keyframeList");list.replaceChildren();
+ if(!timeline.tracks.length){list.textContent="No keyframes yet.";return;}
+ for(const track of timeline.tracks){
+  const row=document.createElement("div");
+  row.textContent=track.object_id+" · "+track.property+" · "+track.keys.map(k=>k.frame+":"+k.value).join(", ");
+  list.append(row);
+ }
+}
+$("timelineFrame").addEventListener("input",e=>{$("frameValue").value=e.target.value;});
+$("addKeyframe").addEventListener("click",()=>{
+ const object=scene.objects.find(o=>o.id===selected);
+ if(!object){say("Select an object before adding a keyframe.");return;}
+ const property=$("timelineProperty").value;
+ const value=object[property]??(property==="opacity"?1:0);
+ if(!Number.isFinite(value)||(property==="opacity"&&(value<0||value>1))){say("Selected property value is outside timeline bounds.");return;}
+ let track=timeline.tracks.find(t=>t.object_id===selected&&t.property===property);
+ if(!track){if(timeline.tracks.length>=500){say("Timeline track limit reached.");return;}track={object_id:selected,property,keys:[]};timeline.tracks.push(track);}
+ const frame=Number($("timelineFrame").value), existing=track.keys.find(k=>k.frame===frame);
+ if(existing)existing.value=value;else track.keys.push({frame,value});
+ track.keys.sort((a,b)=>a.frame-b.frame);
+ if(track.keys.length>2000){track.keys.pop();say("Keyframe limit reached.");return;}
+ redrawKeyframes();say("Keyframe stored at frame "+frame+".");
+});
+$("exportTimeline").addEventListener("click",()=>{
+ const data={version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks};
+ download("vagabond-timeline.json",JSON.stringify(data,null,2),"application/json");
+ say("Timeline JSON exported for the Python frame evaluator.");
+});
+redrawKeyframes();
 render();
 })();
 </script></body></html>
