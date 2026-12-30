@@ -4,18 +4,23 @@
 
 ## Current milestone — M019 timeline authoring UI
 - Branch: `work/m019-timeline-authoring-ui-20261230`
+- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/15 (open, unmerged; stacked on PR #14).
+- Current PR HEAD verified 2026-12-30 16:11 Africa/Cairo: `78b7a0f70cb395ad4a63f84f7285354902f9b746`.
 - Timeline scrubber, frame readout, x/y/rotation/opacity keyframe authoring, bounded tracks/keys, and declarative timeline JSON export are implemented.
 - Deleting a scene object removes its associated timeline tracks.
-- Python CI passed on source/test SHA `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9`, run [52692992015](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52692992015).
-- A later exact-head workflow run [52693348635](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52693348635) passed on `90034dccbafeeb8b6a7a84659064f59fe6babd59`.
-- The latest run confirms the Python scene/preview workflow; it does not establish browser visual QA or a live Python/browser bridge.
+
+## Exact-head CI
+- GitHub Actions run [52756800816](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52756800816) completed with conclusion `success` on the exact current PR HEAD `78b7a0f70cb395ad4a63f84f7285354902f9b746`.
+- Workflow: Python scene model and preview tests.
+- The separate combined-status endpoint returned no entries; the workflow run is the CI evidence.
+- This is Python scene/preview CI only. It does not establish browser visual QA, accessibility, a live Python/browser bridge, playback, project persistence, or video export.
 
 ## Remaining
-- Browser visual QA and accessibility.
-- Connect timeline output to the existing Python frame evaluator.
+- Browser visual and keyboard/accessibility QA.
+- Connect timeline output to the existing Python frame evaluator through a bounded declarative request/response boundary.
 - Deterministic preview updates and playback.
 - Undo/redo, layers, templates, project persistence/recovery.
 - Bounded PNG sequence/video export and Android delivery.
 
 ## Resume
-Do not repeat the successful exact-head Python workflow without a code or workflow change. Perform browser QA, then validate exported scene/timeline JSON through the Python renderer. Keep PR #15 stacked on PR #14; no merge without explicit approval.
+Do not repeat the successful exact-head Python workflow without a code or workflow change. Perform browser QA, then validate exported scene/timeline JSON through the Python renderer. Preserve PR #15's dependency on PR #14; do not merge without explicit approval.
