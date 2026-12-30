@@ -20,3 +20,11 @@ Do not repeat successful Python CI without a code/workflow change. Next perform 
 
 ## Architecture alignment
 The visual no-code editor is the primary authoring layer, Python is the canonical declarative engine, and Android/native rendering are delivery adapters. Shared project schemas, trust boundaries, resource budgets and evidence-specific acceptance gates remain in `docs/ARCHITECTURE.md`.
+
+
+## Scheduled audit — 2026-12-30 10:13 Africa/Cairo
+
+- Re-read README.md, PROJECT_STATUS.md and this handoff from the active M019 branch.
+- Open PR #15 remains stacked on PR #14; do not merge either without explicit approval.
+- The documented exact source/test SHA `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9` has a passing Python run, and follow-up head `90034dccbafeeb8b6a7a84659064f59fe6babd59` has passing push and pull_request runs. The current documentation branch tip must not be conflated with those tested code SHAs.
+- No browser runtime or Python/browser bridge was exercised in this audit. Next acceptance step remains browser QA followed by a controlled scene/timeline JSON handoff to the existing Python frame evaluator; no arbitrary code execution.
