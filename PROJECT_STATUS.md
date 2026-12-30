@@ -5,12 +5,12 @@
 ## Current milestone — M019 timeline authoring UI
 - Branch: `work/m019-timeline-authoring-ui-20261230`
 - PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/15 (open, unmerged; stacked on PR #14).
-- Current PR HEAD verified 2026-12-30 16:11 Africa/Cairo: `78b7a0f70cb395ad4a63f84f7285354902f9b746`.
+- Current PR HEAD verified 2026-12-30 17:12 Africa/Cairo: `57c6c2292a5d430c74f91089659639f040eadd74`.
 - Timeline scrubber, frame readout, x/y/rotation/opacity keyframe authoring, bounded tracks/keys, and declarative timeline JSON export are implemented.
 - Deleting a scene object removes its associated timeline tracks.
 
 ## Exact-head CI
-- GitHub Actions run [52756800816](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52756800816) completed with conclusion `success` on the exact current PR HEAD `78b7a0f70cb395ad4a63f84f7285354902f9b746`.
+- GitHub Actions run [52767267160](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52767267160) completed with conclusion `success` on the exact current PR HEAD `57c6c2292a5d430c74f91089659639f040eadd74`.
 - Workflow: Python scene model and preview tests.
 - The separate combined-status endpoint returned no entries; the workflow run is the CI evidence.
 - This is Python scene/preview CI only. It does not establish browser visual QA, accessibility, a live Python/browser bridge, playback, project persistence, or video export.
