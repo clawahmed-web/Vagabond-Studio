@@ -20,7 +20,7 @@
 
 ## Verification
 - Added `tests/test_timeline_ui_contract.py` for scrubber, property allowlist, keyframe bounds/order, timeline export and honest playback status.
-- Test has been committed but has not yet been run on this exact branch head.
+- CI workflow was updated to include `tests.test_timeline_ui_contract`; the exact post-workflow-update HEAD has no matching run yet, so this new test remains pending.
 - Browser visual QA and actual Python integration remain pending.
 - Previous M018 Python CI passed on exact M018 HEAD `7833200ad342d474a93a74b4884926a56ae2d5ac`, run [52660342999](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52660342999). It does not validate M019.
 
