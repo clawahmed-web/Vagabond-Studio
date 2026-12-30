@@ -80,6 +80,15 @@ function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.
 function select(id){selected=id;const o=scene.objects.find(x=>x.id===id);$("empty").hidden=!!o;$("properties").hidden=!o;if(o){$("objectId").value=o.id;for(const k of ["x","y","rotation","opacity"])$(k).value=o[k]??(k==="opacity"?1:0);$("width").value=o.width??(o.radius?o.radius*2:1);$("height").value=o.height??(o.radius?o.radius*2:1);$("fill").value=/^#[0-9a-f]{6}$/i.test(o.fill||"")?o.fill:"#808080";}render();}
 function add(type){if(scene.objects.length>=MAX){say("Object limit reached.");return;}const id="shape-"+serial++;const o={id,type,x:100+scene.objects.length*12,y:90+scene.objects.length*12,fill:"#4f8bd6",opacity:1};if(type==="rect")Object.assign(o,{width:180,height:100});if(type==="circle")o.radius=55;if(type==="line")Object.assign(o,{width:150,height:70});if(type==="text")Object.assign(o,{text:"Your text"});scene.objects.push(o);select(id);say(type+" added.");}
 function say(s){$("status").textContent=s;}
+function deleteSelectedObject(){
+ if(!selected)return false;
+ const removed=selected;
+ scene.objects=scene.objects.filter(o=>o.id!==removed);
+ timeline.tracks=timeline.tracks.filter(track=>track.object_id!==removed);
+ redrawKeyframes();
+ select(null);
+ return true;
+}
 canvas.addEventListener("pointerdown",()=>select(null));
 canvas.addEventListener("pointermove",e=>{if(!drag)return;const p=point(e),o=scene.objects.find(x=>x.id===drag.id);if(o){o.x=drag.ox+p.x-drag.x;o.y=drag.oy+p.y-drag.y;render();}});
 canvas.addEventListener("pointerup",()=>{if(drag){drag=null;select(selected);}});
@@ -89,8 +98,8 @@ for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEv
  if(k==="width"||k==="height"){if(v<=0||v>100000){say("Dimension out of range.");return;}if(o.type==="circle")o.radius=v/2;else o[k]=v;}
  else if(k==="fill")o.fill=v;else o[k]=v;render();say("Property updated.");
 });
-$("delete").addEventListener("click",()=>{scene.objects=scene.objects.filter(o=>o.id!==selected);select(null);say("Object deleted.");});
-window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();scene.objects=scene.objects.filter(o=>o.id!==selected);select(null);say("Object deleted.");});
+$("delete").addEventListener("click",()=>{if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
+window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 $("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};select(null);render();say("New scene.");});
 $("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify(scene,null,2),"application/json"));
 $("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
