@@ -28,3 +28,11 @@ The visual no-code editor is the primary authoring layer, Python is the canonica
 - Open PR #15 remains stacked on PR #14; do not merge either without explicit approval.
 - The documented exact source/test SHA `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9` has a passing Python run, and follow-up head `90034dccbafeeb8b6a7a84659064f59fe6babd59` has passing push and pull_request runs. The current documentation branch tip must not be conflated with those tested code SHAs.
 - No browser runtime or Python/browser bridge was exercised in this audit. Next acceptance step remains browser QA followed by a controlled scene/timeline JSON handoff to the existing Python frame evaluator; no arbitrary code execution.
+
+
+## Scheduled automation audit — 2026-12-30 11:14 Africa/Cairo
+
+- Re-fetched PR #15 metadata: open, unmerged, head `4eab09efbf3167a62b0c42615571025c113e579e`, base PR #14 branch. The dependency chain remains intact.
+- GitHub Actions lookup for the exact current PR head returned workflow run `52709835037`, completed with conclusion `success` for `Python scene model and preview tests`.
+- This exact-head Python CI result is separate from browser visual QA and does not prove a live Python/browser bridge or playback.
+- No source code changed in this audit. Next implementation step remains a controlled browser-to-Python declarative request/response boundary and deterministic preview; do not duplicate Python animation semantics in JavaScript.
