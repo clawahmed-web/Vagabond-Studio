@@ -33,3 +33,10 @@
 
 ## Resume
 Run the exact-head Python workflow first. Fix failures before adding interpolation or playback. Keep the M019 PR stacked on M018 PR #14; do not merge the chain without explicit approval.
+
+
+## M019 follow-up — orphaned timeline cleanup
+- Deleting a selected scene object removes timeline tracks referencing that object. Both the inspector Delete button and keyboard Delete/Backspace use the same helper; editable controls remain excluded from keyboard deletion.
+- Static regression coverage was added in `tests/test_timeline_ui_contract.py`.
+- Follow-up code commits: `70b98aa6bff373fafce806204248278d8bfb69f3` and `8a24b23e234bfbbc5d8f2fbab1f69e6ff06bc57b`.
+- Exact-head CI passed on `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9`: [run 52692992015](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52692992015). Browser visual QA and live Python/browser integration remain pending.
