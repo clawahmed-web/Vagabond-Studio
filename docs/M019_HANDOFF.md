@@ -35,3 +35,6 @@ The visual no-code editor is the primary authoring layer, Python is the canonica
 - The orphaned-track cleanup and static regression test are included in the exact-head Python workflow.
 - Run `52692992015` passed on SHA `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9`; job `python-tests` and step `Run declarative scene and SVG preview tests` completed successfully.
 - This verifies the Python workflow and static timeline contract test. It is not browser visual QA or a live Python/browser bridge test.
+
+## CI trigger coverage
+The Python scene workflow path filter now includes `editor/**`, so future browser editor changes are eligible to trigger the same scene/timeline contract suite. Workflow change commit: `f2f1eeb77cecfb2459d88f5a9e47b1ee383ecc72`. No workflow run was returned for this final workflow-only commit at the time of this handoff; the previous code/test head `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9` passed run `52692992015`.
