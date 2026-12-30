@@ -32,5 +32,10 @@ class TimelineUiContractTests(unittest.TestCase):
     def test_does_not_claim_live_playback(self):
         self.assertIn('does not claim live playback', self.source)
 
+    def test_deleting_object_removes_orphaned_timeline_tracks(self):
+        self.assertIn("function deleteSelectedObject()", self.source)
+        self.assertIn("timeline.tracks=timeline.tracks.filter(track=>track.object_id!==removed)", self.source)
+        self.assertEqual(self.source.count("deleteSelectedObject()"), 3)
+
 if __name__ == "__main__":
     unittest.main()
