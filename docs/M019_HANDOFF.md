@@ -20,3 +20,6 @@ Previous M018 CI run [52660342999](https://github.com/clawahmed-web/Vagabond-Stu
 
 ## Resume
 Run the Python scene workflow on the final M019 head. Fix any failure. Then perform browser QA and test exported scene/timeline JSON through the existing Python renderer. Only after that add deterministic preview updates and playback.
+
+## Architecture alignment
+Updated `docs/ARCHITECTURE.md` in commit `40dbf61ec8dfba0652ae32cc8c53001bc2deffe2` to establish the visual no-code editor as the primary authoring layer, Python as the canonical declarative engine, and Android/native rendering as delivery adapters. The document also defines shared project schemas, trust boundaries, resource budgets and evidence-specific acceptance gates.
