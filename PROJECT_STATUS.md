@@ -49,3 +49,12 @@
 - [Python scene model and preview tests](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52604983603) — success.
 - This confirms the repository's configured Python/static contract workflow; it is not browser visual QA and does not execute the browser UI or prove a live Python bridge.
 - M016 keyboard deletion and focus-safety contract checks are included in this branch.
+
+
+## M018 — bounded timeline-frame renderer and output alias hardening — 2026-12-30
+
+- Added `tools/render_timeline_frame.py` to validate scene/timeline JSON, sample a frame with the existing evaluator, and render through the existing SVG renderer.
+- Output safety rejects symbolic-link destinations and hard-link aliases to either input; overwrite remains opt-in.
+- Exact implementation SHA `3f3d6e741d5f67c35915fc1d2fd2d458a110fdce` passed Python scene model and preview workflow run [52642936397](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52642936397).
+- No browser visual QA, live Python/browser bridge, Blender run, video export, Android build, or physical-device validation is claimed.
+- Next: integrate the frame evaluator into the visual timeline scrubber and verify the UI in a browser.
