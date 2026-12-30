@@ -23,3 +23,6 @@ Run the Python scene workflow on the final M019 head. Fix any failure. Then perf
 
 ## Architecture alignment
 Updated `docs/ARCHITECTURE.md` in commit `40dbf61ec8dfba0652ae32cc8c53001bc2deffe2` to establish the visual no-code editor as the primary authoring layer, Python as the canonical declarative engine, and Android/native rendering as delivery adapters. The document also defines shared project schemas, trust boundaries, resource budgets and evidence-specific acceptance gates.
+
+## CI discovery and correction
+Inspection showed the prior workflow command explicitly ran three Python modules and omitted the newly added timeline UI contract test. Updated `.github/workflows/python-scene-tests.yml` in commit `936d3040b77a3b5d8aa44353c45d570de1c045c1` to include `tests.test_timeline_ui_contract`. The earlier PR run completed successfully on the prior HEAD, but no run is yet associated with the workflow-update commit. Do not treat that earlier success as verification of the new test. Exact-head CI remains pending.
