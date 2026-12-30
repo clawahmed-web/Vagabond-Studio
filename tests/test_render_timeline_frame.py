@@ -38,5 +38,24 @@ class TimelineFrameRenderTests(unittest.TestCase):
         self.assertEqual(render_timeline_frame(self.scene, self.timeline, 0, self.output), 2)
         self.assertEqual(self.output.read_text(encoding="utf-8"), "preserve")
 
+    def test_rejects_output_symlink_even_with_overwrite(self):
+        target = self.root / "preserved.txt"
+        target.write_text("preserve", encoding="utf-8")
+        try:
+            self.output.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlink creation is unavailable")
+        self.assertEqual(render_timeline_frame(self.scene, self.timeline, 0, self.output, overwrite=True), 2)
+        self.assertEqual(target.read_text(encoding="utf-8"), "preserve")
+
+    def test_rejects_output_alias_to_input(self):
+        alias = self.root / "scene-alias.json"
+        try:
+            alias.hardlink_to(self.scene)
+        except (OSError, NotImplementedError):
+            self.skipTest("hard links are unavailable")
+        self.assertEqual(render_timeline_frame(self.scene, self.timeline, 0, alias, overwrite=True), 2)
+        self.assertEqual(json.loads(self.scene.read_text(encoding="utf-8"))["objects"][0]["x"], 0)
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,50 +2,37 @@
 
 **Product direction:** visual no-code creative studio. Users create scenes through a visible canvas, shape library, properties and timeline. Python is the internal declarative engine. Android/native rendering is a delivery layer, not the only authoring path.
 
-## Current milestone: M015 — first browser canvas slice
+## Current verified source checkpoint — M018
+- Active implementation branch: `work/m018-output-symlink-hardening-20261230`
+- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/14
+- Exact branch HEAD: `7833200ad342d474a93a74b4884926a56ae2d5ac`
+- M018 frame-render implementation and output-alias hardening are present in this stacked branch.
+- M015 browser canvas and M016 keyboard deletion exist on their own earlier stacked PR branches; they are not on main until the PR chain is reviewed and merged.
 
-- Branch: `work/m015-visual-canvas-20261229`
-- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/11
-- Current source/test checkpoint: `c8a022534b01f5d068a6478a6ff084832a0b520f`
+## Implemented across open work branches
+- Declarative scene model, timeline/keyframe model, frame evaluator and bounded SVG preview renderer.
+- Browser canvas tools for rectangle, circle, line and text; selection, pointer drag, property editing, bounded JSON open, JSON export and SVG export.
+- Delete/Backspace deletion for selected canvas objects while preserving text-entry controls.
+- Safe scene-to-SVG file bridge.
+- Timeline-frame renderer using the existing evaluator and SVG renderer.
+- Output protection against symbolic-link destinations and hard-link aliases to scene/timeline inputs.
+- No imported scripts or arbitrary code execution.
 
-## Implemented
-- Declarative scene model, timeline/keyframe model, frame evaluator and bounded SVG preview renderer remain available on the parent work branch.
-- Browser canvas adds rectangle, circle, line and text tools; selection, pointer drag, property editing, bounded JSON open, JSON export and SVG export.
-- Imported scenes now reject unknown object fields, duplicate/oversized IDs, missing shape geometry, invalid numeric ranges, unsafe colors, invalid stroke width and oversized text.
-- No external scripts, eval, Function constructor, innerHTML or imported-code execution.
-
-## Verification
-- Initial canvas contract CI passed on `1c75ee758a602d412d3dfb30a8c55504b6c79c32`: https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52594360066
-- Strict-import source/test SHA `c8a022534b01f5d068a6478a6ff084832a0b520f` passed exact-head Python CI in runs 52594724211 and 52594714899.
-- No browser visual QA, Python/browser runtime bridge, timeline playback, video export, Blender run, Android build or device validation is claimed.
-- Legacy Android CI failure on M014 remains a separate unresolved delivery-path issue: workflow calls CMake in missing `engine/native`.
+## Exact-head verification
+- GitHub Actions run [52660342999](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52660342999) completed successfully on exact branch HEAD `7833200ad342d474a93a74b4884926a56ae2d5ac`.
+- Job `python-tests`: success; checkout, Python setup and declarative scene/SVG preview test step completed.
+- This is Python CI, not browser visual QA or a live Python/browser bridge.
+- No Blender run, video export, Android build or physical-device validation is claimed.
+- The older M014 Android CI issue remains separate; it must be fixed in the Android delivery branch rather than hidden by the visual editor work.
 
 ## Remaining
 - Browser visual QA and accessibility.
-- Local explicit bridge to Python scene validation and SVG renderer.
-- Timeline scrub/playback connected to frame evaluation.
+- Explicit local bridge from the browser canvas to Python validation/rendering.
+- Timeline scrub/playback integrated into the browser UI.
 - Undo/redo, layers, templates and project persistence/recovery.
-- Bounded PNG sequence/video export and eventual Android delivery.
+- Bounded PNG sequence/video export and Android delivery.
 
 ## Next
-1. Resolve exact-head CI for strict import validation.
-2. Perform browser QA.
-3. Integrate the canvas with Python scene validation and frame evaluation.
-4. Add timeline UI only after canvas acceptance.
-
- 
-## M016 — keyboard deletion
-
-- Added Delete/Backspace deletion for selected canvas objects, while preserving typing in form and contenteditable controls.
-- Source: e58ecaa1ae3557f8c9b60bb8ab65701a5c26355c.
-- Static contract test: 45b5555a490cb7dcb8de929bbfe4b79fd3b36650.
-- Exact-head workflow is queued at run 52604933928; not yet passed.
-- Browser visual QA and Python/browser bridge remain pending.
-
- 
-## Exact-head M016 verification update — 2026-12-29
-
-- GitHub Actions run 52604983603 completed successfully on branch head 4abb466d2fbed850c1a95a43e5a4afb619892783.
-- [Python scene model and preview tests](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52604983603) — success.
-- This confirms the repository's configured Python/static contract workflow; it is not browser visual QA and does not execute the browser UI or prove a live Python bridge.
-- M016 keyboard deletion and focus-safety contract checks are included in this branch.
+1. Keep the PR dependency chain intact; PR #14 is stacked on PR #13.
+2. Add a visible timeline scrubber to the canvas and connect it to deterministic frame state.
+3. Add browser-level tests and run them on the exact head before claiming UI acceptance.
