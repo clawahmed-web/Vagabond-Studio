@@ -30,3 +30,8 @@ The visual no-code editor is the primary authoring layer, Python is the canonica
 - Source commit: `70b98aa6bff373fafce806204248278d8bfb69f3`.
 - Test commit: `8a24b23e234bfbbc5d8f2fbab1f69e6ff06bc57b`.
 - The previous M019 CI success does not cover these follow-up commits. Exact-head CI is required before acceptance; no browser QA is claimed.
+
+## Follow-up CI acceptance — 2026-12-30 08:13 Africa/Cairo
+- The orphaned-track cleanup and static regression test are included in the exact-head Python workflow.
+- Run `52692992015` passed on SHA `90fdf9d4ca65cc61a9501fe03784f13949a7c1f9`; job `python-tests` and step `Run declarative scene and SVG preview tests` completed successfully.
+- This verifies the Python workflow and static timeline contract test. It is not browser visual QA or a live Python/browser bridge test.
