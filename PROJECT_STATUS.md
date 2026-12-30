@@ -9,6 +9,7 @@
 - M019 static contract test commit: `859a4a2fc7c2ff532d2cacf9342dbba78fd8bdb3`.
 
 ## Implemented
+- Rewrote `docs/ARCHITECTURE.md` to make the visual authoring layer and Python engine canonical, with Android/native rendering as delivery adapters.
 - Visible frame scrubber with frame readout.
 - Restricted animated-property selector for x, y, rotation and opacity.
 - Add/replace keyframe at the selected frame for the selected object.
