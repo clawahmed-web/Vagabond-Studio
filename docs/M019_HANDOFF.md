@@ -21,3 +21,12 @@ Do not repeat the successful exact-head workflow without a code/workflow change.
 
 ## Architecture alignment
 The visual no-code editor is the primary authoring layer, Python is the canonical declarative engine, and Android/native rendering are delivery adapters. Shared project schemas, trust boundaries, resource budgets and evidence-specific acceptance gates remain in `docs/ARCHITECTURE.md`.
+
+## Follow-up hardening — 2026-12-30 08:13 Africa/Cairo
+
+- Deleting a selected scene object now removes its timeline tracks before the scene is redrawn, preventing exported timeline JSON from retaining references to an object that no longer exists.
+- Both the Delete button and keyboard Delete/Backspace route through the same cleanup helper. Keyboard deletion still ignores editable inputs, textareas and selects.
+- Added a static contract regression in `tests/test_timeline_ui_contract.py` for the cleanup helper and both call sites.
+- Source commit: `70b98aa6bff373fafce806204248278d8bfb69f3`.
+- Test commit: `8a24b23e234bfbbc5d8f2fbab1f69e6ff06bc57b`.
+- The previous M019 CI success does not cover these follow-up commits. Exact-head CI is required before acceptance; no browser QA is claimed.
