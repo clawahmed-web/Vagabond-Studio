@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/**'
       - 'tests/**'
+      - 'editor/**'
       - 'docs/**'
       - 'README.md'
       - 'PROJECT_STATUS.md'
