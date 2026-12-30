@@ -78,7 +78,7 @@ function render(){
 }
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
 function select(id){selected=id;const o=scene.objects.find(x=>x.id===id);$("empty").hidden=!!o;$("properties").hidden=!o;if(o){$("objectId").value=o.id;for(const k of ["x","y","rotation","opacity"])$(k).value=o[k]??(k==="opacity"?1:0);$("width").value=o.width??(o.radius?o.radius*2:1);$("height").value=o.height??(o.radius?o.radius*2:1);$("fill").value=/^#[0-9a-f]{6}$/i.test(o.fill||"")?o.fill:"#808080";}render();}
-function add(type){if(scene.objects.length>=MAX){say("Object limit reached.");return;}const id="shape-"+serial++;const o={id,type,x:100+scene.objects.length*12,y:90+scene.objects.length*12,fill:"#4f8bd6",opacity:1};if(type==="rect")Object.assign(o,{width:180,height:100});if(type==="circle")o.radius=55;if(type==="line")Object.assign(o,{width:150,height:70});if(type==="text")Object.assign(o,{text:"Your text"});scene.objects.push(o);select(id);say(type+" added.");}
+function add(type){if(scene.objects.length>=MAX){say("Object limit reached.");return;}let id;do{id="shape-"+serial++;}while(scene.objects.some(o=>o.id===id));const o={id,type,x:100+scene.objects.length*12,y:90+scene.objects.length*12,fill:"#4f8bd6",opacity:1};if(type==="rect")Object.assign(o,{width:180,height:100});if(type==="circle")o.radius=55;if(type==="line")Object.assign(o,{width:150,height:70});if(type==="text")Object.assign(o,{text:"Your text"});scene.objects.push(o);select(id);say(type+" added.");}
 function say(s){$("status").textContent=s;}
 function deleteSelectedObject(){
  if(!selected)return false;
