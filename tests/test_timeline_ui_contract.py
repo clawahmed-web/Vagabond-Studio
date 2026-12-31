@@ -44,8 +44,9 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn('say("New scene. Timeline cleared.")', self.source)
 
     def test_opening_scene_clears_stale_timeline_tracks(self):
-        self.assertIn("scene=parsed;timeline.tracks=[];redrawKeyframes();", self.source)
-        self.assertIn('say("Project opened. "+scene.objects.length+" objects. Timeline cleared.")', self.source)
+        self.assertIn("parsedTimeline={version:1,fps:timeline.fps,duration:timeline.duration,tracks:[]}", self.source)
+        self.assertIn("timeline.tracks=parsedTimeline.tracks", self.source)
+        self.assertIn('say("Project opened. "+scene.objects.length+" objects, "+timeline.tracks.length+" timeline tracks.")', self.source)
 
     def test_exports_declarative_timeline_json(self):
         self.assertIn('id="exportTimeline"', self.source)
