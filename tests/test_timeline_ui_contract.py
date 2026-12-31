@@ -37,5 +37,16 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn("timeline.tracks=timeline.tracks.filter(track=>track.object_id!==removed)", self.source)
         self.assertEqual(self.source.count("deleteSelectedObject()"), 3)
 
+    def test_keyframe_limit_is_checked_before_mutating_track(self):
+        add = self.source.index('track.keys.push({frame,value})')
+        guard = self.source.index('if(track.keys.length>=2000)')
+        self.assertLess(guard, add)
+        self.assertNotIn('track.keys.pop()', self.source)
+
+    def test_existing_keyframe_can_be_replaced_at_limit(self):
+        block = self.source[self.source.index('const frame=Number($("timelineFrame").value)'):self.source.index('redrawKeyframes();say("Keyframe stored')]
+        self.assertIn('if(existing){existing.value=value;}', block)
+        self.assertIn('if(track.keys.length>=2000)', block)
+
 if __name__ == "__main__":
     unittest.main()
