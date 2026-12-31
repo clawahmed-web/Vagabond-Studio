@@ -30,3 +30,11 @@
 5. Then implement deterministic preview updates and playback.
 
 Preserve PR #15's dependency on PR #14; do not merge without explicit approval.
+
+
+## Run 23 — atomic keyframe overflow guard (2026-12-31)
+- New branch: `work/run23-keyframe-overflow-fix-20261231`.
+- Source change: reject a new key before mutation when a track already contains 2,000 keys; replacing the key at the same frame remains allowed.
+- Regression tests cover pre-mutation rejection and replacement semantics.
+- Exact final SHA: `59b1c129d4ba4a5dde27765e0e957fa4b8c55cae`.
+- Tests and CI are pending; no browser QA or playback claim.
