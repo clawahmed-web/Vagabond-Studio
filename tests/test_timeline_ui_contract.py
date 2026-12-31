@@ -61,5 +61,17 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn("const legacyScene=validate(data)", source)
 
 
+    def test_legacy_scene_only_import_defaults_to_empty_timeline(self):
+        source = self.source
+        self.assertIn("const legacyScene=validate(data)", source)
+        self.assertIn("timeline:{version:1,fps:30,duration:5,tracks:[]}", source)
+
+    def test_project_open_assigns_validated_scene_and_timeline_together(self):
+        source = self.source
+        assignment = "scene=parsed.scene;timeline.tracks=parsed.timeline.tracks"
+        self.assertIn(assignment, source)
+        self.assertIn("const checkedScene=validate(data.scene),checkedTimeline=validateTimeline(data.timeline,checkedScene)", source)
+
+
 if __name__ == "__main__":
     unittest.main()
