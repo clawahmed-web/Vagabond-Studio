@@ -2,31 +2,31 @@
 
 **Product direction:** visual no-code creative studio. Users author scenes through a visible canvas, shape library, property inspector and timeline. Python is the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
 
-## Current milestone — M019 timeline authoring UI
-- Branch: `work/m019-timeline-authoring-ui-20261230`
-- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/15 (open, unmerged; stacked on PR #14).
-- Current PR HEAD verified from GitHub: `166a6009c425f5960c83904465b7b6379494b4b7`.
-- Timeline scrubber, frame readout, x/y/rotation/opacity keyframe authoring, bounded tracks/keys, and declarative timeline JSON export are implemented.
-- Deleting a scene object removes its associated timeline tracks.
+## Current milestone — M023 project-open timeline isolation
+- Branch: `work/m023-clear-timeline-on-open-20270101`
+- Base: M022 exact head `c10ea373eb1f060c3b3ae89b43f9001a26ebf34f`
+- M023 clears old timeline tracks when a validated scene JSON file is opened, preventing keyframes from a prior project from remaining attached to unrelated scene object IDs.
+- M022 also clears tracks when New Scene is selected.
+- Timeline is still separately exported as JSON; combined project persistence is not implemented.
 
-## Exact-head CI
-- GitHub Actions run [52800386431](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52800386431) completed with conclusion `success` on exact PR HEAD `166a6009c425f5960c83904465b7b6379494b4b7`.
-- Workflow: Python scene model and preview tests.
-- This is Python scene/preview CI only. It does not establish browser visual QA, accessibility, a live Python/browser bridge, playback, project persistence, or video export.
-- Do not reuse older SHA references from prior handoffs as current PR HEADs.
+## Verification
+- M023 source and regression test committed; exact head CI lookup pending.
+- No browser visual QA, playback, live Python/browser bridge, Blender run, APK build or video export is claimed.
+- M021 exact-head Python scene/preview CI passed at `f85e2571a7e6bafa515b9778de3f41c4e89f5724` (run 53051495753).
+- M022 exact-head CI was not found in the previous lookup; do not infer a pass.
 
 ## Remaining
-- Browser visual and keyboard/accessibility QA.
-- Connect timeline output to the existing Python frame evaluator through a bounded declarative request/response boundary.
+- Validate scene/timeline JSON through the Python renderer.
+- Connect browser authoring to the Python frame evaluator through a bounded declarative request/response boundary.
 - Deterministic preview updates and playback.
-- Undo/redo, layers, templates, project persistence/recovery.
-- Bounded PNG sequence/video export and Android delivery.
+- Undo/redo, layers, templates, project persistence/recovery and unified project format.
+- Browser visual/keyboard/accessibility QA.
+- Bounded PNG sequence/GIF/video export and Android delivery.
 
 ## Resume
-1. Recheck PR #15 HEAD before editing.
-2. Perform browser visual and keyboard/accessibility QA.
-3. Validate exported scene/timeline JSON through the existing Python renderer.
-4. Add a bounded local request/response bridge only after the browser contract is verified.
-5. Then implement deterministic preview updates and playback.
+1. Verify M023 exact-head tests.
+2. Add a versioned unified project container that validates scene and timeline together before replacing current state.
+3. Build a local preview request boundary around the existing Python evaluator; do not execute imported code.
+4. Add playback only after deterministic preview integration and browser QA.
 
-Preserve PR #15's dependency on PR #14; do not merge without explicit approval.
+Do not merge PRs without explicit user approval.
