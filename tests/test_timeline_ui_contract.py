@@ -48,6 +48,12 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn("timeline.tracks=parsedTimeline.tracks", self.source)
         self.assertIn('say("Project opened. "+scene.objects.length+" objects, "+timeline.tracks.length+" timeline tracks.")', self.source)
 
+    def test_legacy_scene_import_starts_with_empty_timeline(self):
+        self.assertIn('else{parsedScene=validate(data);parsedTimeline={version:1,fps:timeline.fps,duration:timeline.duration,tracks:[]};}', self.source)
+
+    def test_project_file_size_limit_remains_enforced(self):
+        self.assertIn('if(f.size>2000000)', self.source)
+
     def test_exports_declarative_timeline_json(self):
         self.assertIn('id="exportTimeline"', self.source)
         self.assertIn('version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks', self.source)
