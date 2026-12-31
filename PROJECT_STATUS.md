@@ -6,7 +6,7 @@
 - Branch: `work/m024-unified-project-json-20270101`
 - Base: M023 `60a0ff9ed95b1ec93419d3a10a72f807c603a66e`
 - Implementation: `765ffab55acb558ff7590435cfaffda3e5dc8964`
-- Regression contracts: `7f6293ac2c1b5444c656bc290f38fbdb36cf66a9`
+- Regression contracts: `93e5ad87b67394f03fbddeaeec5653990fa1205b`
 - Project JSON now stores `format`, `version`, `scene`, and `timeline` together.
 - Opening a unified project validates the scene and timeline before replacing editor state. It checks track ownership, supported properties, duplicate tracks and frames, frame bounds, value bounds, and collection limits.
 - Legacy scene-only JSON remains supported and opens with an empty timeline.
@@ -14,7 +14,7 @@
 
 ## Verification
 - Static regression tests added for unified export, validate-before-replace, and timeline rejection cases.
-- Exact-head GitHub Actions lookup for `7f6293ac2c1b5444c656bc290f38fbdb36cf66a9`: no run returned at handoff time; do not claim CI pass.
+- Initial exact-head run 53057274314 failed because an M023 source-contract assertion still expected the old scene-only open behavior. Updated the regression in `93e5ad87b67394f03fbddeaeec5653990fa1205b`; rerun this exact new head before acceptance.
 - No browser visual QA, browser interaction, live Python/browser bridge, playback, Blender run, APK build or video export is claimed.
 
 ## Remaining
