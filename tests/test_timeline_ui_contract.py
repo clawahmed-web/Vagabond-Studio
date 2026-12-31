@@ -1,0 +1,41 @@
+"""Static contract checks for no-code timeline authoring controls."""
+from pathlib import Path
+import unittest
+
+PAGE = Path(__file__).parents[1] / "editor" / "index.html"
+
+class TimelineUiContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = PAGE.read_text(encoding="utf-8")
+
+    def test_timeline_scrubber_and_frame_readout_exist(self):
+        self.assertIn('id="timelineFrame"', self.source)
+        self.assertIn('id="frameValue"', self.source)
+        self.assertIn('type="range"', self.source)
+
+    def test_supported_property_selector_is_limited(self):
+        for prop in ("x", "y", "rotation", "opacity"):
+            self.assertIn('value="'+prop+'"', self.source)
+        self.assertIn('id="timelineProperty"', self.source)
+
+    def test_keyframe_tracks_are_bounded_and_sorted(self):
+        self.assertIn('timeline.tracks.length>=500', self.source)
+        self.assertIn('track.keys.length>2000', self.source)
+        self.assertIn('track.keys.sort((a,b)=>a.frame-b.frame)', self.source)
+
+    def test_exports_declarative_timeline_json(self):
+        self.assertIn('id="exportTimeline"', self.source)
+        self.assertIn('version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks', self.source)
+        self.assertIn('vagabond-timeline.json', self.source)
+
+    def test_does_not_claim_live_playback(self):
+        self.assertIn('does not claim live playback', self.source)
+
+    def test_deleting_object_removes_orphaned_timeline_tracks(self):
+        self.assertIn("function deleteSelectedObject()", self.source)
+        self.assertIn("timeline.tracks=timeline.tracks.filter(track=>track.object_id!==removed)", self.source)
+        self.assertEqual(self.source.count("deleteSelectedObject()"), 3)
+
+if __name__ == "__main__":
+    unittest.main()

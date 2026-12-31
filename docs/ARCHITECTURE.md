@@ -2,50 +2,67 @@
 
 ## 1. Architectural goals
 
-- Native Android application with a clear boundary between UI, project data and rendering.
-- Offline-first storage and resilient lifecycle handling.
-- Graphics backend abstraction to support Vulkan and OpenGL ES.
-- Testable domain logic and deterministic scene serialization.
-- No arbitrary code execution from imported templates or packs.
+- The primary product is a visual no-code creative studio. A user creates scenes by choosing tools, shapes, properties, templates and keyframes; writing code is never required.
+- Keep the authoring model platform-neutral and deterministic.
+- Python is the internal declarative scene, validation, frame-evaluation and export engine. It is not a user-facing coding requirement.
+- Browser/desktop editor and Android delivery surfaces consume the same versioned project model.
+- Android/native rendering is a delivery and performance layer, not the only creation path.
+- Offline project creation and recovery are first-class.
+- Imported templates and assets are untrusted; never execute imported scripts, dynamic libraries or arbitrary shaders.
 
-## 2. Proposed repository layout
+## 2. Product layers
+
+### Visual authoring layer
+The editor provides:
+- Canvas and scene selection.
+- Shape/asset library.
+- Property inspector.
+- Timeline, tracks and keyframes.
+- Preview and playback controls.
+- Template browser.
+- Project open/save/recovery and export queue.
+
+The editor emits validated declarative commands and versioned scene/timeline JSON. Users may optionally inspect generated Python, but the normal workflow must not require code editing.
+
+### Python engine layer
+Python owns the canonical implementation of:
+- Scene and timeline schema validation.
+- Resource and operation budgets.
+- Deterministic keyframe evaluation.
+- Scene snapshot generation.
+- SVG and other bounded export backends.
+- Project migration and offline tooling.
+
+The browser must not silently fork the canonical animation semantics. A local bridge, worker or explicit export/import protocol must pass declarative data to the Python engine and return structured results. No imported project content is executed as Python.
+
+### Delivery adapters
+- Browser/desktop: visual editor and local Python integration.
+- Android: Kotlin/Jetpack Compose UI, project storage and a reviewed native rendering adapter where required.
+- Native renderer: optional optimized backend consuming validated scene snapshots; it is not the exclusive authoring engine.
+
+## 3. Repository layout
 
 ```text
-android/
-  app/
-  core/
-    common/
-    model/
-    database/
-    preferences/
-    storage/
-    network/
-  feature/
-    home/
-    studio/
-    templates/
-    assets/
-    projects/
-    export/
-    settings/
-  data/
-    repository/
-    local/
-    remote/
-  design-system/
+editor/
+  browser/
+  shared/
 engine/
+  python/
+    scene/
+    timeline/
+    preview/
+    export/
   native/
     core/
     renderer/
     vulkan/
     opengl/
-    particles/
-    image-processing/
-    animation/
-    scene-graph/
-    export/
-  shaders/
-  bridge/
+android/
+  app/
+  core/
+  feature/
+  storage/
+  export/
 packs/
   vagabond/
   ice-flower/
@@ -59,6 +76,7 @@ tools/
 tests/
   unit/
   integration/
+  browser/
   graphics/
   performance/
   compatibility/
@@ -66,42 +84,78 @@ tests/
 docs/
 ```
 
-## 3. Android layer
+The existing repository paths may evolve incrementally; do not move or rename working files solely to match this proposed layout.
 
-Kotlin + Jetpack Compose owns navigation, editor controls, accessibility, project workflows and settings. ViewModels expose immutable UI state using StateFlow. Coroutines isolate IO and long-running operations. Android lifecycle events are forwarded to the rendering surface so the engine can release and restore GPU resources safely.
+## 4. Declarative project model
 
-## 4. Domain and data layers
+A project contains versioned scene data and a separate timeline:
+- Scene: bounded object list, stable IDs, supported shape types, finite transforms, safe colors and bounded text.
+- Timeline: version, FPS, duration and bounded tracks.
+- Track: object ID, allowlisted property and strictly increasing frame/value keys.
+- Assets: explicit metadata, size and provenance; no executable payloads.
 
-Domain models describe projects, scenes, layers, assets, templates, keyframes and export jobs independently of UI frameworks. Repositories coordinate Room metadata, app-private files and optional remote catalog data. DataStore stores user preferences. Large binary assets should not be placed in SQLite.
+Validate all data at every trust boundary. Reject unknown fields, duplicate IDs, non-finite numbers, out-of-range values, excessive counts, oversized files and unsupported asset types. Keep scene JSON and timeline JSON independently consumable by the Python engine.
 
-Project writes must be transactional where possible. Use versioned serialization and migrations. Autosave should write recoverable checkpoints rather than replacing the only valid project copy.
+## 5. Python engine boundary
 
-## 5. Native engine boundary
+Use explicit function/CLI or local IPC contracts with:
+- Versioned request and response schemas.
+- Finite operation and execution-time budgets.
+- Bounded input/output sizes.
+- Structured error codes.
+- Cancellation and cleanup.
+- No shell interpolation of user-controlled values.
+- No eval, exec, dynamic imports or arbitrary script execution from projects.
 
-A narrow JNI bridge passes validated, versioned data and explicit commands between Kotlin and C++. Avoid exposing raw pointers or long-lived Java object references to engine code. Native errors are translated into structured error codes and surfaced to the UI.
+The UI should display a clear error and preserve the last valid project when validation or rendering fails.
 
-## 6. Rendering backends
+## 6. Android delivery architecture
 
-Define a backend-neutral renderer interface for resource creation, command submission, synchronization, readback and teardown. Vulkan is preferred when supported and stable. OpenGL ES is a fallback, not an assumption that every device supports the same feature set. Select the backend after querying actual device capabilities.
+Kotlin + Jetpack Compose owns Android navigation, editor controls, accessibility, project workflows and settings. ViewModels expose immutable UI state using StateFlow. Coroutines isolate IO and long-running work. Android lifecycle events are forwarded to a rendering surface so GPU resources can be released and restored safely.
 
-## 7. Threading model
+Room stores project metadata; large binary assets remain in app-private files. DataStore stores preferences. Project writes use versioned serialization and recoverable checkpoints rather than replacing the only valid copy.
 
-- Main thread: UI only; no blocking decode, compilation or export.
-- IO dispatcher: file and database operations.
-- Worker dispatcher: image processing and CPU simulation.
+## 7. Native renderer boundary
+
+A narrow JNI bridge passes validated, versioned scene snapshots and explicit render commands. Avoid exposing raw pointers or long-lived Java object references. Native errors become structured error codes.
+
+Define a backend-neutral renderer interface for resource creation, command submission, synchronization, readback and teardown. Vulkan may be preferred when supported and stable; OpenGL ES is a tested fallback. Select a backend from observed device capabilities, not assumptions.
+
+## 8. Threading and resource model
+
+- UI thread: interaction and presentation only.
+- IO worker: project and asset files.
+- Python worker/local bridge: validation, frame evaluation and export.
 - Render thread: graphics context and frame submission.
-- Export worker: bounded background rendering, respecting Android background execution limits.
+- Export worker: bounded background rendering.
 
-All queues must be bounded. Cancellation and lifecycle shutdown must release resources.
+All queues, scene sizes, image dimensions, frame counts, memory use and export duration must have explicit budgets. Cancellation and lifecycle shutdown must release resources.
 
-## 8. Asset and template trust boundary
+## 9. Asset and template trust boundary
 
 Treat imported files as untrusted. Validate file size, dimensions, format, metadata and resource budgets. Templates are declarative and schema-validated. Do not load executable scripts, dynamic libraries, arbitrary shader source or remote code from packs. Shaders shipped with the app are reviewed and versioned.
 
-## 9. Networking
+## 10. Networking
 
-Remote access is limited to explicit catalog, download and update workflows over HTTPS. Local project editing must remain available when offline or when a server is unavailable. Verify downloaded content integrity and use signed manifests for official packs.
+Remote access is limited to explicit catalog, download and update workflows. Core editing, preview, save and recovery must work offline. Downloads require provenance, size limits, hashes and user-visible consent.
 
-## 10. Observability
+## 11. Testing strategy
 
-Use structured logs with privacy-conscious redaction. Record backend selection, capability tier, frame-time aggregates, memory-pressure events and recoverable export failures. Do not log imported image contents, personal file paths or sensitive user content.
+- Python unit tests for scene, timeline, frame evaluation and renderers.
+- Browser contract and interaction tests for editor controls.
+- Cross-layer contract tests using the same scene/timeline fixtures.
+- Android unit/instrumentation tests for storage, lifecycle and UI.
+- Native renderer tests on supported device/API combinations.
+- Export validation for dimensions, frame counts, file sizes and cleanup.
+
+A static HTML test does not prove browser visual QA. Python CI does not prove Android builds or physical-device behavior. Report each evidence class separately.
+
+## 12. Acceptance gates
+
+Do not claim a feature accepted until its relevant evidence exists:
+1. Source implementation.
+2. Unit/contract tests on exact SHA.
+3. Browser or Android UI verification where applicable.
+4. Python engine integration.
+5. Export and recovery validation.
+6. Device/performance validation for the target delivery platform.

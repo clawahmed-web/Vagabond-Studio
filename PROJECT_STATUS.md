@@ -1,38 +1,32 @@
 # Project Status
 
-**Product direction:** visual no-code creative studio. Users create scenes through a visible canvas, shape library, properties and timeline. Python is the internal declarative engine. Android/native rendering is a delivery layer, not the only authoring path.
+**Product direction:** visual no-code creative studio. Users author scenes through a visible canvas, shape library, property inspector and timeline. Python is the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
 
-## Current verified source checkpoint — M018
-- Active implementation branch: `work/m018-output-symlink-hardening-20261230`
-- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/14
-- Exact branch HEAD: `7833200ad342d474a93a74b4884926a56ae2d5ac`
-- M018 frame-render implementation and output-alias hardening are present in this stacked branch.
-- M015 browser canvas and M016 keyboard deletion exist on their own earlier stacked PR branches; they are not on main until the PR chain is reviewed and merged.
+## Current milestone — M019 timeline authoring UI
+- Branch: `work/m019-timeline-authoring-ui-20261230`
+- PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/15 (open, unmerged; stacked on PR #14).
+- Current PR HEAD verified from GitHub: `166a6009c425f5960c83904465b7b6379494b4b7`.
+- Timeline scrubber, frame readout, x/y/rotation/opacity keyframe authoring, bounded tracks/keys, and declarative timeline JSON export are implemented.
+- Deleting a scene object removes its associated timeline tracks.
 
-## Implemented across open work branches
-- Declarative scene model, timeline/keyframe model, frame evaluator and bounded SVG preview renderer.
-- Browser canvas tools for rectangle, circle, line and text; selection, pointer drag, property editing, bounded JSON open, JSON export and SVG export.
-- Delete/Backspace deletion for selected canvas objects while preserving text-entry controls.
-- Safe scene-to-SVG file bridge.
-- Timeline-frame renderer using the existing evaluator and SVG renderer.
-- Output protection against symbolic-link destinations and hard-link aliases to scene/timeline inputs.
-- No imported scripts or arbitrary code execution.
-
-## Exact-head verification
-- GitHub Actions run [52660342999](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52660342999) completed successfully on exact branch HEAD `7833200ad342d474a93a74b4884926a56ae2d5ac`.
-- Job `python-tests`: success; checkout, Python setup and declarative scene/SVG preview test step completed.
-- This is Python CI, not browser visual QA or a live Python/browser bridge.
-- No Blender run, video export, Android build or physical-device validation is claimed.
-- The older M014 Android CI issue remains separate; it must be fixed in the Android delivery branch rather than hidden by the visual editor work.
+## Exact-head CI
+- GitHub Actions run [52800386431](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52800386431) completed with conclusion `success` on exact PR HEAD `166a6009c425f5960c83904465b7b6379494b4b7`.
+- Workflow: Python scene model and preview tests.
+- This is Python scene/preview CI only. It does not establish browser visual QA, accessibility, a live Python/browser bridge, playback, project persistence, or video export.
+- Do not reuse older SHA references from prior handoffs as current PR HEADs.
 
 ## Remaining
-- Browser visual QA and accessibility.
-- Explicit local bridge from the browser canvas to Python validation/rendering.
-- Timeline scrub/playback integrated into the browser UI.
-- Undo/redo, layers, templates and project persistence/recovery.
+- Browser visual and keyboard/accessibility QA.
+- Connect timeline output to the existing Python frame evaluator through a bounded declarative request/response boundary.
+- Deterministic preview updates and playback.
+- Undo/redo, layers, templates, project persistence/recovery.
 - Bounded PNG sequence/video export and Android delivery.
 
-## Next
-1. Keep the PR dependency chain intact; PR #14 is stacked on PR #13.
-2. Add a visible timeline scrubber to the canvas and connect it to deterministic frame state.
-3. Add browser-level tests and run them on the exact head before claiming UI acceptance.
+## Resume
+1. Recheck PR #15 HEAD before editing.
+2. Perform browser visual and keyboard/accessibility QA.
+3. Validate exported scene/timeline JSON through the existing Python renderer.
+4. Add a bounded local request/response bridge only after the browser contract is verified.
+5. Then implement deterministic preview updates and playback.
+
+Preserve PR #15's dependency on PR #14; do not merge without explicit approval.
