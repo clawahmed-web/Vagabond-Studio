@@ -30,7 +30,7 @@
 <h2>Timeline</h2>
 <div class="field"><label for="timelineFrame">Current frame: <output id="frameValue">0</output></label><input id="timelineFrame" type="range" min="0" max="150" value="0"></div>
 <div class="field"><label for="timelineProperty">Animated property</label><select id="timelineProperty"><option value="x">X position</option><option value="y">Y position</option><option value="rotation">Rotation</option><option value="opacity">Opacity</option></select></div>
-<div class="tools"><button id="addKeyframe">Add / replace keyframe</button><button id="exportTimeline">Export timeline JSON</button></div>
+<div class="tools"><button id="addKeyframe">Add / replace keyframe</button><button id="removeKeyframe">Remove keyframe at current frame</button><button id="exportTimeline">Export timeline JSON</button></div>
 <div id="keyframeList" class="muted" aria-live="polite">No keyframes yet.</div>
 <p class="muted">Keyframes are saved as declarative timeline data. Python remains the authoritative frame evaluator; this panel does not claim live playback.</p>
 </section></div>
@@ -133,6 +133,18 @@ $("addKeyframe").addEventListener("click",()=>{
  if(existing)existing.value=value;else track.keys.push({frame,value});
  track.keys.sort((a,b)=>a.frame-b.frame);
  redrawKeyframes();say("Keyframe stored at frame "+frame+".");
+});
+$("removeKeyframe").addEventListener("click",()=>{
+ const objectId=selected, property=$("timelineProperty").value, frame=Number($("timelineFrame").value);
+ if(!objectId){say("Select an object before removing a keyframe.");return;}
+ const track=timeline.tracks.find(t=>t.object_id===objectId&&t.property===property);
+ if(!track){say("No keyframe track exists for this property.");return;}
+ const index=track.keys.findIndex(k=>k.frame===frame);
+ if(index<0){say("No keyframe exists at the current frame.");return;}
+ track.keys.splice(index,1);
+ if(!track.keys.length)timeline.tracks=timeline.tracks.filter(t=>t!==track);
+ redrawKeyframes();
+ say("Keyframe removed at frame "+frame+".");
 });
 $("exportTimeline").addEventListener("click",()=>{
  const data={version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks};
