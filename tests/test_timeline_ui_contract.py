@@ -21,7 +21,10 @@ class TimelineUiContractTests(unittest.TestCase):
 
     def test_keyframe_tracks_are_bounded_and_sorted(self):
         self.assertIn('timeline.tracks.length>=500', self.source)
-        self.assertIn('track.keys.length>2000', self.source)
+        self.assertIn('track.keys.length>=2000', self.source)
+        self.assertIn('existing.value=value', self.source)
+        self.assertIn('existing keyframes were preserved', self.source)
+        self.assertNotIn('track.keys.pop()', self.source)
         self.assertIn('track.keys.sort((a,b)=>a.frame-b.frame)', self.source)
 
     def test_exports_declarative_timeline_json(self):
