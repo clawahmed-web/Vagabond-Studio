@@ -32,6 +32,13 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertLess(self.source.index(guard), self.source.index(mutation))
         self.assertNotIn("track.keys.pop()", self.source)
 
+    def test_keyframe_can_be_removed_at_current_frame(self):
+        self.assertIn('id="removeKeyframe"', self.source)
+        self.assertIn('$("removeKeyframe").addEventListener("click"', self.source)
+        self.assertIn('track.keys.splice(index,1)', self.source)
+        self.assertIn('if(!track.keys.length)timeline.tracks=timeline.tracks.filter(t=>t!==track)', self.source)
+        self.assertIn('No keyframe exists at the current frame.', self.source)
+
     def test_exports_declarative_timeline_json(self):
         self.assertIn('id="exportTimeline"', self.source)
         self.assertIn('version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks', self.source)
