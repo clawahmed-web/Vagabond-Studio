@@ -5,15 +5,14 @@
 ## Current milestone — M019 timeline authoring UI
 - Branch: `work/m019-timeline-authoring-ui-20261230`
 - PR: https://github.com/clawahmed-web/Vagabond-Studio/pull/15 (open, unmerged; stacked on PR #14).
-- Current PR HEAD verified from GitHub: `166a6009c425f5960c83904465b7b6379494b4b7`.
-- Timeline scrubber, frame readout, x/y/rotation/opacity keyframe authoring, bounded tracks/keys, and declarative timeline JSON export are implemented.
+- Current PR HEAD verified from GitHub at 2026-12-31 22:10 Africa/Cairo: `4b6976226faa75b8c0c6cc6ba209a5a6c976c9b8`.
+- Timeline scrubber, frame readout, x/y/rotation/opacity keyframe authoring, bounded tracks/keys, and declarative timeline JSON export are present at that head.
 - Deleting a scene object removes its associated timeline tracks.
 
 ## Exact-head CI
-- GitHub Actions run [52800386431](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52800386431) completed with conclusion `success` on exact PR HEAD `166a6009c425f5960c83904465b7b6379494b4b7`.
+- GitHub Actions run [52876930118](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52876930118) completed successfully for exact PR HEAD `4b6976226faa75b8c0c6cc6ba209a5a6c976c9b8` (pull_request event).
 - Workflow: Python scene model and preview tests.
-- This is Python scene/preview CI only. It does not establish browser visual QA, accessibility, a live Python/browser bridge, playback, project persistence, or video export.
-- Do not reuse older SHA references from prior handoffs as current PR HEADs.
+- This does not establish browser visual QA, accessibility, live Python/browser integration, playback, project persistence, video export, Blender, or Android delivery.
 
 ## Remaining
 - Browser visual and keyboard/accessibility QA.
@@ -23,7 +22,7 @@
 - Bounded PNG sequence/video export and Android delivery.
 
 ## Resume
-1. Recheck PR #15 HEAD before editing.
+1. Keep this status record anchored to the PR head above; refresh it before any future edit.
 2. Perform browser visual and keyboard/accessibility QA.
 3. Validate exported scene/timeline JSON through the existing Python renderer.
 4. Add a bounded local request/response bridge only after the browser contract is verified.
