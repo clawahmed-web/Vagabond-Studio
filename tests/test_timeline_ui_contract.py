@@ -21,8 +21,16 @@ class TimelineUiContractTests(unittest.TestCase):
 
     def test_keyframe_tracks_are_bounded_and_sorted(self):
         self.assertIn('timeline.tracks.length>=500', self.source)
-        self.assertIn('track.keys.length>2000', self.source)
+        self.assertIn('track.keys.length>=2000', self.source)
         self.assertIn('track.keys.sort((a,b)=>a.frame-b.frame)', self.source)
+
+    def test_keyframe_limit_rejects_before_mutating_existing_track(self):
+        guard = "if(!existing&&track.keys.length>=2000){say(\"Keyframe limit reached.\");return;}"
+        mutation = "if(existing)existing.value=value;else track.keys.push({frame,value});"
+        self.assertIn(guard, self.source)
+        self.assertIn(mutation, self.source)
+        self.assertLess(self.source.index(guard), self.source.index(mutation))
+        self.assertNotIn("track.keys.pop()", self.source)
 
     def test_exports_declarative_timeline_json(self):
         self.assertIn('id="exportTimeline"', self.source)
