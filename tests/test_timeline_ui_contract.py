@@ -40,7 +40,7 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn('No keyframe exists at the current frame.', self.source)
 
     def test_new_scene_clears_timeline_tracks(self):
-        self.assertIn('timeline.tracks=[];redrawKeyframes();', self.source)
+        self.assertIn("timeline.tracks=[];redrawKeyframes();", self.source)
         self.assertIn('say("New scene. Timeline cleared.")', self.source)
 
     def test_exports_declarative_timeline_json(self):
