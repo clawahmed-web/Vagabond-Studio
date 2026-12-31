@@ -16,7 +16,7 @@ Opening a valid scene JSON now clears old in-memory timeline tracks and refreshe
 
 ## Verification boundary
 - Regression source contract added.
-- Exact-head GitHub Actions lookup has not yet been performed for final head.
+- Exact-head GitHub Actions run 53054040959 completed successfully on `bc54eba04d9277bb37c2ea4f015c64c14864f4c7` (Python scene model and preview tests).
 - No local Python execution, browser QA, playback, Blender run, APK, or video export is claimed.
 
 ## Next
