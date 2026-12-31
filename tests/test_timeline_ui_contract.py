@@ -48,7 +48,7 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn('if(existing){existing.value=value;}', block)
         self.assertIn('if(track.keys.length>=2000)', block)
 
-def test_project_save_uses_scene_and_timeline_envelope(self):
+    def test_project_save_uses_scene_and_timeline_envelope(self):
         source = (Path(__file__).parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
         self.assertIn("serializeProject()", source)
         self.assertIn("projectVersion:1", source)
