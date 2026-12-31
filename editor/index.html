@@ -105,11 +105,44 @@ for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEv
 $("delete").addEventListener("click",()=>{if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 $("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};select(null);render();say("New scene.");});
-$("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify(scene,null,2),"application/json"));
+$("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify(serializeProject(),null,2),"application/json"));
 $("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
-$("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const parsed=validate(JSON.parse(await f.text()));scene=parsed;selected=null;render();select(null);say("Project opened. "+scene.objects.length+" objects.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
+$("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const parsed=parseProject(JSON.parse(await f.text()));scene=parsed.scene;timeline.tracks=parsed.timeline.tracks;timeline.fps=parsed.timeline.fps;timeline.duration=parsed.timeline.duration;selected=null;render();select(null);redrawKeyframes();say("Project opened. "+scene.objects.length+" objects and "+timeline.tracks.length+" timeline tracks.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 const timeline={version:1,fps:30,duration:5,tracks:[]};
+function validateTimeline(data, sceneData){
+ if(!data||data.version!==1||Object.keys(data).some(k=>!["version","fps","duration","tracks"].includes(k)))throw Error("Unsupported timeline format.");
+ if(!Number.isInteger(data.fps)||data.fps<1||data.fps>120||!Number.isFinite(data.duration)||data.duration<=0||data.duration>600)throw Error("Timeline FPS or duration is outside limits.");
+ if(!Array.isArray(data.tracks)||data.tracks.length>500)throw Error("Timeline track limit exceeded.");
+ const ids=new Set(sceneData.objects.map(o=>o.id)),seen=new Set();
+ const tracks=data.tracks.map(t=>{
+  if(!t||typeof t!=="object"||Object.keys(t).some(k=>!["object_id","property","keys"].includes(k)))throw Error("Invalid timeline track.");
+  if(!ids.has(t.object_id))throw Error("Timeline track references a missing object.");
+  if(!["x","y","rotation","opacity"].includes(t.property))throw Error("Unsupported animated property.");
+  const identity=t.object_id+"\\0"+t.property;if(seen.has(identity))throw Error("Duplicate timeline track.");seen.add(identity);
+  if(!Array.isArray(t.keys)||t.keys.length>2000)throw Error("Keyframe limit exceeded.");
+  let previous=-1;
+  const keys=t.keys.map(k=>{
+   if(!k||Object.keys(k).some(p=>!["frame","value"].includes(p))||!Number.isInteger(k.frame)||k.frame<0||k.frame>data.fps*data.duration||k.frame<=previous||!Number.isFinite(k.value))throw Error("Invalid or unordered keyframe.");
+   if(t.property==="opacity"&&(k.value<0||k.value>1))throw Error("Opacity keyframe is out of range.");
+   if(t.property==="rotation"&&(k.value< -360000||k.value>360000))throw Error("Rotation keyframe is out of range.");
+   if((t.property==="x"||t.property==="y")&&(k.value< -100000||k.value>100000))throw Error("Position keyframe is out of range.");
+   previous=k.frame;return {frame:k.frame,value:k.value};
+  });
+  return {object_id:t.object_id,property:t.property,keys};
+ });
+ return {version:1,fps:data.fps,duration:data.duration,tracks};
+}
+function serializeProject(){return {projectVersion:1,scene:validate(scene),timeline:validateTimeline({version:timeline.version,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks},scene)};}
+function parseProject(data){
+ if(data&&data.projectVersion===1&&data.scene&&data.timeline){
+  if(Object.keys(data).some(k=>!["projectVersion","scene","timeline"].includes(k)))throw Error("Unsupported project property.");
+  const checkedScene=validate(data.scene),checkedTimeline=validateTimeline(data.timeline,checkedScene);
+  return {scene:checkedScene,timeline:checkedTimeline};
+ }
+ const legacyScene=validate(data);
+ return {scene:legacyScene,timeline:{version:1,fps:30,duration:5,tracks:[]}};
+}
 function redrawKeyframes(){
  const list=$("keyframeList");list.replaceChildren();
  if(!timeline.tracks.length){list.textContent="No keyframes yet.";return;}
