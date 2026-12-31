@@ -1,32 +1,23 @@
-# M019 timeline authoring UI — exact-head handoff 2026-12-30 20:13 Africa/Cairo
+# M019 timeline authoring UI — exact-head handoff 2026-12-31 22:10 Africa/Cairo
 
-Branch: `work/m019-timeline-authoring-ui-20261230`.
-PR #15 remains open and unmerged, stacked on PR #14.
+## Verified GitHub state
+- PR #15 is open, unmerged and stacked on PR #14.
+- PR head branch: `work/m019-timeline-authoring-ui-20261230`.
+- Exact PR HEAD: `4b6976226faa75b8c0c6cc6ba209a5a6c976c9b8`.
+- Exact-head pull_request workflow run [52876930118](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52876930118) completed successfully on that SHA.
+- The workflow is Python scene model and preview tests only.
 
-## Current source state
-- GitHub PR #15 HEAD before this handoff update: `166a6009c425f5960c83904465b7b6379494b4b7`.
-- `editor/index.html` contains the visible frame scrubber, frame readout, animated-property selector (x/y/rotation/opacity), add-or-replace keyframe action, keyframe track list, and separate timeline JSON export.
-- Timeline data uses the Python engine's v1 declarative shape: version, fps, duration, tracks; each track contains object_id, property and ordered frame/value keys.
-- Track/key limits match the Python timeline model (500 tracks, 2,000 keys per track).
-- This is timeline authoring only. It does not perform live interpolation, playback, or call Python.
+## Product boundary
+The visual no-code editor is the primary authoring layer. Python remains the internal declarative engine; Android/native rendering is a delivery adapter, not the only authoring path.
 
-## Exact-head evidence
-- GitHub Actions run [52800386431](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/52800386431) completed `success` on `166a6009c425f5960c83904465b7b6379494b4b7`.
-- Workflow: Python scene model and preview tests.
-- The result does not establish browser visual QA, keyboard/accessibility QA, live Python/browser integration, playback, persistence, video export, Blender or Android delivery.
-- A documentation-only commit after that tested SHA is not covered by the run.
+## Verified feature boundary
+Timeline authoring controls and bounded declarative JSON export are present at the PR head. The exact-head CI result does not establish browser QA, keyboard/accessibility, live Python/browser integration, playback, persistence, video export, Blender or Android delivery.
 
-## Verification boundary
-No browser visual test, accessibility run, live bridge, Blender run, Android build, persistence test or video export is claimed.
+## Next work
+1. Run browser visual and keyboard/accessibility QA on the exact PR head.
+2. Validate exported scene/timeline JSON with the existing Python renderer.
+3. Implement a bounded local request/response bridge only after the browser contract passes.
+4. Add deterministic preview updates and playback.
+5. Add integrated project persistence and export after those contracts are verified.
 
-## Resume
-1. Recheck the PR HEAD and workflow runs.
-2. Perform browser visual and keyboard/accessibility QA.
-3. Validate exported scene/timeline JSON through the existing Python renderer.
-4. Add a bounded local request/response bridge only after the browser contract is verified.
-5. Then implement deterministic preview updates and playback.
-
-## Architecture alignment
-The visual no-code editor is the primary authoring layer, Python is the canonical declarative engine, and Android/native rendering are delivery adapters. Shared project schemas, trust boundaries, resource budgets and evidence-specific acceptance gates remain in `docs/ARCHITECTURE.md`.
-
-No PR is merged without explicit owner approval.
+No PR was merged. This documentation reconciliation branch is based on the exact PR head and contains status/handoff documentation only.
