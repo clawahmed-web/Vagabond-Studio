@@ -10,6 +10,7 @@ Latest documentation head: `0586ddfe9bf8f36c4ec1f21485765c0b84f111b7`
 Opening a valid scene JSON now clears old in-memory timeline tracks and refreshes the keyframe list before reporting success. This prevents keyframes from a previous scene from remaining attached to stale object IDs. Invalid JSON still leaves the existing scene untouched because validation occurs before assignment.
 
 ## Files
+- `README.md` (aligned to visual no-code product direction)
 - `editor/index.html`
 - `tests/test_timeline_ui_contract.py`
 - `PROJECT_STATUS.md`
