@@ -13,6 +13,14 @@ Vagabond Studio is a visual no-code creative studio for creating, editing and ex
 - Device target: broad Android compatibility, including low-memory and older GPU devices where the available graphics API permits it. Universal compatibility is not promised.
 - Initial named test device: HONOR 400 Pro is the working assumption from project discussion; confirm exact model, RAM variant and OS build before treating it as a validated device.
 
+## 2A. Authoring contract
+
+- All scene creation, property editing, timeline authoring and project management must be possible through visible controls; code entry is never required.
+- Python receives versioned declarative scene/timeline data and may execute only allowlisted internal operations.
+- Imported project data, templates, scripts and shader text are data only; never execute imported Python, native libraries or arbitrary shaders.
+- Preview and export requests must enforce operation-count, dimensions, frame-count, memory and wall-clock budgets before work begins.
+- Code display is optional and read-only unless a separately reviewed feature explicitly introduces an editor.
+
 ## 3. User capabilities
 
 Users should be able to:
