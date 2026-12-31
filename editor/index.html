@@ -129,9 +129,9 @@ $("addKeyframe").addEventListener("click",()=>{
  let track=timeline.tracks.find(t=>t.object_id===selected&&t.property===property);
  if(!track){if(timeline.tracks.length>=500){say("Timeline track limit reached.");return;}track={object_id:selected,property,keys:[]};timeline.tracks.push(track);}
  const frame=Number($("timelineFrame").value), existing=track.keys.find(k=>k.frame===frame);
+ if(!existing&&track.keys.length>=2000){say("Keyframe limit reached.");return;}
  if(existing)existing.value=value;else track.keys.push({frame,value});
  track.keys.sort((a,b)=>a.frame-b.frame);
- if(track.keys.length>2000){track.keys.pop();say("Keyframe limit reached.");return;}
  redrawKeyframes();say("Keyframe stored at frame "+frame+".");
 });
 $("exportTimeline").addEventListener("click",()=>{
