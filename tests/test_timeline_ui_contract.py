@@ -50,3 +50,16 @@ class TimelineUiContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_project_save_uses_scene_and_timeline_envelope(self):
+        source = (Path(__file__).parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("serializeProject()", source)
+        self.assertIn("projectVersion:1", source)
+        self.assertIn("validateTimeline", source)
+
+    def test_project_open_validates_before_replacing_state_and_keeps_legacy_scene_import(self):
+        source = (Path(__file__).parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("parseProject(JSON.parse", source)
+        self.assertIn("const checkedScene=validate(data.scene),checkedTimeline=validateTimeline(data.timeline,checkedScene)", source)
+        self.assertIn("const legacyScene=validate(data)", source)
