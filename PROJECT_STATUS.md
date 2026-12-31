@@ -14,7 +14,7 @@
 
 ## Verification
 - Static regression tests added for unified export, validate-before-replace, and timeline rejection cases.
-- Initial exact-head run 53057274314 failed because an M023 source-contract assertion still expected the old scene-only open behavior. Updated the regression in `93e5ad87b67394f03fbddeaeec5653990fa1205b`; rerun this exact new head before acceptance.
+- Initial run 53057274314 failed on a stale M023 source-contract assertion. Updated the regression and added legacy-import/size-limit coverage. Exact code/test head `a702dbeca1f0500b5d57ce0a196bac2f31778644` passed run [53057369556](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53057369556). This is Python scene/preview CI only; no browser visual QA or live Python bridge.
 - No browser visual QA, browser interaction, live Python/browser bridge, playback, Blender run, APK build or video export is claimed.
 
 ## Remaining
