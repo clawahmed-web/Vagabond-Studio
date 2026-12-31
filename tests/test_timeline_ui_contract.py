@@ -52,6 +52,21 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn('version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks', self.source)
         self.assertIn('vagabond-timeline.json', self.source)
 
+    def test_project_export_contains_scene_and_timeline(self):
+        self.assertIn('format:"vagabond-project",version:1,scene,timeline', self.source)
+        self.assertIn('function validateProject(data)', self.source)
+        self.assertIn('const parsedTimeline=validateTimeline(data.timeline,parsedScene)', self.source)
+
+    def test_project_open_validates_before_replacing_current_state(self):
+        self.assertIn('const project=validateProject(data);parsedScene=project.scene;parsedTimeline=project.timeline;', self.source)
+        self.assertLess(self.source.index('const project=validateProject(data)'), self.source.index('scene=parsedScene;timeline.fps=parsedTimeline.fps;'))
+
+    def test_timeline_rejects_orphaned_duplicate_and_out_of_range_keys(self):
+        self.assertIn('!ids.has(track.object_id)', self.source)
+        self.assertIn('seen.has(identity)', self.source)
+        self.assertIn('frames.has(key.frame)', self.source)
+        self.assertIn('key.frame>150', self.source)
+
     def test_does_not_claim_live_playback(self):
         self.assertIn('does not claim live playback', self.source)
 
