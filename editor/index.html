@@ -60,6 +60,28 @@ function validate(data){
  }
  return {version:1,objects:data.objects.map(o=>({...o}))};
 }
+function validateTimeline(data,sceneData){
+ if(!data||data.version!==1||!Number.isFinite(data.fps)||data.fps<1||data.fps>120||!Number.isFinite(data.duration)||data.duration<=0||data.duration>3600||!Array.isArray(data.tracks)||data.tracks.length>500)throw Error("Invalid timeline or timeline limit exceeded.");
+ const ids=new Set(sceneData.objects.map(o=>o.id)),seen=new Set();
+ for(const track of data.tracks){
+  if(!track||typeof track!=="object"||Array.isArray(track)||Object.keys(track).some(k=>!["object_id","property","keys"].includes(k))||!ids.has(track.object_id)||!["x","y","rotation","opacity"].includes(track.property)||!Array.isArray(track.keys)||track.keys.length>2000)throw Error("Invalid timeline track.");
+  const identity=track.object_id+"\\u0000"+track.property;
+  if(seen.has(identity))throw Error("Duplicate timeline track.");seen.add(identity);
+  const frames=new Set();
+  for(const key of track.keys){
+   if(!key||typeof key!=="object"||Array.isArray(key)||Object.keys(key).some(k=>!["frame","value"].includes(k))||!Number.isInteger(key.frame)||key.frame<0||key.frame>150||!Number.isFinite(key.value)||frames.has(key.frame))throw Error("Invalid or duplicate timeline keyframe.");
+   if((track.property==="opacity"&&(key.value<0||key.value>1))||(track.property==="rotation"&&(key.value< -360000||key.value>360000))||((track.property==="x"||track.property==="y")&&(key.value< -100000||key.value>100000)))throw Error("Timeline keyframe value out of range.");
+   frames.add(key.frame);
+  }
+ }
+ return {version:1,fps:data.fps,duration:data.duration,tracks:data.tracks.map(t=>({...t,keys:t.keys.map(k=>({...k}))}))};
+}
+function validateProject(data){
+ if(!data||data.format!=="vagabond-project"||data.version!==1||Object.keys(data).some(k=>!["format","version","scene","timeline"].includes(k)))throw Error("Unsupported project format.");
+ const parsedScene=validate(data.scene);
+ const parsedTimeline=validateTimeline(data.timeline,parsedScene);
+ return {scene:parsedScene,timeline:parsedTimeline};
+}
 function el(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
 function render(){
  canvas.replaceChildren();
@@ -105,9 +127,9 @@ for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEv
 $("delete").addEventListener("click",()=>{if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 $("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};timeline.tracks=[];redrawKeyframes();select(null);render();say("New scene. Timeline cleared.");});
-$("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify(scene,null,2),"application/json"));
+$("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify({format:"vagabond-project",version:1,scene,timeline},null,2),"application/json"));
 $("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
-$("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const parsed=validate(JSON.parse(await f.text()));scene=parsed;timeline.tracks=[];redrawKeyframes();selected=null;render();select(null);say("Project opened. "+scene.objects.length+" objects. Timeline cleared.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
+$("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const data=JSON.parse(await f.text());let parsedScene,parsedTimeline;if(data&&data.format==="vagabond-project"){const project=validateProject(data);parsedScene=project.scene;parsedTimeline=project.timeline;}else{parsedScene=validate(data);parsedTimeline={version:1,fps:timeline.fps,duration:timeline.duration,tracks:[]};}scene=parsedScene;timeline.fps=parsedTimeline.fps;timeline.duration=parsedTimeline.duration;timeline.tracks=parsedTimeline.tracks;redrawKeyframes();selected=null;render();select(null);say("Project opened. "+scene.objects.length+" objects, "+timeline.tracks.length+" timeline tracks.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 const timeline={version:1,fps:30,duration:5,tracks:[]};
 function redrawKeyframes(){

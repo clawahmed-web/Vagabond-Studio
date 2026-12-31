@@ -1,32 +1,32 @@
 # Project Status
 
-**Product direction:** visual no-code creative studio. Users author scenes through a visible canvas, shape library, property inspector and timeline. Python is the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
+**Product direction:** visual no-code creative studio. Users author scenes through the visible canvas, shape library, property inspector and timeline. Python remains the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
 
-## Current milestone — M023 project-open timeline isolation
-- Branch: `work/m023-clear-timeline-on-open-20270101`
-- Base: M022 exact head `c10ea373eb1f060c3b3ae89b43f9001a26ebf34f`
-- M023 clears old timeline tracks when a validated scene JSON file is opened, preventing keyframes from a prior project from remaining attached to unrelated scene object IDs.
-- M022 also clears tracks when New Scene is selected.
-- Timeline is still separately exported as JSON; combined project persistence is not implemented.
+## Current milestone — M024 unified project persistence
+- Branch: `work/m024-unified-project-json-20270101`
+- Base: M023 `60a0ff9ed95b1ec93419d3a10a72f807c603a66e`
+- Implementation: `765ffab55acb558ff7590435cfaffda3e5dc8964`
+- Regression contracts: `93e5ad87b67394f03fbddeaeec5653990fa1205b`
+- Project JSON now stores `format`, `version`, `scene`, and `timeline` together.
+- Opening a unified project validates the scene and timeline before replacing editor state. It checks track ownership, supported properties, duplicate tracks and frames, frame bounds, value bounds, and collection limits.
+- Legacy scene-only JSON remains supported and opens with an empty timeline.
+- Timeline JSON export remains available separately.
 
 ## Verification
-- M023 source and regression test committed; exact head CI lookup pending.
-- No browser visual QA, playback, live Python/browser bridge, Blender run, APK build or video export is claimed.
-- M021 exact-head Python scene/preview CI passed at `f85e2571a7e6bafa515b9778de3f41c4e89f5724` (run 53051495753).
-- M022 exact-head CI was not found in the previous lookup; do not infer a pass.
+- Static regression tests added for unified export, validate-before-replace, and timeline rejection cases.
+- Initial run 53057274314 failed on a stale M023 source-contract assertion. Updated the regression and added legacy-import/size-limit coverage. Exact code/test head `a702dbeca1f0500b5d57ce0a196bac2f31778644` passed run [53057369556](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53057369556). This is Python scene/preview CI only; no browser visual QA or live Python bridge.
+- No browser visual QA, browser interaction, live Python/browser bridge, playback, Blender run, APK build or video export is claimed.
 
 ## Remaining
-- Validate scene/timeline JSON through the Python renderer.
-- Connect browser authoring to the Python frame evaluator through a bounded declarative request/response boundary.
-- Deterministic preview updates and playback.
-- Undo/redo, layers, templates, project persistence/recovery and unified project format.
-- Browser visual/keyboard/accessibility QA.
-- Bounded PNG sequence/GIF/video export and Android delivery.
+- Run exact-head Python CI and inspect logs.
+- Add browser interaction/visual QA.
+- Connect validated project data to the Python frame evaluator through a bounded declarative request/response boundary.
+- Deterministic preview updates and playback, undo/redo, layers, templates, recovery, and bounded PNG/GIF/video export.
 
 ## Resume
-1. Verify M023 exact-head tests.
-2. Add a versioned unified project container that validates scene and timeline together before replacing current state.
-3. Build a local preview request boundary around the existing Python evaluator; do not execute imported code.
-4. Add playback only after deterministic preview integration and browser QA.
+1. Verify M024 exact-head tests.
+2. Fix any failing tests before adding features.
+3. Implement the local preview request boundary without executing imported code.
+4. Keep user-facing code optional; Python remains an internal engine.
 
 Do not merge PRs without explicit user approval.
