@@ -18,12 +18,12 @@
 <aside class="panel inspector"><h2>Properties</h2><div id="empty" class="muted">Select an object to edit it.</div>
 <div id="properties" hidden>
 <div class="field"><label for="objectId">Object ID</label><input id="objectId" disabled></div>
-<div class="field"><label for="x">X</label><input id="x" type="number" step="1"></div>
-<div class="field"><label for="y">Y</label><input id="y" type="number" step="1"></div>
+<div class="field"><label for="x">X</label><input id="x" type="number" min="-100000" max="100000" step="1"></div>
+<div class="field"><label for="y">Y</label><input id="y" type="number" min="-100000" max="100000" step="1"></div>
 <div class="field"><label for="width">Width</label><input id="width" type="number" min="1" step="1"></div>
 <div class="field"><label for="height">Height</label><input id="height" type="number" min="1" step="1"></div>
 <div class="field"><label for="fill">Fill</label><input id="fill" type="color"></div>
-<div class="field"><label for="rotation">Rotation</label><input id="rotation" type="number" min="-360" max="360"></div>
+<div class="field"><label for="rotation">Rotation</label><input id="rotation" type="number" min="-360000" max="360000"></div>
 <div class="field"><label for="opacity">Opacity</label><input id="opacity" type="number" min="0" max="1" step=".05"></div>
 <button id="delete" class="danger">Delete selected</button>
 <section class="timeline-panel" aria-label="Timeline keyframe authoring">
@@ -94,8 +94,12 @@ canvas.addEventListener("pointermove",e=>{if(!drag)return;const p=point(e),o=sce
 canvas.addEventListener("pointerup",()=>{if(drag){drag=null;select(selected);}});
 for(const b of document.querySelectorAll("[data-add]"))b.addEventListener("click",()=>add(b.dataset.add));
 for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEventListener("change",()=>{
- const o=scene.objects.find(x=>x.id===selected);if(!o)return;let v=$(k).type==="number"?Number($(k).value):$(k).value;if(k!=="fill"&&!Number.isFinite(v)){say("Enter a finite number.");return;}
- if(k==="width"||k==="height"){if(v<=0||v>100000){say("Dimension out of range.");return;}if(o.type==="circle")o.radius=v/2;else o[k]=v;}
+ const o=scene.objects.find(x=>x.id===selected);if(!o)return;let v=$(k).type==="number"?Number($(k).value):$(k).value;
+ if(k!=="fill"&&!Number.isFinite(v)){ $(k).value=o[k]??(k==="opacity"?1:0);say("Enter a finite number.");return; }
+ if((k==="x"||k==="y")&&(v< -100000||v>100000)){ $(k).value=o[k]??0;say("Position out of range.");return; }
+ if(k==="rotation"&&(v< -360000||v>360000)){ $(k).value=o.rotation??0;say("Rotation out of range.");return; }
+ if(k==="opacity"&&(v<0||v>1)){ $(k).value=o.opacity??1;say("Opacity must be between 0 and 1.");return; }
+ if(k==="width"||k==="height"){if(v<=0||v>100000){$(k).value=o[k]??(o.radius?o.radius*2:1);say("Dimension out of range.");return;}if(o.type==="circle")o.radius=v/2;else o[k]=v;}
  else if(k==="fill")o.fill=v;else o[k]=v;render();say("Property updated.");
 });
 $("delete").addEventListener("click",()=>{if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
