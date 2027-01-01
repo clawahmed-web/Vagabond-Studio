@@ -134,4 +134,4 @@ Do not merge PRs without explicit user approval.
 - Local isolated harness run using exact source and test contents fetched from this branch passed all 9 `test_preview_transport` tests, including invalid UTF-8, duplicate JSON keys, NaN, type and byte-budget rejection. The harness was not a Git checkout and this is not GitHub Actions evidence.
 - Decoder source commit: 5dea9844c94e5c8b2cf30177555d954fcab813b2; follow-up duplicate-check cleanup: 6fbd78ee833d15a52a4e56ab0b88e684a158ec56.
 - Final test fixture commit: 2dda6f2f3e67041b6b5b37e450aee57b916c431f.
-- Exact branch-head CI is still required before acceptance.
+- Exact branch-head GitHub Actions run 53137347921 passed on `f610894583263b274b96e866109af56673428ef4`; the job ran all five configured test modules and reported 42 tests, OK. The PR merge-ref run 53137352814 also passed. This verifies Python CI only, not browser visual QA or live host transport.
