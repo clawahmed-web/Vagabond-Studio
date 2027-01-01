@@ -181,3 +181,9 @@ Do not merge PRs without explicit user approval.
 - Added tests for uniqueness across two generated values, URL-safe alphabet, accepted length and successful validation by the M039/M040 policy.
 - Implementation commit: `8a9ff8e8cadab68436bd2125806883df0f3b8dc8`; test commit: `002e4c7864a5dd369f9b86517fd8f4163b55dbe2`.
 - Exact-head Python CI pending. No server, socket binding, HTTP lifecycle or browser integration is added.
+
+## M043 — reject incomplete preview request bodies (CI pending)
+- Added a loopback regression that sends fewer bytes than the advertised Content-Length and half-closes the client write side.
+- Requires a prompt HTTP 400 response rather than partial dispatch or a hang.
+- Test commit: `571081470191bbe0b66b7f5da77725f6d3b21846`; handoff: `docs/handoff-m043-incomplete-preview-body-20270101.md`.
+- Exact-head Python CI pending; no browser or public-network integration claimed.
