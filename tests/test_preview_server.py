@@ -1,6 +1,7 @@
 import http.client
 import json
 import socket
+import time
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -99,6 +100,27 @@ class LocalPreviewServerTests(unittest.TestCase):
                 connection.shutdown(socket.SHUT_WR)
                 response = connection.recv(4096).decode("iso-8859-1")
             self.assertIn("HTTP/1.1 400", response)
+
+    def test_rejects_body_that_stalls_past_read_timeout(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            with socket.create_connection((parsed.hostname, parsed.port), timeout=8) as connection:
+                connection.settimeout(8)
+                headers = (
+                    "POST /preview HTTP/1.1\\r\\n"
+                    f"Host: {parsed.netloc}\\r\\n"
+                    f"Origin: {host.origin}\\r\\n"
+                    f"X-Preview-Session: {host.session_token}\\r\\n"
+                    "Content-Type: application/json\\r\\n"
+                    "Content-Length: 10\\r\\n"
+                    "Connection: close\\r\\n\\r\\n"
+                ).encode("ascii")
+                connection.sendall(headers + b"{}")
+                started = time.monotonic()
+                response = connection.recv(4096).decode("iso-8859-1")
+                elapsed = time.monotonic() - started
+            self.assertIn("HTTP/1.1 400", response)
+            self.assertLess(elapsed, 7.0, "stalled request must be rejected within the server read-timeout budget")
 
     def test_host_requires_loopback_ip_and_shutdown_is_deterministic(self):
         with self.assertRaises(PreviewTransportError):
