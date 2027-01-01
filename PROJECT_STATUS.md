@@ -250,3 +250,10 @@ Do not merge PRs without explicit user approval.
 ## M054 verification reconciliation
 - Implementation: `d6bb14c3be3c2aef3997393ce5be8d831ba254e2`; follow-up code + workflow: `102e57182b3fe9ed1c452a3d82011be492204340`; current docs head before this note: `46bdbd06ff40930d94d687ad816f6c012b0806fd`.
 - CI run [53164089283](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53164089283) passed on the earlier commit but did not invoke the new shape-library suite. The corrected workflow includes it; a fresh exact-head run is still pending. Do not mark M054 tests verified yet.
+
+
+## M054 — built-in declarative shape presets (exact-head CI verified)
+- Added rectangle, circle, line and text presets with allowlisted per-type overrides and immutable insertion through the existing scene validator.
+- Exact-head CI [run 53164525120](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53164525120) passed on `8603a2769f230ae4480aa568c428f4545b2b5393`; the workflow ran the eight shape-library tests plus the scene, timeline and preview suites.
+- No browser visual QA or live Python/browser bridge is claimed.
+- Resume: connect the visible shape palette to the validated preset API, then add selected-object/property-inspector state without mutating source scene data.
