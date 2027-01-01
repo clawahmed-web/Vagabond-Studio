@@ -168,6 +168,36 @@ class LocalPreviewServerTests(unittest.TestCase):
             host.start()
         self.assertTrue(origin.startswith("http://127.0.0.1:"))
 
+    def test_rejects_duplicate_origin_and_session_headers(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            for duplicate_name, values in (
+                ("Origin", (host.origin, host.origin)),
+                ("X-Preview-Session", (host.session_token, host.session_token)),
+            ):
+                with self.subTest(header=duplicate_name):
+                    connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=5)
+                    try:
+                        connection.putrequest("POST", "/preview")
+                        connection.putheader("Host", parsed.netloc)
+                        connection.putheader("Content-Type", "application/json")
+                        connection.putheader("Content-Length", "2")
+                        if duplicate_name == "Origin":
+                            connection.putheader("Origin", values[0])
+                            connection.putheader("Origin", values[1])
+                            connection.putheader("X-Preview-Session", host.session_token)
+                        else:
+                            connection.putheader("Origin", host.origin)
+                            connection.putheader("X-Preview-Session", values[0])
+                            connection.putheader("X-Preview-Session", values[1])
+                        connection.endheaders()
+                        connection.send(b"{}")
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 400)
+                        response.read()
+                    finally:
+                        connection.close()
+
 
 if __name__ == "__main__":
     unittest.main()
