@@ -20,3 +20,9 @@ Date: 2027-01-01
 2. Add selected-object/property-inspector state without mutating the source scene.
 3. Wire editor actions to the bounded preview protocol.
 4. Keep Python internal and prohibit arbitrary imported code.
+
+## SHA and CI reconciliation
+- Shape library implementation and initial seven-test commit: `d6bb14c3be3c2aef3997393ce5be8d831ba254e2`.
+- Follow-up adds non-string override-key rejection and expands the test to eight cases; CI workflow update commit: `102e57182b3fe9ed1c452a3d82011be492204340`.
+- Documentation follow-up: `46bdbd06ff40930d94d687ad816f6c012b0806fd`.
+- Earlier PR CI run [53164089283](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53164089283) passed on the earlier M054 commit, but its command did not include `tests.test_shape_library`. The workflow now includes it, but no exact-head CI run for the corrected workflow has been returned. M054's new tests therefore remain NOT VERIFIED by CI.
