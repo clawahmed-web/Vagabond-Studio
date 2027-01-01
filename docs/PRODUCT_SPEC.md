@@ -2,11 +2,12 @@
 
 ## 1. Purpose
 
-Vagabond Studio is a unified Android application for creating, editing and exporting procedural visual artwork and animated scenes inspired by five existing visual experiments. The product must be usable by people who do not write code.
+Vagabond Studio is a visual no-code creative studio for creating, editing and exporting procedural artwork and animated scenes inspired by five visual experiments. The primary authoring workflow is a visible editor; users must not need to write code. Python is the internal declarative generation and automation engine. Android is an important delivery target, but it does not define or restrict the authoring workflow.
 
 ## 2. Target platform and distribution
 
-- Primary platform: Android.
+- Primary authoring surface: a visual editor with a platform-neutral declarative project model.
+- Initial delivery target: Android APK, with the editor architecture kept independent of Android-only creation APIs.
 - Distribution: directly downloadable APK; signed release artifacts and a documented update process are required.
 - Network: offline-first. Internet access is optional for downloading packs, templates and updates.
 - Device target: broad Android compatibility, including low-memory and older GPU devices where the available graphics API permits it. Universal compatibility is not promised.
