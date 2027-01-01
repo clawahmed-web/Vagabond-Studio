@@ -122,3 +122,10 @@ Do not merge PRs without explicit user approval.
 - Workflow update: `c0493bbad0a10e72575d021243b5b6ee79eb1ba6`.
 - Handoff: `docs/handoff-m036-preview-transport-ci.md`.
 - Verify exact-head CI before treating M035 transport tests as accepted. No browser visual QA or live Python/browser bridge is claimed.
+
+
+## M037 — bounded preview request decoding (2027-01-01)
+- Added `tools/preview_request_codec.py` for strict UTF-8 JSON byte decoding with a 2 MB ceiling, duplicate-key rejection at every object depth, non-finite constant rejection and JSON-object root enforcement.
+- Added `tests/test_preview_request_codec.py` covering valid UTF-8, nested duplicate keys, invalid roots, malformed UTF-8, non-finite values and byte-budget boundaries.
+- The codec is transport-neutral and performs no socket, filesystem or imported-script execution.
+- Exact-head CI is pending; resume by adding `tests.test_preview_request_codec` to the Python scene/preview workflow and inspecting that exact SHA.
