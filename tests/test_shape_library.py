@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+import re
 from tools.shape_library import ShapePresetError, add_shape, available_presets, create_shape
 
 class ShapeLibraryTests(unittest.TestCase):
@@ -38,6 +40,20 @@ class ShapeLibraryTests(unittest.TestCase):
         scene = {"version": 1, "objects": [create_shape("circle", "same")]}
         with self.assertRaises(ValueError):
             add_shape(scene, "rectangle", "same")
+
+
+    def test_visible_editor_palette_matches_builtin_preset_catalog(self):
+        editor = (Path(__file__).resolve().parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
+        buttons = re.findall(
+            r'<button\s+type="button"\s+data-add="([^"]+)"\s+data-preset="([^"]+)"\s+aria-label="([^"]+)"',
+            editor,
+        )
+        expected = (("rect", "rectangle", "Add rectangle"),
+                    ("circle", "circle", "Add circle"),
+                    ("line", "line", "Add line"),
+                    ("text", "text", "Add text"))
+        self.assertEqual(tuple(buttons), expected)
+        self.assertEqual({preset for _, preset, _ in buttons}, set(available_presets()))
 
     def test_scene_insertion_is_immutable(self):
         source = {"version": 1, "objects": []}
