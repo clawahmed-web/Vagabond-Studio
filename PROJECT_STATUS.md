@@ -230,4 +230,5 @@ Do not merge PRs without explicit user approval.
 - No production code change; the parser already enforces this line-size bound.
 - Test commit: `bbef82612d8f8465d7704238a855c38479a79687`.
 - Handoff: `docs/handoff-m053-reject-oversized-preview-header-line-20270101.md` (commit `18eadc38c73480715693edb25e0f8ac586afd135`).
-- Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation claimed.
+- Python scene/preview push CI [run 53160942760](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53160942760) passed on test commit `bbef82612d8f8465d7704238a855c38479a79687`; all 63 Python scene/preview tests passed.
+- Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation claimed.
