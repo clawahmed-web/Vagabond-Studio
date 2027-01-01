@@ -84,6 +84,17 @@ class TimelineUiContractTests(unittest.TestCase):
     def test_does_not_claim_live_playback(self):
         self.assertIn('does not claim live playback', self.source)
 
+    def test_playback_controls_are_bounded_and_pause_when_hidden(self):
+        playback = (Path(__file__).parents[1] / "editor" / "playback.js").read_text(encoding="utf-8")
+        for control in ("playTimeline", "pauseTimeline", "stopTimeline"):
+            self.assertIn(control, playback)
+        self.assertIn("requestAnimationFrame(tick)", playback)
+        self.assertIn("cancelAnimationFrame(request)", playback)
+        self.assertIn("Number(frame.max)", playback)
+        self.assertIn("document.hidden", playback)
+        self.assertIn('src="playback.js"', self.source)
+        self.assertIn("Python bridge is not connected", playback)
+
     def test_deleting_object_removes_orphaned_timeline_tracks(self):
         self.assertIn("function deleteSelectedObject()", self.source)
         self.assertIn("timeline.tracks=timeline.tracks.filter(track=>track.object_id!==removed)", self.source)
