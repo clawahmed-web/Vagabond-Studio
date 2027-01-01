@@ -57,3 +57,11 @@ class TimelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SampleTrackValueGuardTests(unittest.TestCase):
+    def test_rejects_non_numeric_or_non_finite_sample_key_values(self):
+        for value in (True, "1", float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                track = {"keys": [{"frame": 0, "value": value}]}
+                with self.assertRaises(TimelineValidationError):
+                    sample_track(track, 0)
