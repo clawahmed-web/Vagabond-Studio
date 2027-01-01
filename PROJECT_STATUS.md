@@ -92,3 +92,11 @@ Do not merge PRs without explicit user approval.
 - Updated `.github/workflows/android-ci.yml` to detect the Android Gradle and native CMake project files before toolchain setup. Build/test steps now run only for scaffolds that actually exist; absence is reported as skipped rather than a false build pass.
 - Workflow commit: `0d0eb1112147c9af4f0fe361a094f466cae1582e`.
 - Exact workflow validation pending. No APK, native build, or Android unit test is claimed.
+
+
+## M033 — bounded declarative preview request protocol (2027-01-01)
+- Added `tools/preview_protocol.py` and `tests/test_preview_protocol.py`.
+- Requests must contain exactly version, scene, timeline and frame; scene/timeline are validated by the existing Python validators; invalid, boolean, negative, oversized and beyond-duration frames are rejected.
+- Protocol source SHA: `f5bd44a38706ada5395541e58da36d307756a4ae`; regression test SHA: `422e61ebbedaf7700ffebbb7903d2a9d6f32c1f3`; handoff SHA: `1f7834a6fc3484d20e125840c0752651ae8d92bd`.
+- Exact-head push CI was not returned at the last lookup. No local Python execution, live transport, browser visual QA or export is claimed.
+- Resume: inspect Python scene-model and scene/preview CI on the final branch SHA; fix failures before adding transport.
