@@ -44,3 +44,9 @@ Do not merge PRs without explicit user approval.
 - Then add templates, recovery, and safe still/animation export.
 - No live Python/browser bridge, playback, Blender run, or video export is claimed.
 - PR [#21](https://github.com/clawahmed-web/Vagabond-Studio/pull/21) is stacked on M024 and remains unmerged.
+
+## M026 — validate timeline sample-frame input
+- Added finite numeric validation to `sample_track` before comparisons/interpolation; booleans, strings, NaN and infinities are rejected consistently with timeline authoring validation.
+- Added regression coverage for invalid sample-frame values.
+- Exact source/test SHA: pending CI on this branch. No browser visual QA or live Python bridge is claimed.
+- Resume: inspect exact-head CI; then implement bounded playback controls only after browser interaction checks.
