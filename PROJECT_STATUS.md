@@ -166,3 +166,10 @@ Do not merge PRs without explicit user approval.
 - Handoff: `docs/handoff-m040-session-token-alphabet-20270101.md`.
 - Exact-head Python scene/preview CI passed on final docs-updated HEAD `e39950e6e558205682319010962976ac06941f6e` in run `53140645185`; code/test SHA `ba767e76a6d36994b696e8f02c97e9b42ebf8c63` passed run `53140627384`.
 - No sockets, HTTP server, browser bridge, live transport or browser visual QA is claimed.
+
+## M041 — presented session-token length boundary regressions (2027-01-01)
+- Added test coverage for presented URL-safe session tokens at 32 and 256 characters (accepted) and 31 and 257 characters (rejected).
+- Test commit: `d7f1cff5c76ec6d946d7092ee957cc9ea14efc58`.
+- Handoff: `docs/handoff-m041-token-boundary-regressions-20270101.md`.
+- Exact-head CI pending. No live transport, browser visual QA, Blender, APK, or animation export is claimed.
+- Resume: verify final branch-head Python CI before adding transport integration.
