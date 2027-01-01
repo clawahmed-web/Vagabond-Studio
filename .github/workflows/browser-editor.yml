@@ -1,0 +1,43 @@
+name: Browser editor smoke
+on:
+  pull_request:
+    paths:
+      - "editor/**"
+      - "tests/browser_editor.mjs"
+      - ".github/workflows/browser-editor.yml"
+  push:
+    branches:
+      - "work/product-direction-no-code-python-20270102"
+    paths:
+      - "editor/**"
+      - "tests/browser_editor.mjs"
+      - ".github/workflows/browser-editor.yml"
+
+jobs:
+  browser-editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned browser test dependency
+        run: npm install --no-save playwright@1.50.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Serve editor
+        run: |
+          python -m http.server 8765 --directory . > /tmp/vagabond-http.log 2>&1 &
+          echo $! > /tmp/vagabond-http.pid
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/editor/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/vagabond-http.log
+          exit 1
+      - name: Run browser interaction smoke
+        run: node tests/browser_editor.mjs
