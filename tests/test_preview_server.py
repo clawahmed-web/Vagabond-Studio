@@ -106,7 +106,7 @@ class LocalPreviewServerTests(unittest.TestCase):
             parsed = urlsplit(host.origin)
             with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
                 connection.settimeout(5)
-                request_line = b"GET /" + (b"x" * 65_540) + b" HTTP/1.1\\r\\n\\r\\n"
+                request_line = b"GET /" + (b"x" * 65_540) + b" HTTP/1.1\r\n\r\n"
                 connection.sendall(request_line)
                 response = connection.recv(4096).decode("iso-8859-1")
             self.assertIn("HTTP/1.1 414", response, "oversized request lines must be rejected before route dispatch")
