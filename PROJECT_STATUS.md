@@ -50,3 +50,9 @@ Do not merge PRs without explicit user approval.
 - Added regression coverage for invalid sample-frame values.
 - Exact source/test SHA: pending CI on this branch. No browser visual QA or live Python bridge is claimed.
 - Resume: inspect exact-head CI; then implement bounded playback controls only after browser interaction checks.
+
+
+## M027 — sampled track structure guard (2027-01-01)
+- `sample_track` now rejects malformed track containers, missing/empty key lists, malformed key objects, duplicate or unordered frame indices, boolean/non-integer/negative key frames, and non-finite values before interpolation.
+- Added malformed-key regression cases. Exact-head CI is pending; no local Python execution or browser visual QA is claimed.
+- Resume from this branch and inspect the exact-head Actions result before adding playback.
