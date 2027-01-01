@@ -39,6 +39,12 @@ class TimelineTests(unittest.TestCase):
                 with self.assertRaises(TimelineValidationError):
                     sample_track(track, frame)
 
+    def test_sample_track_rejects_malformed_keys(self):
+        for track in ({}, {"keys": []}, {"keys": [None]}, {"keys": [{"frame": 0, "value": 0}, {"frame": 0, "value": 1}]}):
+            with self.subTest(track=track):
+                with self.assertRaises(TimelineValidationError):
+                    sample_track(track, 0)
+
     def test_rejects_unknown_fields_and_duration_overflow(self):
         raw = {"version": 1, "fps": 24, "duration": 3601, "tracks": [], "script": "unsafe"}
         with self.assertRaises(TimelineValidationError):
