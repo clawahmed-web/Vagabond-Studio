@@ -10,7 +10,7 @@ The pure request metadata policy now accepts only URL-safe session tokens of 32â
 - Added accepted URL-safe alphabet coverage and rejected whitespace, punctuation, non-ASCII and out-of-range lengths.
 - Policy commit: `088a70f8ed40cc21d2b4418b3fc4b34f8c4eed78`.
 - Test commit: `ba767e76a6d36994b696e8f02c97e9b42ebf8c63`.
-- Exact-head Python CI is pending. No local full-suite run is claimed.
+- Exact-head Python scene/preview CI passed on final docs-updated HEAD `e39950e6e558205682319010962976ac06941f6e` in run [53140645185](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53140645185). The code/test SHA `ba767e76a6d36994b696e8f02c97e9b42ebf8c63` also passed run [53140627384](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53140627384).
 
 ## Boundary
 This remains a pure policy module. No sockets, HTTP server, browser bridge, dynamic execution or live preview transport were added. No browser visual QA is claimed.
