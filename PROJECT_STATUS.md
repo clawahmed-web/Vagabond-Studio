@@ -214,3 +214,11 @@ Do not merge PRs without explicit user approval.
 - Test commit: `f76039fb7f8e5ae148b098caa84dd3355ddb8ef1`; CRLF fixture correction: `1ec344566968f662cdb96ab14b4f30e925dee4da`.
 - Handoff: `docs/handoff-m051-reject-oversized-request-line-20270101.md` (commit `bb606f7c06107cc2591d98ec79b270bf08964b90`).
 - Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation.
+
+
+## M052 — reject excessive preview HTTP header counts (2027-01-01)
+- Added a raw-socket regression sending 101 HTTP request headers and requiring HTTP 431 before route dispatch.
+- No production code change; Python's standard-library HTTP parser already enforces the header-count limit. This locks that parser boundary into the preview-host regression suite.
+- Test commit: `82e50d8bf00393a539ed89106fe500a647dcb867`; CRLF fixture correction: `9d1cfacf4204227549182c334a3c40bc1ea292e6`.
+- Handoff: `docs/handoff-m052-reject-excessive-preview-headers-20270101.md` (commit `8fbc183bf139b9ec9f2207a147d3e75541d8ae76`).
+- Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation is claimed.
