@@ -4,11 +4,12 @@ from tools.timeline_model import TimelineValidationError, sample_track, validate
 SCENE = {"version": 1, "objects": [{"id": "shape-1", "type": "rect"}]}
 
 class TimelineTests(unittest.TestCase):
-    def test_linear_sampling_and_clamping(self):
+    def test_linear_sampling_and_upper_endpoint_clamping(self):
         raw = {"version": 1, "fps": 30, "duration": 2, "tracks": [{"object_id": "shape-1", "property": "x", "keys": [{"frame": 0, "value": 0}, {"frame": 30, "value": 60}]}]}
         track = validate_timeline(raw, SCENE)["tracks"][0]
         self.assertEqual(sample_track(track, 15), 30)
-        self.assertEqual(sample_track(track, -1), 0)
+        with self.assertRaises(TimelineValidationError):
+            sample_track(track, -1)
         self.assertEqual(sample_track(track, 99), 60)
 
     def test_rejects_unknown_target_and_property(self):
