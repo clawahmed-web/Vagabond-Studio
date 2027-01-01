@@ -84,3 +84,11 @@ Do not merge PRs without explicit user approval.
 - Test commits: `82ac584716e94a8e34bc3042d1e7dfbac08bf2ab`, `c9db53675eaa4c615cf1c687427406f55815630f`.
 - Exact-head CI is pending; no local test execution is claimed.
 - Resume: inspect all workflow results on the final branch SHA and fix any remaining failure before bridge work. No browser visual QA or live Python/browser bridge is claimed.
+
+
+## M032 — Android CI scaffold preflight (2027-01-01)
+- M031 Python scene/preview CI passed on exact M031 head `a07cf16d13bbb87a19d50bff69537f2518ba0594`: run 53099394629. The separate scene-model workflow also passed on the same SHA: run 53099394664.
+- Android CI on the same SHA failed because `engine/native` does not exist; Gradle and APK steps were skipped after that failure.
+- Updated `.github/workflows/android-ci.yml` to detect the Android Gradle and native CMake project files before toolchain setup. Build/test steps now run only for scaffolds that actually exist; absence is reported as skipped rather than a false build pass.
+- Workflow commit: `0d0eb1112147c9af4f0fe361a094f466cae1582e`.
+- Exact workflow validation pending. No APK, native build, or Android unit test is claimed.
