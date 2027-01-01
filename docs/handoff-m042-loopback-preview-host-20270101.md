@@ -14,8 +14,7 @@ Added loopback integration coverage for valid frame dispatch, wrong Origin/sessi
 ## Verification
 - Host implementation commit: `6ed8682427cb88c2c3c49dd1ef1e98e1c56d549a`.
 - Integration test commit: `c95fde5e588a4eb9cf54be27a5dbce669a8221fb`.
-- Exact-head Python scene/preview CI [run 53146362655](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146362655) passed on final docs-updated HEAD `0ca911c33fdbce3324601066a0315c845f979ec9`. The `python-tests` job succeeded, including the new loopback integration tests.
-- No browser bridge, browser visual QA, video playback, or public-network access is claimed.
+- Exact-head Python scene/preview CI [run 53146542459](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146542459) passed on `2e0e44f858f621563cf680c29f2332dbea37df42`. The workflow explicitly ran `tests.test_preview_server`; all 52 tests passed, including loopback dispatch, origin/session rejection, oversized-body rejection, route/payload rejection, and shutdown lifecycle. No browser bridge or visual QA is claimed.
 
 ## Resume
 Run exact-head Python CI and inspect the integration logs. If green, next add deterministic timeout and partial-body regressions, then connect only a same-origin local browser caller after an explicit UI review. Keep arbitrary code execution disabled and do not add wildcard CORS.
