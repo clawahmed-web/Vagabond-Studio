@@ -44,10 +44,6 @@ def encode_preview_response(response: Any, *, max_bytes: int = MAX_PREVIEW_RESPO
     if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_PREVIEW_RESPONSE_BYTES:
         raise PreviewTransportError("invalid preview response byte budget")
     _validate_preview_envelope(response)
-    if type(response["version"]) is not int or response["version"] != 1:
-        raise PreviewTransportError("unsupported preview response version")
-    if type(response["frame"]) is not int or not 0 <= response["frame"] <= 1_000_000:
-        raise PreviewTransportError("invalid preview response frame")
     try:
         payload = json.dumps(response, ensure_ascii=False, allow_nan=False,
                              separators=(",", ":"), sort_keys=True).encode("utf-8")
