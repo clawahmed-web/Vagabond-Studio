@@ -89,6 +89,20 @@ class PreviewRequestPolicyTests(unittest.TestCase):
         origin = "http://[::1]:43127"
         metadata = dict(self.metadata, origin=origin)
         self.assertIsNone(self.validate(metadata, expected_origin=origin))
+    def test_presented_session_token_length_boundaries(self):
+        for length in (32, 256):
+            token = ("A" * length)
+            metadata = dict(self.metadata, session_token=token)
+            with self.subTest(length=length):
+                self.assertIsNone(self.validate(metadata, expected_session_token=token))
+
+        for length in (31, 257):
+            token = "A" * length
+            metadata = dict(self.metadata, session_token=token)
+            with self.subTest(length=length):
+                with self.assertRaises(PreviewTransportError):
+                    self.validate(metadata, expected_session_token=token)
+
 
 
 if __name__ == "__main__":
