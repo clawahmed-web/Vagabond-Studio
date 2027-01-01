@@ -45,7 +45,7 @@ class ShapeLibraryTests(unittest.TestCase):
     def test_visible_editor_palette_matches_builtin_preset_catalog(self):
         editor = (Path(__file__).resolve().parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
         buttons = re.findall(
-            r'<button\\s+type="button"\\s+data-add="([^"]+)"\\s+data-preset="([^"]+)"\\s+aria-label="([^"]+)"',
+            r'<button\s+type="button"\s+data-add="([^"]+)"\s+data-preset="([^"]+)"\s+aria-label="([^"]+)"',
             editor,
         )
         expected = (("rect", "rectangle", "Add rectangle"),
