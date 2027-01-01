@@ -55,7 +55,7 @@ class PreviewTransportTests(unittest.TestCase):
 
     def test_decode_rejects_invalid_utf8_and_oversized_payload(self):
         with self.assertRaises(PreviewTransportError):
-            decode_preview_response(b"\\xff")
+            decode_preview_response(b"\xff")
         with self.assertRaises(PreviewTransportError):
             decode_preview_response(b" " * 33, max_bytes=32)
 
@@ -87,7 +87,7 @@ class PreviewTransportTests(unittest.TestCase):
         self.assertEqual(decoded["scene"]["objects"][0]["id"], "shape-1")
 
     def test_request_decode_rejects_non_bytes_invalid_utf8_and_oversize(self):
-        for payload in ("{}", b"\\xff", b" " * 33):
+        for payload in ("{}", b"\xff", b" " * 33):
             with self.subTest(payload=payload):
                 with self.assertRaises(PreviewTransportError):
                     decode_preview_request(payload, max_bytes=32)
