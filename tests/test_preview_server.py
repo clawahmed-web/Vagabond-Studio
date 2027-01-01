@@ -87,13 +87,13 @@ class LocalPreviewServerTests(unittest.TestCase):
             with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
                 connection.settimeout(5)
                 headers = (
-                    "POST /preview HTTP/1.1\\r\\n"
-                    f"Host: {parsed.netloc}\\r\\n"
-                    f"Origin: {host.origin}\\r\\n"
-                    f"X-Preview-Session: {host.session_token}\\r\\n"
-                    "Content-Type: application/json\\r\\n"
-                    "Content-Length: 10\\r\\n"
-                    "Connection: close\\r\\n\\r\\n"
+                    "POST /preview HTTP/1.1\r\n"
+                    f"Host: {parsed.netloc}\r\n"
+                    f"Origin: {host.origin}\r\n"
+                    f"X-Preview-Session: {host.session_token}\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Content-Length: 10\r\n"
+                    "Connection: close\r\n\r\n"
                 ).encode("ascii")
                 connection.sendall(headers + b"{}")
                 connection.shutdown(socket.SHUT_WR)
