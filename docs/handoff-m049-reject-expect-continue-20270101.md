@@ -13,5 +13,5 @@ Date: 2027-01-01
 
 ## Scope
 - Local loopback preview server only.
-- CI evidence is pending.
+- Exact-head GitHub Actions run [53152738753](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53152738753) passed on `1b50e855995ff8d27fd2ee6fee5af487233b09cd`; all 59 Python scene/preview tests passed.
 - No browser/public-network integration, Android package, or physical-device validation is claimed.
