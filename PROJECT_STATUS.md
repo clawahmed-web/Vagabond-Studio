@@ -188,3 +188,13 @@ Do not merge PRs without explicit user approval.
 - Test commit: `571081470191bbe0b66b7f5da77725f6d3b21846`; handoff: `docs/handoff-m043-incomplete-preview-body-20270101.md`.
 - Exact-head Python CI pending; no browser or public-network integration claimed.
 - Verification: first run [53146731180](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146731180) exposed a malformed raw-HTTP test fixture (literal backslash sequences instead of CRLF), not a server defect. Fixed in `5cb29a5d1bfba1b1910a5a35d2c62b34ad48594e`. Retry [53146770584](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146770584) passed; all 53 tests passed.
+
+
+## M049 — reject HTTP Expect headers before preview uploads (2027-01-01)
+- The loopback preview server now rejects `Expect: 100-continue` with HTTP 417 in the protocol handshake, before inviting request-body transmission. Other Expect header values are rejected by the POST handler with the same status.
+- Added raw-socket regressions that require 417 and assert that no interim HTTP 100 response is sent.
+- Source commit: `7715f7b2deaaecd43eec88cebaa358f581902ead`; test commit: `73317aac1836ac9c72035b81a8baa0e345a92179`; CRLF fixture correction: `1b50e855995ff8d27fd2ee6fee5af487233b09cd`.
+- Handoff: `docs/handoff-m049-reject-expect-continue-20270101.md`.
+- Exact-head CI [53152738753](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53152738753) passed on `1b50e855995ff8d27fd2ee6fee5af487233b09cd`; all 59 Python scene/preview tests passed.
+- This verifies loopback HTTP/Python tests only. No browser visual QA, public-network integration, Android packaging or physical-device validation is claimed.
+- PR [#47](https://github.com/clawahmed-web/Vagabond-Studio/pull/47) is open, draft and unmerged, stacked on M048 PR #46.
