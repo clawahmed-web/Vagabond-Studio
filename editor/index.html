@@ -20,9 +20,11 @@
 <div class="field"><label for="objectId">Object ID</label><input id="objectId" disabled></div>
 <div class="field"><label for="x">X</label><input id="x" type="number" min="-100000" max="100000" step="1"></div>
 <div class="field"><label for="y">Y</label><input id="y" type="number" min="-100000" max="100000" step="1"></div>
-<div class="field"><label for="width">Width</label><input id="width" type="number" min="1" step="1"></div>
-<div class="field"><label for="height">Height</label><input id="height" type="number" min="1" step="1"></div>
-<div class="field"><label for="fill">Fill</label><input id="fill" type="color"></div>
+<div class="field" data-property-for="rect line"><label for="width">Width</label><input id="width" type="number" min="1" step="1"></div>
+<div class="field" data-property-for="rect line"><label for="height">Height</label><input id="height" type="number" min="1" step="1"></div>
+<div class="field" data-property-for="circle"><label for="radius">Radius</label><input id="radius" type="number" min="1" step="1"></div>
+<div class="field" data-property-for="text"><label for="objectText">Text content</label><input id="objectText" type="text" maxlength="2000"></div>
+<div class="field" data-property-for="rect circle line text"><label for="fill">Fill</label><input id="fill" type="color"></div>
 <div class="field"><label for="rotation">Rotation</label><input id="rotation" type="number" min="-360000" max="360000"></div>
 <div class="field"><label for="opacity">Opacity</label><input id="opacity" type="number" min="0" max="1" step=".05"></div>
 <button id="delete" class="danger">Delete selected</button>
@@ -117,7 +119,7 @@ function renderFrame(frame){
  render(snapshot);
 }
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
-function select(id){selected=id;const o=scene.objects.find(x=>x.id===id);$("empty").hidden=!!o;$("properties").hidden=!o;if(o){$("objectId").value=o.id;for(const k of ["x","y","rotation","opacity"])$(k).value=o[k]??(k==="opacity"?1:0);$("width").value=o.width??(o.radius?o.radius*2:1);$("height").value=o.height??(o.radius?o.radius*2:1);$("fill").value=/^#[0-9a-f]{6}$/i.test(o.fill||"")?o.fill:"#808080";}render();}
+function select(id){selected=id;const o=scene.objects.find(x=>x.id===id);$("empty").hidden=!!o;$("properties").hidden=!o;if(o){$("objectId").value=o.id;for(const k of ["x","y","rotation","opacity"])$(k).value=o[k]??(k==="opacity"?1:0);$("width").value=o.width??1;$("height").value=o.height??1;$("radius").value=o.radius??1;$("objectText").value=o.text??"";$("fill").value=/^#[0-9a-f]{6}$/i.test(o.fill||"")?o.fill:"#808080";for(const field of document.querySelectorAll("[data-property-for]")){field.hidden=!field.dataset.propertyFor.split(" ").includes(o.type);}}render();}
 function add(type){if(scene.objects.length>=MAX){say("Object limit reached.");return;}let id;do{id="shape-"+serial++;}while(scene.objects.some(o=>o.id===id));const o={id,type,x:100+scene.objects.length*12,y:90+scene.objects.length*12,fill:"#4f8bd6",opacity:1};if(type==="rect")Object.assign(o,{width:180,height:100});if(type==="circle")o.radius=55;if(type==="line")Object.assign(o,{width:150,height:70});if(type==="text")Object.assign(o,{text:"Your text"});scene.objects.push(o);select(id);say(type+" added.");}
 function say(s){$("status").textContent=s;}
 function deleteSelectedObject(){
@@ -133,15 +135,16 @@ canvas.addEventListener("pointerdown",()=>select(null));
 canvas.addEventListener("pointermove",e=>{if(!drag)return;const p=point(e),o=scene.objects.find(x=>x.id===drag.id);if(o){o.x=drag.ox+p.x-drag.x;o.y=drag.oy+p.y-drag.y;render();}});
 canvas.addEventListener("pointerup",()=>{if(drag){drag=null;select(selected);}});
 for(const b of document.querySelectorAll("[data-add]"))b.addEventListener("click",()=>add(b.dataset.add));
-for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEventListener("change",()=>{
+for(const k of ["x","y","width","height","radius","fill","rotation","opacity"])$(k).addEventListener("change",()=>{
  const o=scene.objects.find(x=>x.id===selected);if(!o)return;let v=$(k).type==="number"?Number($(k).value):$(k).value;
  if(k!=="fill"&&!Number.isFinite(v)){ $(k).value=o[k]??(k==="opacity"?1:0);say("Enter a finite number.");return; }
  if((k==="x"||k==="y")&&(v< -100000||v>100000)){ $(k).value=o[k]??0;say("Position out of range.");return; }
  if(k==="rotation"&&(v< -360000||v>360000)){ $(k).value=o.rotation??0;say("Rotation out of range.");return; }
  if(k==="opacity"&&(v<0||v>1)){ $(k).value=o.opacity??1;say("Opacity must be between 0 and 1.");return; }
- if(k==="width"||k==="height"){if(v<=0||v>100000){$(k).value=o[k]??(o.radius?o.radius*2:1);say("Dimension out of range.");return;}if(o.type==="circle")o.radius=v/2;else o[k]=v;}
+ if(k==="width"||k==="height"||k==="radius"){if(v<=0||v>100000){$(k).value=o[k]??1;say("Dimension out of range.");return;}if(k==="radius"&&o.type!=="circle")return;if(k==="width"||k==="height"){if(o.type!=="rect"&&o.type!=="line")return;o[k]=v;}else o.radius=v;}
  else if(k==="fill")o.fill=v;else o[k]=v;render();say("Property updated.");
 });
+$("objectText").addEventListener("change",()=>{const o=scene.objects.find(x=>x.id===selected);if(!o||o.type!=="text")return;if($("objectText").value.length>2000){$("objectText").value=o.text;say("Text content exceeds 2000 characters.");return;}o.text=$("objectText").value;render();say("Text content updated.");});
 $("delete").addEventListener("click",()=>{if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
 $("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};timeline.tracks=[];redrawKeyframes();select(null);render();say("New scene. Timeline cleared.");});
