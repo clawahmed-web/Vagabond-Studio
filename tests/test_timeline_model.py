@@ -34,7 +34,7 @@ class TimelineTests(unittest.TestCase):
 
     def test_sample_track_rejects_invalid_frame_values(self):
         track = {"keys": [{"frame": 0, "value": 0.0}, {"frame": 10, "value": 10.0}]}
-        for frame in (True, float("nan"), float("inf"), "5"):
+        for frame in (True, float("nan"), float("inf"), "5", -1, 1_000_001):
             with self.subTest(frame=frame):
                 with self.assertRaises(TimelineValidationError):
                     sample_track(track, frame)
@@ -44,6 +44,11 @@ class TimelineTests(unittest.TestCase):
             with self.subTest(track=track):
                 with self.assertRaises(TimelineValidationError):
                     sample_track(track, 0)
+
+    def test_sample_track_rejects_keyframes_above_frame_budget(self):
+        track = {"keys": [{"frame": 0, "value": 0.0}, {"frame": 1_000_001, "value": 1.0}]}
+        with self.assertRaisesRegex(TimelineValidationError, "within the frame budget"):
+            sample_track(track, 0)
 
     def test_rejects_unknown_fields_and_duration_overflow(self):
         raw = {"version": 1, "fps": 24, "duration": 3601, "tracks": [], "script": "unsafe"}
