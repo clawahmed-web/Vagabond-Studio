@@ -30,3 +30,17 @@
 4. Keep user-facing code optional; Python remains an internal engine.
 
 Do not merge PRs without explicit user approval.
+
+## Current milestone — M025 timeline scrub preview
+- Branch: `work/m025-timeline-scrub-preview-20270101`
+- Exact implementation + regression SHA: `3049b7e06a2ab6a9c10e7f1efee2f4d4fe40b59b`
+- The frame scrubber now samples each track with linear interpolation and renders a cloned scene snapshot. The authored scene state is not mutated by scrubbing.
+- Regression contract covers interpolation, snapshot isolation, and scrub event wiring.
+- Exact-head GitHub Actions run [53060385763](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53060385763) passed on the exact SHA above.
+
+## Remaining / resume
+- Add browser interaction/visual QA; this source-contract workflow does not prove actual browser rendering.
+- Add play/pause playback and a bounded Python preview request/response bridge.
+- Then add templates, recovery, and safe still/animation export.
+- No live Python/browser bridge, playback, Blender run, or video export is claimed.
+- PR [#21](https://github.com/clawahmed-web/Vagabond-Studio/pull/21) is stacked on M024 and remains unmerged.
