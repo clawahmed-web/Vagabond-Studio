@@ -257,3 +257,10 @@ Do not merge PRs without explicit user approval.
 - Exact-head CI [run 53164525120](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53164525120) passed on `8603a2769f230ae4480aa568c428f4545b2b5393`; the workflow ran the eight shape-library tests plus the scene, timeline and preview suites.
 - No browser visual QA or live Python/browser bridge is claimed.
 - Resume: connect the visible shape palette to the validated preset API, then add selected-object/property-inspector state without mutating source scene data.
+
+
+## M055 — visible shape palette parity (candidate; exact-head CI pending)
+- Added stable preset identifiers and accessible names to the four visible shape-palette buttons.
+- Added a regression asserting exact parity between browser palette identities and the Python preset catalog.
+- Exact-head Python CI pending. No live Python/browser bridge or visual QA is claimed.
+- See `docs/handoff-m055-shape-palette-parity-20270101.md`. Resume with M056 selected-object/property-inspector parity.
