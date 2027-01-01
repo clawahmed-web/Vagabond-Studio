@@ -1,0 +1,25 @@
+name: Python scene model tests
+
+on:
+  push:
+    branches:
+      - work/python-visual-studio-direction-20261229
+  pull_request:
+    branches:
+      - main
+      - work/python-visual-studio-direction-20261229
+    paths:
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/python-scene-validation.yml"
+
+jobs:
+  scene-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run declarative scene model tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v

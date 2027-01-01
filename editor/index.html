@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vagabond Studio — Visual Canvas Preview</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui;background:#11151c;color:#e8edf5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr}header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#1b2330;border-bottom:1px solid #344154;flex-wrap:wrap}header strong{margin-right:auto;font-size:16px}button,label.file{background:#2a394c;color:#edf4ff;border:1px solid #455a73;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,label.file:hover{background:#38516e}main{display:grid;grid-template-columns:170px minmax(280px,1fr) 230px;min-height:0}.panel{padding:14px;background:#19212c;border-right:1px solid #344154}.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9fb2c9}.tools{display:grid;gap:8px}.stage-wrap{padding:18px;display:grid;place-items:center;min-width:0}.stage{width:min(100%,960px);aspect-ratio:16/9;background:#f4f6f8;border-radius:8px;box-shadow:0 12px 40px #0008;touch-action:none}.stage svg{display:block;width:100%;height:100%}.selected{filter:drop-shadow(0 0 3px #1677ff)}.field{display:grid;gap:4px;margin:12px 0}.field label{color:#aebed0;font-size:12px}.field input{width:100%;background:#101720;color:#fff;border:1px solid #455a73;border-radius:6px;padding:7px}.muted{color:#91a2b6;font-size:12px;line-height:1.5}.status{padding:8px 14px;background:#121923;color:#aebed0;border-top:1px solid #344154}.danger{border-color:#9d4b4b}.timeline-panel{margin-top:18px;padding-top:12px;border-top:1px solid #344154}.timeline-panel select{width:100%;background:#101720;color:#fff;border:1px solid #455a73;border-radius:6px;padding:7px}.timeline-panel input[type=range]{padding:0}.file input{display:none}@media(max-width:760px){main{grid-template-columns:120px minmax(180px,1fr)}.inspector{grid-column:1/-1;border-top:1px solid #344154}.panel{padding:10px}.tools button{padding:7px 4px}}
+</style></head>
+<body>
+<header><strong>Vagabond Studio <span class="muted">/ visual canvas preview</span></strong>
+<button id="new">New scene</button><button id="save">Export project JSON</button><label class="file">Open JSON<input id="open" type="file" accept="application/json,.json"></label><button id="svg">Export SVG</button>
+</header>
+<main>
+<aside class="panel"><h2>Shape library</h2><div class="tools">
+<button data-add="rect">＋ Rectangle</button><button data-add="circle">＋ Circle</button><button data-add="line">＋ Line</button><button data-add="text">＋ Text</button>
+</div><p class="muted">Choose a shape, then drag it on the canvas. Select an object to edit its properties.</p></aside>
+<section class="stage-wrap"><div class="stage"><svg id="canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Scene canvas"></svg></div></section>
+<aside class="panel inspector"><h2>Properties</h2><div id="empty" class="muted">Select an object to edit it.</div>
+<div id="properties" hidden>
+<div class="field"><label for="objectId">Object ID</label><input id="objectId" disabled></div>
+<div class="field"><label for="x">X</label><input id="x" type="number" min="-100000" max="100000" step="1"></div>
+<div class="field"><label for="y">Y</label><input id="y" type="number" min="-100000" max="100000" step="1"></div>
+<div class="field"><label for="width">Width</label><input id="width" type="number" min="1" step="1"></div>
+<div class="field"><label for="height">Height</label><input id="height" type="number" min="1" step="1"></div>
+<div class="field"><label for="fill">Fill</label><input id="fill" type="color"></div>
+<div class="field"><label for="rotation">Rotation</label><input id="rotation" type="number" min="-360000" max="360000"></div>
+<div class="field"><label for="opacity">Opacity</label><input id="opacity" type="number" min="0" max="1" step=".05"></div>
+<button id="delete" class="danger">Delete selected</button>
+<section class="timeline-panel" aria-label="Timeline keyframe authoring">
+<h2>Timeline</h2>
+<div class="field"><label for="timelineFrame">Current frame: <output id="frameValue">0</output></label><input id="timelineFrame" type="range" min="0" max="150" value="0"></div>
+<div class="field"><label for="timelineProperty">Animated property</label><select id="timelineProperty"><option value="x">X position</option><option value="y">Y position</option><option value="rotation">Rotation</option><option value="opacity">Opacity</option></select></div>
+<div class="tools"><button id="addKeyframe">Add / replace keyframe</button><button id="removeKeyframe">Remove keyframe at current frame</button><button id="exportTimeline">Export timeline JSON</button></div>
+<div id="keyframeList" class="muted" aria-live="polite">No keyframes yet.</div>
+<p class="muted">Keyframes are saved as declarative timeline data. Python remains the authoritative frame evaluator; this panel does not claim live playback.</p>
+</section></div>
+</aside></main><div id="status" class="status" role="status">Ready. Export the scene JSON and timeline JSON separately for the Python renderer.</div>
+<script>
+(() => {
+"use strict";
+const NS="http://www.w3.org/2000/svg", MAX=500, canvas=document.getElementById("canvas");
+let scene={version:1,objects:[]}, selected=null, drag=null, serial=1;
+const $=id=>document.getElementById(id);
+const allowed=new Set(["rect","circle","line","text"]);
+function validColor(v){return typeof v==="string" && (/^#[0-9a-f]{6}$/i.test(v)||["black","white","red","green","blue","yellow","orange","purple","gray","grey","none","transparent"].includes(v.toLowerCase()));}
+function validate(data){
+ if(!data||data.version!==1||Object.keys(data).some(k=>k!=="version"&&k!=="objects")||!Array.isArray(data.objects)||data.objects.length>MAX)throw Error("Unsupported scene or object limit exceeded.");
+ const ids=new Set(),keys=new Set(["id","type","x","y","width","height","radius","rotation","opacity","fill","stroke","stroke_width","text"]);
+ const required={rect:["width","height"],circle:["radius"],line:["width","height"],text:["text"]};
+ for(const o of data.objects){
+  if(!o||typeof o!=="object"||Array.isArray(o)||!allowed.has(o.type)||typeof o.id!=="string"||!o.id||o.id.length>80||ids.has(o.id))throw Error("Invalid or duplicate object.");
+  if(Object.keys(o).some(k=>!keys.has(k)))throw Error("Unsupported object property.");
+  ids.add(o.id);
+  for(const k of ["x","y","rotation","opacity"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||(k==="opacity"&&(o[k]<0||o[k]>1))||(k==="rotation"&&(o[k]<-360000||o[k]>360000))||(k!=="opacity"&&k!=="rotation"&&(o[k]<-100000||o[k]>100000))))throw Error("Invalid "+k+".");
+  for(const k of required[o.type])if(o[k]===undefined)throw Error("Missing "+k+".");
+  for(const k of ["width","height","radius"])if(o[k]!==undefined&&(!Number.isFinite(o[k])||o[k]<=0||o[k]>100000))throw Error("Invalid "+k+".");
+  for(const k of ["fill","stroke"])if(o[k]!==undefined&&!validColor(o[k]))throw Error("Unsupported "+k+".");
+  if(o.stroke_width!==undefined&&(!Number.isFinite(o.stroke_width)||o.stroke_width<0||o.stroke_width>10000))throw Error("Invalid stroke width.");
+  if(o.type==="text"&&(typeof o.text!=="string"||o.text.length>2000))throw Error("Invalid text.");
+ }
+ return {version:1,objects:data.objects.map(o=>({...o}))};
+}
+function validateTimeline(data,sceneData){
+ if(!data||data.version!==1||!Number.isFinite(data.fps)||data.fps<1||data.fps>120||!Number.isFinite(data.duration)||data.duration<=0||data.duration>3600||!Array.isArray(data.tracks)||data.tracks.length>500)throw Error("Invalid timeline or timeline limit exceeded.");
+ const ids=new Set(sceneData.objects.map(o=>o.id)),seen=new Set();
+ for(const track of data.tracks){
+  if(!track||typeof track!=="object"||Array.isArray(track)||Object.keys(track).some(k=>!["object_id","property","keys"].includes(k))||!ids.has(track.object_id)||!["x","y","rotation","opacity"].includes(track.property)||!Array.isArray(track.keys)||track.keys.length>2000)throw Error("Invalid timeline track.");
+  const identity=track.object_id+"\\u0000"+track.property;
+  if(seen.has(identity))throw Error("Duplicate timeline track.");seen.add(identity);
+  const frames=new Set();
+  for(const key of track.keys){
+   if(!key||typeof key!=="object"||Array.isArray(key)||Object.keys(key).some(k=>!["frame","value"].includes(k))||!Number.isInteger(key.frame)||key.frame<0||key.frame>150||!Number.isFinite(key.value)||frames.has(key.frame))throw Error("Invalid or duplicate timeline keyframe.");
+   if((track.property==="opacity"&&(key.value<0||key.value>1))||(track.property==="rotation"&&(key.value< -360000||key.value>360000))||((track.property==="x"||track.property==="y")&&(key.value< -100000||key.value>100000)))throw Error("Timeline keyframe value out of range.");
+   frames.add(key.frame);
+  }
+ }
+ return {version:1,fps:data.fps,duration:data.duration,tracks:data.tracks.map(t=>({...t,keys:t.keys.map(k=>({...k}))}))};
+}
+function validateProject(data){
+ if(!data||data.format!=="vagabond-project"||data.version!==1||Object.keys(data).some(k=>!["format","version","scene","timeline"].includes(k)))throw Error("Unsupported project format.");
+ const parsedScene=validate(data.scene);
+ const parsedTimeline=validateTimeline(data.timeline,parsedScene);
+ return {scene:parsedScene,timeline:parsedTimeline};
+}
+function el(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
+function render(source=scene){
+ canvas.replaceChildren();
+ for(const o of source.objects){
+  const common={fill:o.fill||"#808080",opacity:o.opacity??1,stroke:"#202938","stroke-width":o.stroke_width??1};
+  let n;
+  if(o.type==="rect")n=el("rect",{x:o.x,y:o.y,width:o.width,height:o.height,...common});
+  else if(o.type==="circle")n=el("circle",{cx:o.x,cy:o.y,r:o.radius,...common});
+  else if(o.type==="line")n=el("line",{x1:o.x,y1:o.y,x2:o.x+o.width,y2:o.y+o.height,fill:"none",stroke:o.fill||"#202938","stroke-width":3,opacity:o.opacity??1});
+  else {n=el("text",{x:o.x,y:o.y,fill:o.fill||"#202938","font-size":28,opacity:o.opacity??1});n.textContent=o.text;}
+  if(o.rotation)n.setAttribute("transform","rotate("+o.rotation+" "+o.x+" "+o.y+")");
+  n.dataset.id=o.id;if(o.id===selected)n.classList.add("selected");
+  n.addEventListener("pointerdown",e=>{e.stopPropagation();select(o.id);const p=point(e);drag={id:o.id,x:p.x,y:p.y,ox:o.x,oy:o.y};canvas.setPointerCapture(e.pointerId);});
+  canvas.append(n);
+ }
+}
+function renderFrame(frame){
+ const snapshot={version:scene.version,objects:scene.objects.map(o=>({...o}))};
+ for(const track of timeline.tracks){
+  if(!track.keys.length)continue;
+  const keys=[...track.keys].sort((a,b)=>a.frame-b.frame);
+  let value;
+  if(frame<=keys[0].frame)value=keys[0].value;
+  else if(frame>=keys[keys.length-1].frame)value=keys[keys.length-1].value;
+  else{
+   let right=keys.findIndex(k=>k.frame>=frame);
+   const left=keys[right-1],next=keys[right],ratio=(frame-left.frame)/(next.frame-left.frame);
+   value=left.value+(next.value-left.value)*ratio;
+  }
+  const object=snapshot.objects.find(o=>o.id===track.object_id);
+  if(object)object[track.property]=value;
+ }
+ render(snapshot);
+}
+function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
+function select(id){selected=id;const o=scene.objects.find(x=>x.id===id);$("empty").hidden=!!o;$("properties").hidden=!o;if(o){$("objectId").value=o.id;for(const k of ["x","y","rotation","opacity"])$(k).value=o[k]??(k==="opacity"?1:0);$("width").value=o.width??(o.radius?o.radius*2:1);$("height").value=o.height??(o.radius?o.radius*2:1);$("fill").value=/^#[0-9a-f]{6}$/i.test(o.fill||"")?o.fill:"#808080";}render();}
+function add(type){if(scene.objects.length>=MAX){say("Object limit reached.");return;}let id;do{id="shape-"+serial++;}while(scene.objects.some(o=>o.id===id));const o={id,type,x:100+scene.objects.length*12,y:90+scene.objects.length*12,fill:"#4f8bd6",opacity:1};if(type==="rect")Object.assign(o,{width:180,height:100});if(type==="circle")o.radius=55;if(type==="line")Object.assign(o,{width:150,height:70});if(type==="text")Object.assign(o,{text:"Your text"});scene.objects.push(o);select(id);say(type+" added.");}
+function say(s){$("status").textContent=s;}
+function deleteSelectedObject(){
+ if(!selected)return false;
+ const removed=selected;
+ scene.objects=scene.objects.filter(o=>o.id!==removed);
+ timeline.tracks=timeline.tracks.filter(track=>track.object_id!==removed);
+ redrawKeyframes();
+ select(null);
+ return true;
+}
+canvas.addEventListener("pointerdown",()=>select(null));
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const p=point(e),o=scene.objects.find(x=>x.id===drag.id);if(o){o.x=drag.ox+p.x-drag.x;o.y=drag.oy+p.y-drag.y;render();}});
+canvas.addEventListener("pointerup",()=>{if(drag){drag=null;select(selected);}});
+for(const b of document.querySelectorAll("[data-add]"))b.addEventListener("click",()=>add(b.dataset.add));
+for(const k of ["x","y","width","height","fill","rotation","opacity"])$(k).addEventListener("change",()=>{
+ const o=scene.objects.find(x=>x.id===selected);if(!o)return;let v=$(k).type==="number"?Number($(k).value):$(k).value;
+ if(k!=="fill"&&!Number.isFinite(v)){ $(k).value=o[k]??(k==="opacity"?1:0);say("Enter a finite number.");return; }
+ if((k==="x"||k==="y")&&(v< -100000||v>100000)){ $(k).value=o[k]??0;say("Position out of range.");return; }
+ if(k==="rotation"&&(v< -360000||v>360000)){ $(k).value=o.rotation??0;say("Rotation out of range.");return; }
+ if(k==="opacity"&&(v<0||v>1)){ $(k).value=o.opacity??1;say("Opacity must be between 0 and 1.");return; }
+ if(k==="width"||k==="height"){if(v<=0||v>100000){$(k).value=o[k]??(o.radius?o.radius*2:1);say("Dimension out of range.");return;}if(o.type==="circle")o.radius=v/2;else o[k]=v;}
+ else if(k==="fill")o.fill=v;else o[k]=v;render();say("Property updated.");
+});
+$("delete").addEventListener("click",()=>{if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
+window.addEventListener("keydown",e=>{if(e.key!=="Delete"&&e.key!=="Backspace")return;const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;if(!selected)return;e.preventDefault();if(deleteSelectedObject())say("Object and its timeline tracks deleted.");});
+$("new").addEventListener("click",()=>{if(!confirm("Start a new scene? Export first if you need this work."))return;scene={version:1,objects:[]};timeline.tracks=[];redrawKeyframes();select(null);render();say("New scene. Timeline cleared.");});
+$("save").addEventListener("click",()=>download("vagabond-project.json",JSON.stringify({format:"vagabond-project",version:1,scene,timeline},null,2),"application/json"));
+$("svg").addEventListener("click",()=>download("vagabond-preview.svg",new XMLSerializer().serializeToString(canvas),"image/svg+xml"));
+$("open").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2000000){say("Project file exceeds 2 MB.");return;}try{const data=JSON.parse(await f.text());let parsedScene,parsedTimeline;if(data&&data.format==="vagabond-project"){const project=validateProject(data);parsedScene=project.scene;parsedTimeline=project.timeline;}else{parsedScene=validate(data);parsedTimeline={version:1,fps:timeline.fps,duration:timeline.duration,tracks:[]};}scene=parsedScene;timeline.fps=parsedTimeline.fps;timeline.duration=parsedTimeline.duration;timeline.tracks=parsedTimeline.tracks;redrawKeyframes();selected=null;render();select(null);say("Project opened. "+scene.objects.length+" objects, "+timeline.tracks.length+" timeline tracks.");}catch(err){say("Open failed: "+err.message);}finally{e.target.value="";}});
+function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+const timeline={version:1,fps:30,duration:5,tracks:[]};
+function redrawKeyframes(){
+ const list=$("keyframeList");list.replaceChildren();
+ if(!timeline.tracks.length){list.textContent="No keyframes yet.";return;}
+ for(const track of timeline.tracks){
+  const row=document.createElement("div");
+  row.textContent=track.object_id+" · "+track.property+" · "+track.keys.map(k=>k.frame+":"+k.value).join(", ");
+  list.append(row);
+ }
+}
+$("timelineFrame").addEventListener("input",e=>{const frame=Number(e.target.value);$("frameValue").value=frame;renderFrame(frame);});
+$("addKeyframe").addEventListener("click",()=>{
+ const object=scene.objects.find(o=>o.id===selected);
+ if(!object){say("Select an object before adding a keyframe.");return;}
+ const property=$("timelineProperty").value;
+ const value=object[property]??(property==="opacity"?1:0);
+ if(!Number.isFinite(value)||(property==="opacity"&&(value<0||value>1))){say("Selected property value is outside timeline bounds.");return;}
+ let track=timeline.tracks.find(t=>t.object_id===selected&&t.property===property);
+ if(!track){if(timeline.tracks.length>=500){say("Timeline track limit reached.");return;}track={object_id:selected,property,keys:[]};timeline.tracks.push(track);}
+ const frame=Number($("timelineFrame").value), existing=track.keys.find(k=>k.frame===frame);
+ if(!existing&&track.keys.length>=2000){say("Keyframe limit reached.");return;}
+ if(existing)existing.value=value;else track.keys.push({frame,value});
+ track.keys.sort((a,b)=>a.frame-b.frame);
+ redrawKeyframes();say("Keyframe stored at frame "+frame+".");
+});
+$("removeKeyframe").addEventListener("click",()=>{
+ const objectId=selected, property=$("timelineProperty").value, frame=Number($("timelineFrame").value);
+ if(!objectId){say("Select an object before removing a keyframe.");return;}
+ const track=timeline.tracks.find(t=>t.object_id===objectId&&t.property===property);
+ if(!track){say("No keyframe track exists for this property.");return;}
+ const index=track.keys.findIndex(k=>k.frame===frame);
+ if(index<0){say("No keyframe exists at the current frame.");return;}
+ track.keys.splice(index,1);
+ if(!track.keys.length)timeline.tracks=timeline.tracks.filter(t=>t!==track);
+ redrawKeyframes();
+ say("Keyframe removed at frame "+frame+".");
+});
+$("exportTimeline").addEventListener("click",()=>{
+ const data={version:1,fps:timeline.fps,duration:timeline.duration,tracks:timeline.tracks};
+ download("vagabond-timeline.json",JSON.stringify(data,null,2),"application/json");
+ say("Timeline JSON exported for the Python frame evaluator.");
+});
+redrawKeyframes();
+render();
+})();
+</script><script src="playback.js" defer></script></body></html>
