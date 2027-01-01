@@ -188,3 +188,11 @@ Do not merge PRs without explicit user approval.
 - Test commit: `571081470191bbe0b66b7f5da77725f6d3b21846`; handoff: `docs/handoff-m043-incomplete-preview-body-20270101.md`.
 - Exact-head Python CI pending; no browser or public-network integration claimed.
 - Verification: first run [53146731180](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146731180) exposed a malformed raw-HTTP test fixture (literal backslash sequences instead of CRLF), not a server defect. Fixed in `5cb29a5d1bfba1b1910a5a35d2c62b34ad48594e`. Retry [53146770584](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146770584) passed; all 53 tests passed.
+
+
+## M046 — reject duplicate preview identity headers (2027-01-01)
+- Added a raw loopback HTTP regression that sends duplicate `Origin` headers and duplicate `X-Preview-Session` headers independently.
+- Both ambiguous identity cases must return HTTP 400; the server's existing exact-single-header policy is unchanged.
+- Test commit: `36febcbdb16766aa0c021d141afd40407b08c58b`.
+- Exact-head CI is pending. No browser visual QA or Python/browser UI integration is claimed.
+- Resume: inspect the M046 PR workflow on the exact final head; then continue browser-facing preview integration only after this transport boundary is green.
