@@ -122,3 +122,9 @@ Do not merge PRs without explicit user approval.
 - Workflow update: `c0493bbad0a10e72575d021243b5b6ee79eb1ba6`.
 - Handoff: `docs/handoff-m036-preview-transport-ci.md`.
 - Verify exact-head CI before treating M035 transport tests as accepted. No browser visual QA or live Python/browser bridge is claimed.
+
+
+## M037 — strict bounded preview response decoding (2027-01-01)
+- Added decode_preview_response for transport-provided bytes: strict UTF-8, byte budget, duplicate-key rejection, non-finite JSON rejection, exact envelope keys, version/frame scalar bounds and scene-object validation.
+- Added regressions for round-trip, non-bytes, invalid UTF-8, oversize, duplicate keys, NaN, booleans, wrong version and non-object scene payloads.
+- The decoder is a pure boundary function; it opens no sockets and executes no imported code. Exact-head CI is pending; no browser transport or visual QA is claimed.
