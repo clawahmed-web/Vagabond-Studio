@@ -62,7 +62,7 @@ def validate_timeline(timeline: Any, scene: dict[str, Any]) -> dict[str, Any]:
 
 def sample_track(track: dict[str, Any], frame: float) -> float:
     frame = _number(frame, "sample frame")
-    if not isinstance(track, dict) or set(track) != {"keys"}:
+    if not isinstance(track, dict) or "keys" not in track:
         raise TimelineValidationError("invalid sample track shape")
     keys = track["keys"]
     if not isinstance(keys, list) or not keys:
