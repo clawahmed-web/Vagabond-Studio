@@ -57,7 +57,7 @@ class PreviewRequestPolicyTests(unittest.TestCase):
                     self.validate(metadata)
 
     def test_rejects_missing_short_non_ascii_and_wrong_session_tokens(self):
-        for token in (None, "", "short", "é" * 40, "b" * 48):
+        for token in (None, "", "short", "é" * 40, "b" * 48, "a" * 47 + " ", "a" * 47 + "+"):
             metadata = dict(self.metadata, session_token=token)
             with self.subTest(token=token):
                 with self.assertRaises(PreviewTransportError):
@@ -71,7 +71,7 @@ class PreviewRequestPolicyTests(unittest.TestCase):
                     self.validate(metadata)
 
     def test_rejects_invalid_configured_session_and_budget(self):
-        for token in ("short", "é" * 40):
+        for token in ("short", "é" * 40, "a" * 31, "a" * 257, "a" * 47 + " "):
             with self.subTest(token=token):
                 with self.assertRaises(PreviewTransportError):
                     self.validate(expected_session_token=token)
@@ -79,6 +79,11 @@ class PreviewRequestPolicyTests(unittest.TestCase):
             with self.subTest(budget=budget):
                 with self.assertRaises(PreviewTransportError):
                     self.validate(max_bytes=budget)
+
+    def test_accepts_url_safe_session_token_alphabet(self):
+        token = "Abcdef0123456789_-Abcdef0123456789_-Abcdef01"
+        metadata = dict(self.metadata, session_token=token)
+        self.assertIsNone(self.validate(metadata, expected_session_token=token))
 
     def test_accepts_ipv6_loopback_origin(self):
         origin = "http://[::1]:43127"
