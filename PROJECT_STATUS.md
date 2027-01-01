@@ -56,3 +56,5 @@ Do not merge PRs without explicit user approval.
 - `sample_track` now rejects malformed track containers, missing/empty key lists, malformed key objects, duplicate or unordered frame indices, boolean/non-integer/negative key frames, and non-finite values before interpolation.
 - Added malformed-key regression cases. Exact-head CI is pending; no local Python execution or browser visual QA is claimed.
 - Resume from this branch and inspect the exact-head Actions result before adding playback.
+
+- CI follow-up: the first M027 run exposed that renderer callers pass normalized track metadata alongside `keys`; the guard was narrowed to require a dictionary containing `keys` while retaining metadata. Fix commit: `804a661a4d7cb3dcac9245097bb6476d8e941ab0`. Exact-commit push run 53074109477 was queued at last check; final result must be checked before proceeding.
