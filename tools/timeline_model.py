@@ -1,4 +1,4 @@
-"""Bounded declarative keyframe timeline. Never evaluates imported code."""
+""""Bounded declarative keyframe timeline. Never evaluates imported code."""
 from __future__ import annotations
 import math
 from typing import Any
@@ -72,10 +72,12 @@ def sample_track(track: dict[str, Any], frame: float) -> float:
         if not isinstance(key, dict) or set(key) != {"frame", "value"}:
             raise TimelineValidationError("invalid sample keyframe shape")
         key_frame = key["frame"]
-        if isinstance(key_frame, bool) or not isinstance(key_frame, int) or key_frame < 0 or key_frame <= previous:
-            raise TimelineValidationError("sample keyframes must be ordered non-negative integers")
+        if isinstance(key_frame, bool) or not isinstance(key_frame, int) or key_frame < 0 or key_frame > MAX_FRAME or key_frame <= previous:
+            raise TimelineValidationError("sample keyframes must be ordered non-negative integers within the frame budget")
         _number(key["value"], "sample keyframe value")
         previous = key_frame
+    if frame < 0 or frame > MAX_FRAME:
+        raise TimelineValidationError("sample frame outside supported bounds")
     if frame <= keys[0]["frame"]:
         return keys[0]["value"]
     if frame >= keys[-1]["frame"]:
