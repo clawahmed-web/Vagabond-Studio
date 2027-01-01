@@ -72,6 +72,11 @@ class LocalPreviewServer:
                 if self.path != "/preview":
                     self._reply(404)
                     return
+                hosts = self.headers.get_all("Host")
+                expected_host = f"127.0.0.1:{owner._httpd.server_address[1]}"
+                if hosts is None or len(hosts) != 1 or hosts[0].strip().lower() != expected_host:
+                    self._reply(400)
+                    return
                 if self.headers.get_all("Transfer-Encoding"):
                     self._reply(400)
                     return
