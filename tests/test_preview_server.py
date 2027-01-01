@@ -101,6 +101,25 @@ class LocalPreviewServerTests(unittest.TestCase):
                 response = connection.recv(4096).decode("iso-8859-1")
             self.assertIn("HTTP/1.1 400", response)
 
+    def test_rejects_incomplete_headers_after_bounded_read_timeout(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            with socket.create_connection((parsed.hostname, parsed.port), timeout=8) as connection:
+                connection.settimeout(8)
+                connection.sendall(
+                    (
+                        "POST /preview HTTP/1.1\r\n"
+                        f"Host: {parsed.netloc}\r\n"
+                        "Content-Type: application/json\r\n"
+                    ).encode("ascii")
+                )
+                started = time.monotonic()
+                response = connection.recv(4096)
+                elapsed = time.monotonic() - started
+            self.assertEqual(response, b"", "incomplete headers must be closed without an HTTP response")
+            self.assertGreaterEqual(elapsed, 4.0, "the server should enforce its configured header-read timeout")
+            self.assertLess(elapsed, 7.0, "an incomplete header must not retain a handler thread indefinitely")
+
     def test_rejects_body_that_stalls_past_read_timeout(self):
         with LocalPreviewServer() as host:
             parsed = urlsplit(host.origin)

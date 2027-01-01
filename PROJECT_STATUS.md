@@ -198,3 +198,11 @@ Do not merge PRs without explicit user approval.
 - Exact-head CI [53152738753](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53152738753) passed on `1b50e855995ff8d27fd2ee6fee5af487233b09cd`; all 59 Python scene/preview tests passed.
 - This verifies loopback HTTP/Python tests only. No browser visual QA, public-network integration, Android packaging or physical-device validation is claimed.
 - PR [#47](https://github.com/clawahmed-web/Vagabond-Studio/pull/47) is open, draft and unmerged, stacked on M048 PR #46.
+
+
+## M050 — bound preview HTTP header reads (2027-01-01)
+- Applied a five-second socket timeout immediately after accept, before HTTP request-line/header parsing. The previous timeout was set only inside `do_POST`, after headers had already been consumed.
+- Added a raw-socket regression for an incomplete header block; the client must be disconnected within the bounded timeout and must not receive an HTTP response.
+- Source commit: `bdc888557c446ff5dad6877380d98c0dd4e92f5e`; test/fixture commits: `d4865c40fdff34c0fd8263ef9b0f150f7c944e7b`, `51f0e4f7ea4f15831804da814e3b5f0cd3bdb943`, `b74f62442ee036645d2ea0a79affd5fafcfdbd40`.
+- Handoff: `docs/handoff-m050-bound-preview-header-read-20270101.md` (commit `f0a1e22c7e25b57a24d4933f2c6f92dc8741cc0b`).
+- Exact-head Python scene/preview CI run [53154181966](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53154181966) passed on final PR head `557d319305cd2c7cd0e559a8f1807c33ee6aad9c`. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation is claimed.

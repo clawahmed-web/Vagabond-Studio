@@ -132,7 +132,15 @@ class LocalPreviewServer:
                     return
                 self._reply(200, payload)
 
-        self._httpd = ThreadingHTTPServer((str(address), 0), PreviewHandler)
+        class PreviewHTTPServer(ThreadingHTTPServer):
+            def get_request(self):
+                request, client_address = super().get_request()
+                # Bound header parsing too; do_POST's timeout starts only after
+                # BaseHTTPRequestHandler has already consumed the full headers.
+                request.settimeout(5.0)
+                return request, client_address
+
+        self._httpd = PreviewHTTPServer((str(address), 0), PreviewHandler)
         self._httpd.daemon_threads = True
         self._httpd.timeout = 0.25
         self.origin = f"http://127.0.0.1:{self._httpd.server_address[1]}"
