@@ -1,0 +1,99 @@
+import http.client
+import json
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+
+from tools.preview_server import LocalPreviewServer
+from tools.preview_transport import MAX_PREVIEW_REQUEST_BYTES, PreviewTransportError
+
+
+class LocalPreviewServerTests(unittest.TestCase):
+    def setUp(self):
+        self.request = {
+            "version": 1,
+            "scene": {"version": 1, "objects": [
+                {"id": "box", "type": "rect", "x": 0, "y": 0, "width": 10, "height": 8}
+            ]},
+            "timeline": {"version": 1, "fps": 30, "duration": 10, "tracks": [
+                {"object_id": "box", "property": "x", "keys": [
+                    {"frame": 0, "value": 0}, {"frame": 30, "value": 30}
+                ]}
+            ]},
+            "frame": 15,
+        }
+
+    def post(self, host, *, origin=None, token=None, body=None):
+        payload = json.dumps(self.request).encode("utf-8") if body is None else body
+        headers = {
+            "Content-Type": "application/json",
+            "Origin": host.origin if origin is None else origin,
+            "X-Preview-Session": host.session_token if token is None else token,
+        }
+        return urlopen(Request(host.origin + "/preview", data=payload, headers=headers, method="POST"))
+
+    def test_loopback_host_dispatches_bounded_declarative_request(self):
+        with LocalPreviewServer() as host:
+            response = self.post(host)
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+            self.assertIsNone(response.headers.get("Access-Control-Allow-Origin"))
+            result = json.loads(response.read())
+            self.assertEqual(result["frame"], 15)
+            self.assertEqual(result["scene"]["objects"][0]["x"], 15.0)
+
+    def test_rejects_wrong_origin_and_session(self):
+        with LocalPreviewServer() as host:
+            for kwargs in (
+                {"origin": "http://example.com"},
+                {"token": "wrong-token"},
+            ):
+                with self.subTest(kwargs=kwargs):
+                    with self.assertRaises(HTTPError) as error:
+                        self.post(host, **kwargs)
+                    self.assertEqual(error.exception.code, 400)
+
+    def test_rejects_oversized_request_before_reading_body(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=5)
+            try:
+                connection.putrequest("POST", "/preview")
+                connection.putheader("Content-Type", "application/json")
+                connection.putheader("Origin", host.origin)
+                connection.putheader("X-Preview-Session", host.session_token)
+                connection.putheader("Content-Length", str(MAX_PREVIEW_REQUEST_BYTES + 1))
+                connection.endheaders()
+                response = connection.getresponse()
+                self.assertEqual(response.status, 413)
+                self.assertEqual(response.read(), b"")
+            finally:
+                connection.close()
+
+    def test_rejects_unknown_route_and_non_declarative_payload(self):
+        with LocalPreviewServer() as host:
+            with self.assertRaises(HTTPError) as route_error:
+                urlopen(Request(host.origin + "/other", data=b"{}", method="POST"))
+            self.assertEqual(route_error.exception.code, 404)
+            with self.assertRaises(HTTPError) as payload_error:
+                self.post(host, body=b'{"version":1,"script":"not executable"}')
+            self.assertEqual(payload_error.exception.code, 400)
+
+    def test_host_requires_loopback_ip_and_shutdown_is_deterministic(self):
+        with self.assertRaises(PreviewTransportError):
+            LocalPreviewServer("0.0.0.0")
+        host = LocalPreviewServer()
+        origin = host.start()
+        self.assertTrue(host.is_running)
+        with self.assertRaises(PreviewTransportError):
+            host.start()
+        host.close()
+        self.assertFalse(host.is_running)
+        with self.assertRaises(PreviewTransportError):
+            host.start()
+        self.assertTrue(origin.startswith("http://127.0.0.1:"))
+
+
+if __name__ == "__main__":
+    unittest.main()
