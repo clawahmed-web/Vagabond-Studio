@@ -75,3 +75,12 @@ Do not merge PRs without explicit user approval.
 - Exact branch HEAD: `3bdb86dc08cb9b0765a42e5e17e1b4542ab27849`.
 - Exact-head GitHub Actions run [53087077957](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53087077957) succeeded; Python scene/preview test job passed. No browser visual QA, live Python bridge, Blender run, APK build or video export is claimed.
 - Resume: inspect browser interaction/visual QA and design the bounded UI-to-Python request/response bridge; keep Python internal and declarative.
+
+
+## M031 — reconcile legacy regression contracts (2027-01-01)
+- Exact-head review of M030 run 53093349788 found two stale tests: the timeline test still expected negative sample frames to clamp, while `sample_track` now intentionally rejects out-of-budget requests; the canvas test prohibited all external script tags even though the editor loads its own fixed local `playback.js` module.
+- Updated `tests/test_timeline_model.py` to assert fail-closed rejection for a negative frame while retaining upper-endpoint clamping coverage.
+- Updated `tests/test_canvas_contract.py` to permit only the fixed local playback module and continue rejecting dynamic script construction/source assignment, `eval`, `Function`, and `innerHTML`.
+- Test commits: `82ac584716e94a8e34bc3042d1e7dfbac08bf2ab`, `c9db53675eaa4c615cf1c687427406f55815630f`.
+- Exact-head CI is pending; no local test execution is claimed.
+- Resume: inspect all workflow results on the final branch SHA and fix any remaining failure before bridge work. No browser visual QA or live Python/browser bridge is claimed.
