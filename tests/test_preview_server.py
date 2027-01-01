@@ -108,9 +108,9 @@ class LocalPreviewServerTests(unittest.TestCase):
                 connection.settimeout(8)
                 connection.sendall(
                     (
-                        "POST /preview HTTP/1.1\\r\\n"
-                        f"Host: {parsed.netloc}\\r\\n"
-                        "Content-Type: application/json\\r\\n"
+                        "POST /preview HTTP/1.1\r\n"
+                        f"Host: {parsed.netloc}\r\n"
+                        "Content-Type: application/json\r\n"
                     ).encode("ascii")
                 )
                 started = time.monotonic()
