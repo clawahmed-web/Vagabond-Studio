@@ -223,3 +223,11 @@ Do not merge PRs without explicit user approval.
 - Handoff: `docs/handoff-m052-reject-excessive-preview-headers-20270101.md` (commit `8fbc183bf139b9ec9f2207a147d3e75541d8ae76`).
 - Exact-head Python scene/preview push CI [run 53160041947](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53160041947) passed on `eac4829df1471f4cb5690280152bd8b64734f82d`; the Python scene/preview test job passed.
 - Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation is claimed.
+
+
+## M053 — reject oversized preview HTTP header lines (2027-01-01)
+- Added a raw-socket regression sending a single HTTP header line larger than Python's standard-library parser limit; require HTTP 431 before route dispatch.
+- No production code change; the parser already enforces this line-size bound.
+- Test commit: `bbef82612d8f8465d7704238a855c38479a79687`.
+- Handoff: `docs/handoff-m053-reject-oversized-preview-header-line-20270101.md` (commit `18eadc38c73480715693edb25e0f8ac586afd135`).
+- Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation claimed.
