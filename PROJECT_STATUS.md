@@ -67,3 +67,11 @@ Do not merge PRs without explicit user approval.
 - This is browser-side preview playback only. It does not claim Python-engine execution or a live Python/browser bridge; the UI reports that limitation.
 - Exact-head CI is pending. Browser visual QA has not been performed.
 - Resume: inspect exact-head Python scene/preview CI; then add browser interaction QA and design the bounded Python request/response bridge.
+
+
+## M029 — direct sample-frame budget guard (2027-01-01)
+- `sample_track` now rejects direct sample requests outside the supported 0..1,000,000 frame range and rejects malformed keyframe data above the same cap, even when called outside `validate_timeline`.
+- Added regressions for negative/oversized sample frames and oversized keyframe positions.
+- Exact branch HEAD: `3bdb86dc08cb9b0765a42e5e17e1b4542ab27849`.
+- Exact-head GitHub Actions run [53087077957](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53087077957) succeeded; Python scene/preview test job passed. No browser visual QA, live Python bridge, Blender run, APK build or video export is claimed.
+- Resume: inspect browser interaction/visual QA and design the bounded UI-to-Python request/response bridge; keep Python internal and declarative.
