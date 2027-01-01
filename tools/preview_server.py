@@ -67,7 +67,15 @@ class LocalPreviewServer:
             def do_OPTIONS(self) -> None:
                 self._reply(405)
 
+            def handle_expect_100(self) -> bool:
+                # Never invite a body upload before request metadata is validated.
+                self._reply(417)
+                return False
+
             def do_POST(self) -> None:
+                if self.headers.get_all("Expect"):
+                    self._reply(417)
+                    return
                 self.connection.settimeout(5.0)
                 if self.path != "/preview":
                     self._reply(404)
