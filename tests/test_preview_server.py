@@ -107,10 +107,10 @@ class LocalPreviewServerTests(unittest.TestCase):
             with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
                 connection.settimeout(5)
                 headers = (
-                    "GET /preview HTTP/1.1\\r\\n"
-                    f"Host: {parsed.netloc}\\r\\n"
-                    + "".join(f"X-Bounded-Test-{index}: value\\r\\n" for index in range(101))
-                    + "Connection: close\\r\\n\\r\\n"
+                    "GET /preview HTTP/1.1\r\n"
+                    f"Host: {parsed.netloc}\r\n"
+                    + "".join(f"X-Bounded-Test-{index}: value\r\n" for index in range(101))
+                    + "Connection: close\r\n\r\n"
                 ).encode("ascii")
                 connection.sendall(headers)
                 response = connection.recv(4096).decode("iso-8859-1")
