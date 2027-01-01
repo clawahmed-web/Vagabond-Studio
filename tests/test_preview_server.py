@@ -101,6 +101,20 @@ class LocalPreviewServerTests(unittest.TestCase):
                 response = connection.recv(4096).decode("iso-8859-1")
             self.assertIn("HTTP/1.1 400", response)
 
+    def test_rejects_oversized_http_header_line(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
+                connection.settimeout(5)
+                headers = (
+                    b"GET /preview HTTP/1.1\r\n"
+                    + f"Host: {parsed.netloc}\r\n".encode("ascii")
+                    + b"X-Oversized-Header: " + (b"x" * 65_536) + b"\r\nConnection: close\r\n\r\n"
+                )
+                connection.sendall(headers)
+                response = connection.recv(4096).decode("iso-8859-1")
+            self.assertIn("HTTP/1.1 431", response, "oversized header lines must be rejected before route dispatch")
+
     def test_rejects_excessive_http_header_count(self):
         with LocalPreviewServer() as host:
             parsed = urlsplit(host.origin)
