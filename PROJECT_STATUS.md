@@ -58,3 +58,12 @@ Do not merge PRs without explicit user approval.
 - Resume from this branch and inspect the exact-head Actions result before adding playback.
 
 - CI follow-up: the first M027 run exposed that renderer callers pass normalized track metadata alongside `keys`; the guard was narrowed to require a dictionary containing `keys` while retaining metadata. Fix commit: `804a661a4d7cb3dcac9245097bb6476d8e941ab0`. Exact-commit push run 53074109477 was queued at last check; final result must be checked before proceeding.
+
+
+## M028 — bounded browser timeline playback controls (2027-01-01)
+- Added Play, Pause and Stop controls in a separate editor/playback.js file; the playback loop advances the existing frame scrubber and therefore reuses the current interpolated scene preview.
+- Playback is capped by the existing timeline frame range and uses requestAnimationFrame; playback pauses when the editor tab becomes hidden.
+- Added a static contract regression for control wiring and visibility cleanup.
+- This is browser-side preview playback only. It does not claim Python-engine execution or a live Python/browser bridge; the UI reports that limitation.
+- Exact-head CI is pending. Browser visual QA has not been performed.
+- Resume: inspect exact-head Python scene/preview CI; then add browser interaction QA and design the bounded Python request/response bridge.
