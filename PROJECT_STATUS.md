@@ -128,3 +128,10 @@ Do not merge PRs without explicit user approval.
 - Added decode_preview_response for transport-provided bytes: strict UTF-8, byte budget, duplicate-key rejection, non-finite JSON rejection, exact envelope keys, version/frame scalar bounds and scene-object validation.
 - Added regressions for round-trip, non-bytes, invalid UTF-8, oversize, duplicate keys, NaN, booleans, wrong version and non-object scene payloads.
 - The decoder is a pure boundary function; it opens no sockets and executes no imported code. Exact-head CI is pending; no browser transport or visual QA is claimed.
+
+
+## M037 verification update — 2027-01-01
+- Local isolated harness run using exact source and test contents fetched from this branch passed all 9 `test_preview_transport` tests, including invalid UTF-8, duplicate JSON keys, NaN, type and byte-budget rejection. The harness was not a Git checkout and this is not GitHub Actions evidence.
+- Decoder source commit: 5dea9844c94e5c8b2cf30177555d954fcab813b2; follow-up duplicate-check cleanup: 6fbd78ee833d15a52a4e56ab0b88e684a158ec56.
+- Final test fixture commit: 2dda6f2f3e67041b6b5b37e450aee57b916c431f.
+- Exact branch-head CI is still required before acceptance.
