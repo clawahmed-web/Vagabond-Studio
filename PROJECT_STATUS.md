@@ -109,3 +109,9 @@ Do not merge PRs without explicit user approval.
 - Handoff: `docs/handoff-m034-deterministic-preview-dispatch-20270101.md` (commit `1978616f7802c9eab8f70ff6edffadd77503d528`).
 - Exact-head Python scene-model/preview workflow passed on `1978616f7802c9eab8f70ff6edffadd77503d528` (run 53117190741). No browser visual QA or live Python transport is claimed.
 - Next: implement a bounded local host transport with origin/session/size checks; do not expose arbitrary code execution.
+
+
+## M035 — bounded preview response encoding (2027-01-01)
+- Added deterministic JSON encoding for dispatcher envelopes with a 2,000,000-byte hard cap, exact envelope keys, finite JSON enforcement and frame bounds.
+- Added focused tests. Test execution is pending on exact PR head; no live transport or browser integration is claimed.
+- Handoff: `docs/handoff-m035-bounded-preview-envelope-20270101.md`.
