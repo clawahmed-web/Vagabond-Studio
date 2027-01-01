@@ -17,15 +17,20 @@ try {
   }
 
   await page.locator("#timelineProperty").selectOption("x");
-  await page.locator("#timelineFrame").fill("0");
+  await page.locator("#timelineFrame").evaluate(el => {
+    el.value = "0";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await page.locator("#addKeyframe").click();
   const keyframes = page.locator("#keyframeList");
   if (!(await keyframes.innerText()).includes("shape-1 · x · 0:100")) {
     throw new Error("Timeline did not expose the inserted X keyframe.");
   }
 
-  await page.locator("#timelineFrame").fill("30");
-  await page.locator("#timelineFrame").dispatchEvent("input");
+  await page.locator("#timelineFrame").evaluate(el => {
+    el.value = "30";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await page.locator("#playTimeline").click();
   await page.locator("#pauseTimeline").click();
   if (!(await page.locator("#status").innerText()).includes("Playback paused")) {
