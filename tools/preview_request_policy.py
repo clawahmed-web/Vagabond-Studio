@@ -35,6 +35,16 @@ def _is_loopback_origin(value: object) -> bool:
         return False
 
 
+def _is_valid_session_token(value: object) -> bool:
+    if not isinstance(value, str) or not 32 <= len(value) <= 256:
+        return False
+    return all(
+        "A" <= char <= "Z" or "a" <= char <= "z" or
+        "0" <= char <= "9" or char in "-_"
+        for char in value
+    )
+
+
 def validate_local_preview_request_metadata(
     metadata: object,
     *,
@@ -52,12 +62,8 @@ def validate_local_preview_request_metadata(
         raise PreviewTransportError("invalid request metadata byte budget")
     if not _is_loopback_origin(expected_origin):
         raise PreviewTransportError("configured preview origin must be loopback")
-    if not isinstance(expected_session_token, str) or not 32 <= len(expected_session_token) <= 256:
+    if not _is_valid_session_token(expected_session_token):
         raise PreviewTransportError("invalid preview session configuration")
-    try:
-        expected_session_token.encode("ascii")
-    except UnicodeEncodeError as exc:
-        raise PreviewTransportError("invalid preview session configuration") from exc
     if not isinstance(metadata, dict) or set(metadata) != {
         "method", "origin", "session_token", "content_length"
     }:
@@ -68,12 +74,8 @@ def validate_local_preview_request_metadata(
     if not _is_loopback_origin(origin) or origin != expected_origin:
         raise PreviewTransportError("preview request origin rejected")
     token = metadata["session_token"]
-    if not isinstance(token, str):
+    if not _is_valid_session_token(token):
         raise PreviewTransportError("preview session rejected")
-    try:
-        token.encode("ascii")
-    except UnicodeEncodeError as exc:
-        raise PreviewTransportError("preview session rejected") from exc
     if not hmac.compare_digest(token, expected_session_token):
         raise PreviewTransportError("preview session rejected")
     length = metadata["content_length"]
