@@ -27,7 +27,9 @@ class CanvasContractTests(unittest.TestCase):
         self.assertNotIn("eval(", self.source)
         self.assertNotIn("new Function", self.source)
         self.assertNotIn("innerHTML", self.source)
-        self.assertNotIn("<script src=", self.source)
+        self.assertIn('<script src="playback.js" defer></script>', self.source)
+        self.assertNotIn('document.createElement("script")', self.source)
+        self.assertNotIn("setAttribute(\"src\"", self.source)
 
     def test_supports_keyboard_delete_without_stealing_text_input(self):
         self.assertIn('e.key!=="Delete"&&e.key!=="Backspace"', self.source)
