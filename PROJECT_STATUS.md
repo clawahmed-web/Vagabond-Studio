@@ -1,52 +1,102 @@
 # Project Status
 
-**Current milestone:** Repository and specification foundation  
-**Current branch:** main  
-**Android source:** Not yet created  
-**APK:** Not built  
-**Physical-device validation:** Not started
+**Product direction:** visual no-code creative studio. Users author scenes through the visible canvas, shape library, property inspector and timeline. Python remains the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
 
-## Repository verification
+## Current milestone — M024 unified project persistence
+- Branch: `work/m024-unified-project-json-20270101`
+- Base: M023 `60a0ff9ed95b1ec93419d3a10a72f807c603a66e`
+- Implementation: `765ffab55acb558ff7590435cfaffda3e5dc8964`
+- Regression contracts: `93e5ad87b67394f03fbddeaeec5653990fa1205b`
+- Project JSON now stores `format`, `version`, `scene`, and `timeline` together.
+- Opening a unified project validates the scene and timeline before replacing editor state. It checks track ownership, supported properties, duplicate tracks and frames, frame bounds, value bounds, and collection limits.
+- Legacy scene-only JSON remains supported and opens with an empty timeline.
+- Timeline JSON export remains available separately.
 
-- Repository: `clawahmed-web/Vagabond-Studio`
-- Visibility: Public
-- Default branch: `main`
-- Write/admin access: verified
-- Initial repository state: empty at setup
+## Verification
+- Static regression tests added for unified export, validate-before-replace, and timeline rejection cases.
+- Initial run 53057274314 failed on a stale M023 source-contract assertion. Updated the regression and added legacy-import/size-limit coverage. Exact code/test head `a702dbeca1f0500b5d57ce0a196bac2f31778644` passed run [53057369556](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53057369556). This is Python scene/preview CI only; no browser visual QA or live Python bridge.
+- No browser visual QA, browser interaction, live Python/browser bridge, playback, Blender run, APK build or video export is claimed.
 
-## Completed in this milestone
+## Remaining
+- Run exact-head Python CI and inspect logs.
+- Add browser interaction/visual QA.
+- Connect validated project data to the Python frame evaluator through a bounded declarative request/response boundary.
+- Deterministic preview updates and playback, undo/redo, layers, templates, recovery, and bounded PNG/GIF/video export.
 
-- [x] Product specification drafted.
-- [x] Proposed Android/native architecture documented.
-- [x] Graphics backend and engine requirements documented.
-- [x] Adaptive quality policy documented.
-- [x] Safe declarative template format documented.
-- [x] Compatibility, test plan, acceptance criteria and roadmap documented.
+## Resume
+1. Verify M024 exact-head tests.
+2. Fix any failing tests before adding features.
+3. Implement the local preview request boundary without executing imported code.
+4. Keep user-facing code optional; Python remains an internal engine.
 
-## Not yet completed
+Do not merge PRs without explicit user approval.
 
-- [ ] Audit source code and licenses in all five upstream repositories.
-- [ ] Establish Android Gradle project.
-- [ ] Implement Compose UI.
-- [ ] Implement NDK/CMake native bridge.
-- [ ] Implement Vulkan/OpenGL ES renderer.
-- [ ] Implement scene graph and first working scene.
-- [ ] Implement project persistence and export.
-- [ ] Build debug APK.
-- [ ] Run emulator and physical-device tests.
-- [ ] Produce signed release APK.
+## Current milestone — M025 timeline scrub preview
+- Branch: `work/m025-timeline-scrub-preview-20270101`
+- Exact implementation + regression SHA: `3049b7e06a2ab6a9c10e7f1efee2f4d4fe40b59b`
+- The frame scrubber now samples each track with linear interpolation and renders a cloned scene snapshot. The authored scene state is not mutated by scrubbing.
+- Regression contract covers interpolation, snapshot isolation, and scrub event wiring.
+- Exact-head GitHub Actions run [53060385763](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53060385763) passed on the exact SHA above.
 
-## Critical constraints
+## Remaining / resume
+- Add browser interaction/visual QA; this source-contract workflow does not prove actual browser rendering.
+- Add play/pause playback and a bounded Python preview request/response bridge.
+- Then add templates, recovery, and safe still/animation export.
+- No live Python/browser bridge, playback, Blender run, or video export is claimed.
+- PR [#21](https://github.com/clawahmed-web/Vagabond-Studio/pull/21) is stacked on M024 and remains unmerged.
 
-1. Do not assume upstream repositories or assets are reusable until licenses and provenance are checked.
-2. Do not ship copyrighted manga or other third-party artwork without permission.
-3. Do not execute scripts or arbitrary shader code from imported packs.
-4. Preserve offline editing and user projects.
-5. Do not claim build/test success without reproducible evidence.
+## M026 — validate timeline sample-frame input
+- Added finite numeric validation to `sample_track` before comparisons/interpolation; booleans, strings, NaN and infinities are rejected consistently with timeline authoring validation.
+- Added regression coverage for invalid sample-frame values.
+- Exact source/test SHA: pending CI on this branch. No browser visual QA or live Python bridge is claimed.
+- Resume: inspect exact-head CI; then implement bounded playback controls only after browser interaction checks.
 
-## Next actions
 
-1. Audit each upstream repository's license, source layout, dependencies and asset provenance.
-2. Record a reuse/reimplementation matrix.
-3. Create the Android Gradle/Compose/NDK foundation.
-4. Add CI build verification before expanding engine features.
+## M027 — sampled track structure guard (2027-01-01)
+- `sample_track` now rejects malformed track containers, missing/empty key lists, malformed key objects, duplicate or unordered frame indices, boolean/non-integer/negative key frames, and non-finite values before interpolation.
+- Added malformed-key regression cases. Exact-head CI is pending; no local Python execution or browser visual QA is claimed.
+- Resume from this branch and inspect the exact-head Actions result before adding playback.
+
+- CI follow-up: the first M027 run exposed that renderer callers pass normalized track metadata alongside `keys`; the guard was narrowed to require a dictionary containing `keys` while retaining metadata. Fix commit: `804a661a4d7cb3dcac9245097bb6476d8e941ab0`. Exact-commit push run 53074109477 was queued at last check; final result must be checked before proceeding.
+
+
+## M028 — bounded browser timeline playback controls (2027-01-01)
+- Added Play, Pause and Stop controls in a separate editor/playback.js file; the playback loop advances the existing frame scrubber and therefore reuses the current interpolated scene preview.
+- Playback is capped by the existing timeline frame range and uses requestAnimationFrame; playback pauses when the editor tab becomes hidden.
+- Added a static contract regression for control wiring and visibility cleanup.
+- This is browser-side preview playback only. It does not claim Python-engine execution or a live Python/browser bridge; the UI reports that limitation.
+- Exact-head CI is pending. Browser visual QA has not been performed.
+- Resume: inspect exact-head Python scene/preview CI; then add browser interaction QA and design the bounded Python request/response bridge.
+
+
+## M029 — direct sample-frame budget guard (2027-01-01)
+- `sample_track` now rejects direct sample requests outside the supported 0..1,000,000 frame range and rejects malformed keyframe data above the same cap, even when called outside `validate_timeline`.
+- Added regressions for negative/oversized sample frames and oversized keyframe positions.
+- Exact branch HEAD: `3bdb86dc08cb9b0765a42e5e17e1b4542ab27849`.
+- Exact-head GitHub Actions run [53087077957](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53087077957) succeeded; Python scene/preview test job passed. No browser visual QA, live Python bridge, Blender run, APK build or video export is claimed.
+- Resume: inspect browser interaction/visual QA and design the bounded UI-to-Python request/response bridge; keep Python internal and declarative.
+
+
+## M031 — reconcile legacy regression contracts (2027-01-01)
+- Exact-head review of M030 run 53093349788 found two stale tests: the timeline test still expected negative sample frames to clamp, while `sample_track` now intentionally rejects out-of-budget requests; the canvas test prohibited all external script tags even though the editor loads its own fixed local `playback.js` module.
+- Updated `tests/test_timeline_model.py` to assert fail-closed rejection for a negative frame while retaining upper-endpoint clamping coverage.
+- Updated `tests/test_canvas_contract.py` to permit only the fixed local playback module and continue rejecting dynamic script construction/source assignment, `eval`, `Function`, and `innerHTML`.
+- Test commits: `82ac584716e94a8e34bc3042d1e7dfbac08bf2ab`, `c9db53675eaa4c615cf1c687427406f55815630f`.
+- Exact-head CI is pending; no local test execution is claimed.
+- Resume: inspect all workflow results on the final branch SHA and fix any remaining failure before bridge work. No browser visual QA or live Python/browser bridge is claimed.
+
+
+## M032 — Android CI scaffold preflight (2027-01-01)
+- M031 Python scene/preview CI passed on exact M031 head `a07cf16d13bbb87a19d50bff69537f2518ba0594`: run 53099394629. The separate scene-model workflow also passed on the same SHA: run 53099394664.
+- Android CI on the same SHA failed because `engine/native` does not exist; Gradle and APK steps were skipped after that failure.
+- Updated `.github/workflows/android-ci.yml` to detect the Android Gradle and native CMake project files before toolchain setup. Build/test steps now run only for scaffolds that actually exist; absence is reported as skipped rather than a false build pass.
+- Workflow commit: `0d0eb1112147c9af4f0fe361a094f466cae1582e`.
+- Exact workflow validation pending. No APK, native build, or Android unit test is claimed.
+
+
+## M033 — bounded declarative preview request protocol (2027-01-01)
+- Added `tools/preview_protocol.py` and `tests/test_preview_protocol.py`.
+- Requests must contain exactly version, scene, timeline and frame; scene/timeline are validated by the existing Python validators; invalid, boolean, negative, oversized and beyond-duration frames are rejected.
+- Protocol source SHA: `f5bd44a38706ada5395541e58da36d307756a4ae`; regression test SHA: `422e61ebbedaf7700ffebbb7903d2a9d6f32c1f3`; handoff SHA: `1f7834a6fc3484d20e125840c0752651ae8d92bd`.
+- Exact-head push CI was not returned at the last lookup. No local Python execution, live transport, browser visual QA or export is claimed.
+- Resume: inspect Python scene-model and scene/preview CI on the final branch SHA; fix failures before adding transport.

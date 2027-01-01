@@ -25,7 +25,18 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Detect buildable Android and native projects
+        id: project
+        shell: bash
+        run: |
+          if [ -f engine/native/CMakeLists.txt ]; then echo "native=true" >> "$GITHUB_OUTPUT"; else echo "native=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f android/app/build.gradle ] || [ -f android/app/build.gradle.kts ]; then echo "android=true" >> "$GITHUB_OUTPUT"; else echo "android=false" >> "$GITHUB_OUTPUT"; fi
+          if [ ! -f engine/native/CMakeLists.txt ] && [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            echo "No Android Gradle app or native CMake project exists at the documented paths; build steps will be skipped, not reported as passed."
+          fi
+
       - name: Set up Java
+        if: steps.project.outputs.native == 'true' || steps.project.outputs.android == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,6 +45,7 @@ jobs:
       # GitHub-hosted Ubuntu runners include Android command-line tools.
       # Avoid the obsolete SDK "tools" package requested by older setup actions.
       - name: Locate Android SDK manager
+        if: steps.project.outputs.native == 'true' || steps.project.outputs.android == 'true'
         id: sdk
         shell: bash
         run: |
@@ -45,6 +57,7 @@ jobs:
           echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
 
       - name: Accept Android SDK licenses
+        if: steps.project.outputs.native == 'true' || steps.project.outputs.android == 'true'
         shell: bash
         run: |
           SDKMANAGER="${{ steps.sdk.outputs.sdkmanager }}"
@@ -52,32 +65,37 @@ jobs:
           yes | "$SDKMANAGER" --licenses
 
       - name: Install Android SDK and native toolchain
+        if: steps.project.outputs.native == 'true' || steps.project.outputs.android == 'true'
+        shell: bash
         run: |
-          "${{ steps.sdk.outputs.sdkmanager }}" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "cmake;3.22.1" \
-            "ndk;27.2.12479018"
+          packages=("platform-tools" "platforms;android-35")
+          if [ "${{ steps.project.outputs.android }}" = "true" ]; then packages+=("build-tools;35.0.0"); fi
+          if [ "${{ steps.project.outputs.native }}" = "true" ]; then packages+=("cmake;3.22.1" "ndk;27.2.12479018"); fi
+          "${{ steps.sdk.outputs.sdkmanager }}" "${packages[@]}"
 
       - name: Build and test native engine core
+        if: steps.project.outputs.native == 'true'
         run: |
           cmake -S engine/native -B build/native-tests -DVAGABOND_BUILD_NATIVE_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
           cmake --build build/native-tests --parallel 2
           ctest --test-dir build/native-tests --output-on-failure
 
       - name: Set up Gradle
+        if: steps.project.outputs.android == 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
 
       - name: Run unit tests
+        if: steps.project.outputs.android == 'true'
         run: gradle :android:app:testDebugUnitTest
 
       - name: Assemble debug APK
+        if: steps.project.outputs.android == 'true'
         run: gradle :android:app:assembleDebug
 
       - name: Upload debug APK
+        if: steps.project.outputs.android == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: vagabond-studio-debug-apk
