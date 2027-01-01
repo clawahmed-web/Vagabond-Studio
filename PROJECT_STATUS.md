@@ -1,5 +1,13 @@
 # Project Status
 
+## M042 — loopback-only preview host (CI pending)
+- Added an HTTP host bound only to IPv4 loopback 127.0.0.1 with an OS-assigned port and fresh in-memory cryptographic session token.
+- The only route is POST /preview. It requires exact Origin and session headers, bounded Content-Length, JSON content type, strict UTF-8/protocol validation, and declarative frame dispatch. No CORS headers, request logging, public bind, token-in-URL, or script execution.
+- Added loopback integration tests for success, wrong origin/token, oversized body, invalid route/payload, and shutdown lifecycle.
+- Implementation: `6ed8682427cb88c2c3c49dd1ef1e98e1c56d549a`; tests: `c95fde5e588a4eb9cf54be27a5dbce669a8221fb`.
+- Exact-head Python CI pending. No browser bridge, visual QA, playback or public-network access is claimed.
+- Resume: inspect exact-head CI; add timeout/partial-body tests before any browser integration.
+
 **Product direction:** visual no-code creative studio. Users author scenes through the visible canvas, shape library, property inspector and timeline. Python remains the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
 
 ## Current milestone — M024 unified project persistence
