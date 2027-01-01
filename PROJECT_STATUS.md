@@ -240,3 +240,8 @@ Do not merge PRs without explicit user approval.
 - Added eight unit tests, including non-string override-key rejection. Updated the Python workflow to execute the scene, timeline and shape-library suites explicitly; the initial M054 CI success preceded that workflow correction, so the corrected exact-head run is required.
 - No browser UI, live Python bridge, playback, Blender run, APK or video export is claimed.
 - Handoff: `docs/handoff-m054-no-code-shape-presets-20270101.md`.
+
+
+## M054 CI follow-up
+- The first M054 green run did not invoke the new shape-library test module. The workflow now explicitly includes `tests.test_scene_model`, `tests.test_timeline_model` and `tests.test_shape_library`.
+- This status-only follow-up requests a fresh exact-head run; do not treat the earlier green run as validation of M054 tests.
