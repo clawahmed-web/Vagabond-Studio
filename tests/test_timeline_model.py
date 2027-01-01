@@ -32,6 +32,13 @@ class TimelineTests(unittest.TestCase):
             with self.assertRaises(TimelineValidationError):
                 validate_timeline(raw, SCENE)
 
+    def test_sample_track_rejects_invalid_frame_values(self):
+        track = {"keys": [{"frame": 0, "value": 0.0}, {"frame": 10, "value": 10.0}]}
+        for frame in (True, float("nan"), float("inf"), "5"):
+            with self.subTest(frame=frame):
+                with self.assertRaises(TimelineValidationError):
+                    sample_track(track, frame)
+
     def test_rejects_unknown_fields_and_duration_overflow(self):
         raw = {"version": 1, "fps": 24, "duration": 3601, "tracks": [], "script": "unsafe"}
         with self.assertRaises(TimelineValidationError):
