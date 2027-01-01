@@ -122,6 +122,38 @@ class LocalPreviewServerTests(unittest.TestCase):
             self.assertIn("HTTP/1.1 400", response)
             self.assertLess(elapsed, 7.0, "stalled request must be rejected within the server read-timeout budget")
 
+    def test_rejects_ambiguous_http_request_framing(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            requests = (
+                (
+                    "Content-Length: 2\r\n"
+                    "Content-Length: 2\r\n",
+                    411,
+                ),
+                (
+                    "Content-Length: 0\r\n"
+                    "Transfer-Encoding: chunked\r\n",
+                    400,
+                ),
+            )
+            for framing_headers, expected_status in requests:
+                with self.subTest(expected_status=expected_status):
+                    with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
+                        connection.settimeout(5)
+                        headers = (
+                            "POST /preview HTTP/1.1\r\n"
+                            f"Host: {parsed.netloc}\r\n"
+                            f"Origin: {host.origin}\r\n"
+                            f"X-Preview-Session: {host.session_token}\r\n"
+                            "Content-Type: application/json\r\n"
+                            + framing_headers
+                            + "Connection: close\r\n\r\n"
+                        ).encode("ascii")
+                        connection.sendall(headers)
+                        response = connection.recv(4096).decode("iso-8859-1")
+                    self.assertIn(f"HTTP/1.1 {expected_status}", response)
+
     def test_host_requires_loopback_ip_and_shutdown_is_deterministic(self):
         with self.assertRaises(PreviewTransportError):
             LocalPreviewServer("0.0.0.0")
