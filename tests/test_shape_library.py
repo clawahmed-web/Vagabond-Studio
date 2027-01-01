@@ -24,6 +24,10 @@ class ShapeLibraryTests(unittest.TestCase):
         with self.assertRaises(ShapePresetError):
             create_shape("circle", "bad", overrides={"script": "print(1)"})
 
+    def test_non_string_override_keys_are_rejected(self):
+        with self.assertRaises(ShapePresetError):
+            create_shape("circle", "circle-1", overrides={1: "invalid"})
+
     def test_type_incompatible_overrides_are_rejected(self):
         with self.assertRaises(ShapePresetError):
             create_shape("circle", "circle-1", overrides={"width": 100})

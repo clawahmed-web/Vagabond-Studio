@@ -10,7 +10,8 @@ Date: 2027-01-01
 - This is a Python model/API foundation for a visual shape palette, not a browser UI or visual QA claim.
 
 ## Verification
-- Added seven unit tests in `tests/test_shape_library.py`.
+- Added eight unit tests in `tests/test_shape_library.py`, including rejection of non-string override keys.
+- Updated the Python scene/preview workflow to explicitly run the scene model, timeline model and shape-library suites; the earlier green run did not yet include the new suite.
 - Exact-head Python scene/preview CI must pass before acceptance.
 - No live Python/browser bridge, browser visual QA, Android build, Blender run or animation export is claimed.
 

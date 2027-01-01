@@ -30,6 +30,8 @@ def create_shape(preset: str, object_id: str, *, x: float = 0, y: float = 0,
         overrides = {}
     if not isinstance(overrides, dict):
         raise ShapePresetError("overrides must be an object")
+    if any(not isinstance(key, str) for key in overrides):
+        raise ShapePresetError("override keys must be strings")
     kind = _PRESETS[preset]["type"]
     unknown = set(overrides) - (_COMMON | _TYPE_FIELDS[kind])
     if unknown:

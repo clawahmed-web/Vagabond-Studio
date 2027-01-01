@@ -237,6 +237,6 @@ Do not merge PRs without explicit user approval.
 ## M054 — built-in declarative shape presets (2027-01-01)
 - Added a Python preset library for rectangle, circle, line and text objects, with per-type allowlisted overrides.
 - Preset creation and scene insertion pass through the existing strict scene validator; script fields and arbitrary imported code are rejected.
-- Added seven unit tests. Exact-head CI result is recorded after the branch run completes.
+- Added eight unit tests, including non-string override-key rejection. Updated the Python workflow to execute the scene, timeline and shape-library suites explicitly; the initial M054 CI success preceded that workflow correction, so the corrected exact-head run is required.
 - No browser UI, live Python bridge, playback, Blender run, APK or video export is claimed.
 - Handoff: `docs/handoff-m054-no-code-shape-presets-20270101.md`.
