@@ -135,3 +135,15 @@ Do not merge PRs without explicit user approval.
 - Decoder source commit: 5dea9844c94e5c8b2cf30177555d954fcab813b2; follow-up duplicate-check cleanup: 6fbd78ee833d15a52a4e56ab0b88e684a158ec56.
 - Final test fixture commit: 2dda6f2f3e67041b6b5b37e450aee57b916c431f.
 - Exact branch-head GitHub Actions run 53137347921 passed on `f610894583263b274b96e866109af56673428ef4`; the job ran all five configured test modules and reported 42 tests, OK. The PR merge-ref run 53137352814 also passed. This verifies Python CI only, not browser visual QA or live host transport.
+
+
+## M038 — strict bounded declarative preview request decoding (2027-01-01)
+- Added `decode_preview_request` to parse only strict UTF-8 JSON bytes under a 2,000,000-byte global cap and caller-supplied budget.
+- Duplicate JSON object keys, NaN/Infinity, invalid UTF-8, non-bytes, oversized payloads and malformed request envelopes are rejected before dispatch.
+- Parsed requests pass through the existing scene/timeline validator. Protocol version validation now requires an actual integer, rejecting JSON boolean `true` (which otherwise compares equal to Python integer 1).
+- Added request regressions for valid normalization, malformed payloads, duplicate keys, non-finite values, unknown fields, boolean/wrong versions and budget limits.
+- Local isolated harness using the fetched source/test content passed 14/14 `test_preview_transport` tests. This was not a full checkout.
+- Exact code/test branch SHA `526df7760b455765f0dae74c34dd440cf5b938af` passed GitHub Actions run [53139421116](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53139421116); the Python scene/preview job completed successfully.
+- This is parser/validator coverage only. No local host transport, origin/session enforcement, browser visual QA, live Python bridge, playback integration or export is claimed.
+- PR [#34](https://github.com/clawahmed-web/Vagabond-Studio/pull/34) is open as a draft and unmerged.
+- Resume: design and implement a separately bounded local host transport only after its origin/session model is explicit; keep sockets and browser integration out of the pure decoder.
