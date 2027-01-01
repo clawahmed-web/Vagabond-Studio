@@ -1,0 +1,21 @@
+# M054 — built-in declarative shape presets
+
+Date: 2027-01-01
+
+## Change
+- Added built-in rectangle, circle, line and text presets for the no-code editor.
+- Presets return normalized scene objects through the existing strict validator.
+- Added immutable scene insertion for editor actions.
+- Per-shape overrides are allowlisted; unknown fields, script fields, invalid geometry and duplicate IDs fail closed.
+- This is a Python model/API foundation for a visual shape palette, not a browser UI or visual QA claim.
+
+## Verification
+- Added seven unit tests in `tests/test_shape_library.py`.
+- Exact-head Python scene/preview CI must pass before acceptance.
+- No live Python/browser bridge, browser visual QA, Android build, Blender run or animation export is claimed.
+
+## Resume
+1. Connect the visible shape palette to `available_presets` and `add_shape`.
+2. Add selected-object/property-inspector state without mutating the source scene.
+3. Wire editor actions to the bounded preview protocol.
+4. Keep Python internal and prohibit arbitrary imported code.

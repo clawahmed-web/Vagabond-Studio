@@ -232,3 +232,11 @@ Do not merge PRs without explicit user approval.
 - Handoff: `docs/handoff-m053-reject-oversized-preview-header-line-20270101.md` (commit `18eadc38c73480715693edb25e0f8ac586afd135`).
 - Python scene/preview push CI [run 53160942760](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53160942760) passed on test commit `bbef82612d8f8465d7704238a855c38479a79687`; all 63 Python scene/preview tests passed.
 - Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation claimed.
+
+
+## M054 — built-in declarative shape presets (2027-01-01)
+- Added a Python preset library for rectangle, circle, line and text objects, with per-type allowlisted overrides.
+- Preset creation and scene insertion pass through the existing strict scene validator; script fields and arbitrary imported code are rejected.
+- Added seven unit tests. Exact-head CI result is recorded after the branch run completes.
+- No browser UI, live Python bridge, playback, Blender run, APK or video export is claimed.
+- Handoff: `docs/handoff-m054-no-code-shape-presets-20270101.md`.
