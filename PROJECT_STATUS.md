@@ -115,3 +115,10 @@ Do not merge PRs without explicit user approval.
 - Added deterministic JSON encoding for dispatcher envelopes with a 2,000,000-byte hard cap, exact envelope keys, finite JSON enforcement and frame bounds.
 - Added focused tests. Test execution is pending on exact PR head; no live transport or browser integration is claimed.
 - Handoff: `docs/handoff-m035-bounded-preview-envelope-20270101.md`.
+
+
+## M036 — preview transport CI coverage (2027-01-01)
+- Added `tests.test_preview_transport` to `.github/workflows/python-scene-tests.yml`; M035 transport tests are now part of the existing Python scene/preview test command.
+- Workflow update: `c0493bbad0a10e72575d021243b5b6ee79eb1ba6`.
+- Handoff: `docs/handoff-m036-preview-transport-ci.md`.
+- Verify exact-head CI before treating M035 transport tests as accepted. No browser visual QA or live Python/browser bridge is claimed.
