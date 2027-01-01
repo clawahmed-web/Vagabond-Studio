@@ -1,18 +1,22 @@
-"""Bounded JSON envelope encoding for the local preview transport.
+"""Bounded JSON request/response encoding for the local preview transport.
 
-This module serializes only dispatcher output. It never executes code or opens
-sockets; callers remain responsible for choosing an approved local transport.
+This module serializes and parses declarative preview envelopes only. It never
+executes code or opens sockets; callers remain responsible for choosing an
+approved local transport.
 """
 from __future__ import annotations
 
 import json
 from typing import Any
 
+from tools.preview_protocol import PreviewRequestError, validate_preview_request
+
 MAX_PREVIEW_RESPONSE_BYTES = 2_000_000
+MAX_PREVIEW_REQUEST_BYTES = 2_000_000
 
 
 class PreviewTransportError(ValueError):
-    """Raised when a preview response cannot be safely encoded."""
+    """Raised when a preview payload cannot be safely encoded or decoded."""
 
 
 def _validate_preview_envelope(response: Any) -> dict[str, Any]:
@@ -74,3 +78,25 @@ def decode_preview_response(payload: Any, *, max_bytes: int = MAX_PREVIEW_RESPON
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise PreviewTransportError("preview response is not valid bounded UTF-8 JSON") from exc
     return _validate_preview_envelope(response)
+
+
+def decode_preview_request(payload: Any, *, max_bytes: int = MAX_PREVIEW_REQUEST_BYTES) -> dict[str, Any]:
+    """Decode strict UTF-8 JSON and validate one declarative preview request."""
+    if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_PREVIEW_REQUEST_BYTES:
+        raise PreviewTransportError("invalid preview request byte budget")
+    if type(payload) is not bytes:
+        raise PreviewTransportError("preview request payload must be bytes")
+    if len(payload) > max_bytes:
+        raise PreviewTransportError("preview request exceeds byte budget")
+    try:
+        text = payload.decode("utf-8", errors="strict")
+        request = json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite_constant,
+        )
+        return validate_preview_request(request)
+    except PreviewTransportError:
+        raise
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, PreviewRequestError) as exc:
+        raise PreviewTransportError("preview request is not valid bounded declarative JSON") from exc
