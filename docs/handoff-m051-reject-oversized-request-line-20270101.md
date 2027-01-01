@@ -10,7 +10,7 @@ Date: 2027-01-01
 ## Verification
 - Test commit: `f76039fb7f8e5ae148b098caa84dd3355ddb8ef1`.
 - CRLF fixture correction: `1ec344566968f662cdb96ab14b4f30e925dee4da`.
-- Exact-head Python scene/preview CI pending.
+- Exact-head Python scene/preview push CI [run 53155080712](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53155080712) passed on code/test SHA `1ec344566968f662cdb96ab14b4f30e925dee4da`; the complete Python scene/preview test job passed.
 - Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation.
 
 ## Constraints
