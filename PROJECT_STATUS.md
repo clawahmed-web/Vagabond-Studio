@@ -221,4 +221,5 @@ Do not merge PRs without explicit user approval.
 - No production code change; Python's standard-library HTTP parser already enforces the header-count limit. This locks that parser boundary into the preview-host regression suite.
 - Test commit: `82e50d8bf00393a539ed89106fe500a647dcb867`; CRLF fixture correction: `9d1cfacf4204227549182c334a3c40bc1ea292e6`.
 - Handoff: `docs/handoff-m052-reject-excessive-preview-headers-20270101.md` (commit `8fbc183bf139b9ec9f2207a147d3e75541d8ae76`).
-- Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation is claimed.
+- Exact-head Python scene/preview push CI [run 53160041947](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53160041947) passed on `eac4829df1471f4cb5690280152bd8b64734f82d`; the Python scene/preview test job passed.
+- Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation is claimed.
