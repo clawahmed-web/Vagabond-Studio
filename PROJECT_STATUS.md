@@ -164,4 +164,5 @@ Do not merge PRs without explicit user approval.
 - Token comparison remains constant-time after shape validation. Whitespace, punctuation, non-ASCII and out-of-range tokens are rejected.
 - Policy commit: `088a70f8ed40cc21d2b4418b3fc4b34f8c4eed78`; tests: `ba767e76a6d36994b696e8f02c97e9b42ebf8c63`.
 - Handoff: `docs/handoff-m040-session-token-alphabet-20270101.md`.
-- Exact-head Python CI pending. No sockets, HTTP server, browser bridge, live transport or browser visual QA is claimed.
+- Exact-head Python scene/preview CI passed on final docs-updated HEAD `e39950e6e558205682319010962976ac06941f6e` in run `53140645185`; code/test SHA `ba767e76a6d36994b696e8f02c97e9b42ebf8c63` passed run `53140627384`.
+- No sockets, HTTP server, browser bridge, live transport or browser visual QA is claimed.
