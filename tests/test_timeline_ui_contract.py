@@ -74,6 +74,13 @@ class TimelineUiContractTests(unittest.TestCase):
         self.assertIn('frames.has(key.frame)', self.source)
         self.assertIn('key.frame>150', self.source)
 
+    def test_scrubber_previews_interpolated_timeline_frame_without_mutating_scene(self):
+        self.assertIn("function renderFrame(frame)", self.source)
+        self.assertIn("const snapshot={version:scene.version,objects:scene.objects.map(o=>({...o}))}", self.source)
+        self.assertIn("value=left.value+(next.value-left.value)*ratio", self.source)
+        self.assertIn("render(snapshot)", self.source)
+        self.assertIn("renderFrame(frame)", self.source)
+
     def test_does_not_claim_live_playback(self):
         self.assertIn('does not claim live playback', self.source)
 
