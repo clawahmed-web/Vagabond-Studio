@@ -234,21 +234,21 @@ class LocalPreviewServerTests(unittest.TestCase):
             parsed = urlsplit(host.origin)
             cases = (
                 ("", 400),
-                (f"Host: {parsed.netloc}\\r\\nHost: {parsed.netloc}\\r\\n", 400),
-                ("Host: example.com\\r\\n", 400),
+                (f"Host: {parsed.netloc}\r\nHost: {parsed.netloc}\r\n", 400),
+                ("Host: example.com\r\n", 400),
             )
             for host_headers, expected_status in cases:
                 with self.subTest(host_headers=host_headers):
                     with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
                         connection.settimeout(5)
                         request = (
-                            "POST /preview HTTP/1.1\\r\\n"
+                            "POST /preview HTTP/1.1\r\n"
                             + host_headers
-                            + f"Origin: {host.origin}\\r\\n"
-                            + f"X-Preview-Session: {host.session_token}\\r\\n"
-                            + "Content-Type: application/json\\r\\n"
-                            + "Content-Length: 2\\r\\n"
-                            + "Connection: close\\r\\n\\r\\n{}"
+                            + f"Origin: {host.origin}\r\n"
+                            + f"X-Preview-Session: {host.session_token}\r\n"
+                            + "Content-Type: application/json\r\n"
+                            + "Content-Length: 2\r\n"
+                            + "Connection: close\r\n\r\n{}"
                         ).encode("ascii")
                         connection.sendall(request)
                         response = connection.recv(4096).decode("iso-8859-1")
