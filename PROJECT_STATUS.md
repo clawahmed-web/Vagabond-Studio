@@ -206,3 +206,11 @@ Do not merge PRs without explicit user approval.
 - Source commit: `bdc888557c446ff5dad6877380d98c0dd4e92f5e`; test/fixture commits: `d4865c40fdff34c0fd8263ef9b0f150f7c944e7b`, `51f0e4f7ea4f15831804da814e3b5f0cd3bdb943`, `b74f62442ee036645d2ea0a79affd5fafcfdbd40`.
 - Handoff: `docs/handoff-m050-bound-preview-header-read-20270101.md` (commit `f0a1e22c7e25b57a24d4933f2c6f92dc8741cc0b`).
 - Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation is claimed.
+
+
+## M051 — reject oversized preview HTTP request lines (2027-01-01)
+- Added a raw-socket regression sending a request line beyond the HTTP parser limit and requiring HTTP 414 before route dispatch.
+- No production code change; the standard-library parser already enforces the limit. M051 locks that behavior into the preview host's test suite.
+- Test commit: `f76039fb7f8e5ae148b098caa84dd3355ddb8ef1`; CRLF fixture correction: `1ec344566968f662cdb96ab14b4f30e925dee4da`.
+- Handoff: `docs/handoff-m051-reject-oversized-request-line-20270101.md` (commit `bb606f7c06107cc2591d98ec79b270bf08964b90`).
+- Exact-head Python scene/preview CI pending. Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation.
