@@ -1,5 +1,13 @@
 # Project Status
 
+## M042 — loopback-only preview host (CI verified)
+- Added an HTTP host bound only to IPv4 loopback 127.0.0.1 with an OS-assigned port and fresh in-memory cryptographic session token.
+- The only route is POST /preview. It requires exact Origin and session headers, bounded Content-Length, JSON content type, strict UTF-8/protocol validation, and declarative frame dispatch. No CORS headers, request logging, public bind, token-in-URL, or script execution.
+- Added loopback integration tests for success, wrong origin/token, oversized body, invalid route/payload, and shutdown lifecycle. CI workflow explicitly includes the new test module.
+- Exact-head Python scene/preview CI [run 53146542459](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146542459) passed on `2e0e44f858f621563cf680c29f2332dbea37df42`; all 52 tests passed.
+- No browser bridge, visual QA, playback or public-network access is claimed.
+- Resume: add timeout/partial-body regressions before any browser integration.
+
 **Product direction:** visual no-code creative studio. Users author scenes through the visible canvas, shape library, property inspector and timeline. Python remains the internal declarative engine; Android/native rendering is a delivery layer, not the only authoring path.
 
 ## Current milestone — M024 unified project persistence
