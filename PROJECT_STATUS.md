@@ -232,3 +232,28 @@ Do not merge PRs without explicit user approval.
 - Handoff: `docs/handoff-m053-reject-oversized-preview-header-line-20270101.md` (commit `18eadc38c73480715693edb25e0f8ac586afd135`).
 - Python scene/preview push CI [run 53160942760](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53160942760) passed on test commit `bbef82612d8f8465d7704238a855c38479a79687`; all 63 Python scene/preview tests passed.
 - Loopback Python socket test only; no browser visual QA, public-network integration, Android package, or physical-device validation claimed.
+
+
+## M054 — built-in declarative shape presets (2027-01-01)
+- Added a Python preset library for rectangle, circle, line and text objects, with per-type allowlisted overrides.
+- Preset creation and scene insertion pass through the existing strict scene validator; script fields and arbitrary imported code are rejected.
+- Added eight unit tests, including non-string override-key rejection. Updated the Python workflow to execute the scene, timeline and shape-library suites explicitly; the initial M054 CI success preceded that workflow correction, so the corrected exact-head run is required.
+- No browser UI, live Python bridge, playback, Blender run, APK or video export is claimed.
+- Handoff: `docs/handoff-m054-no-code-shape-presets-20270101.md`.
+
+
+## M054 CI follow-up
+- The first M054 green run did not invoke the new shape-library test module. The workflow now explicitly includes `tests.test_scene_model`, `tests.test_timeline_model` and `tests.test_shape_library`.
+- This status-only follow-up requests a fresh exact-head run; do not treat the earlier green run as validation of M054 tests.
+
+
+## M054 verification reconciliation
+- Implementation: `d6bb14c3be3c2aef3997393ce5be8d831ba254e2`; follow-up code + workflow: `102e57182b3fe9ed1c452a3d82011be492204340`; current docs head before this note: `46bdbd06ff40930d94d687ad816f6c012b0806fd`.
+- CI run [53164089283](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53164089283) passed on the earlier commit but did not invoke the new shape-library suite. The corrected workflow includes it; a fresh exact-head run is still pending. Do not mark M054 tests verified yet.
+
+
+## M054 — built-in declarative shape presets (exact-head CI verified)
+- Added rectangle, circle, line and text presets with allowlisted per-type overrides and immutable insertion through the existing scene validator.
+- Exact-head CI [run 53164525120](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53164525120) passed on `8603a2769f230ae4480aa568c428f4545b2b5393`; the workflow ran the eight shape-library tests plus the scene, timeline and preview suites.
+- No browser visual QA or live Python/browser bridge is claimed.
+- Resume: connect the visible shape palette to the validated preset API, then add selected-object/property-inspector state without mutating source scene data.
