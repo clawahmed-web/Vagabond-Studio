@@ -1,6 +1,9 @@
 import unittest
 
-from tools.preview_request_policy import validate_local_preview_request_metadata
+from tools.preview_request_policy import (
+    generate_preview_session_token,
+    validate_local_preview_request_metadata,
+)
 from tools.preview_transport import PreviewTransportError
 
 
@@ -84,6 +87,21 @@ class PreviewRequestPolicyTests(unittest.TestCase):
         token = "Abcdef0123456789_-Abcdef0123456789_-Abcdef01"
         metadata = dict(self.metadata, session_token=token)
         self.assertIsNone(self.validate(metadata, expected_session_token=token))
+
+    def test_generated_session_tokens_are_url_safe_and_accepted(self):
+        first = generate_preview_session_token()
+        second = generate_preview_session_token()
+        self.assertNotEqual(first, second)
+        self.assertGreaterEqual(len(first), 32)
+        self.assertLessEqual(len(first), 256)
+        for token in (first, second):
+            metadata = dict(self.metadata, session_token=token)
+            self.assertIsNone(self.validate(metadata, expected_session_token=token))
+            self.assertTrue(all(
+                "A" <= char <= "Z" or "a" <= char <= "z" or
+                "0" <= char <= "9" or char in "-_"
+                for char in token
+            ))
 
     def test_accepts_ipv6_loopback_origin(self):
         origin = "http://[::1]:43127"
