@@ -166,3 +166,10 @@ Do not merge PRs without explicit user approval.
 - Handoff: `docs/handoff-m040-session-token-alphabet-20270101.md`.
 - Exact-head Python scene/preview CI passed on final docs-updated HEAD `e39950e6e558205682319010962976ac06941f6e` in run `53140645185`; code/test SHA `ba767e76a6d36994b696e8f02c97e9b42ebf8c63` passed run `53140627384`.
 - No sockets, HTTP server, browser bridge, live transport or browser visual QA is claimed.
+
+
+## M041 — cryptographic preview session token factory (2027-01-01)
+- Added `generate_preview_session_token()`, backed by Python's `secrets.token_urlsafe(32)` OS cryptographic random source.
+- Added tests for uniqueness across two generated values, URL-safe alphabet, accepted length and successful validation by the M039/M040 policy.
+- Implementation commit: `8a9ff8e8cadab68436bd2125806883df0f3b8dc8`; test commit: `002e4c7864a5dd369f9b86517fd8f4163b55dbe2`.
+- Exact-head Python CI pending. No server, socket binding, HTTP lifecycle or browser integration is added.

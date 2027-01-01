@@ -7,9 +7,15 @@ from __future__ import annotations
 
 import hmac
 import ipaddress
+import secrets
 from urllib.parse import urlsplit
 
 from tools.preview_transport import MAX_PREVIEW_REQUEST_BYTES, PreviewTransportError
+
+
+def generate_preview_session_token() -> str:
+    """Create a fresh URL-safe session token using the OS cryptographic RNG."""
+    return secrets.token_urlsafe(32)
 
 
 def _is_loopback_origin(value: object) -> bool:
