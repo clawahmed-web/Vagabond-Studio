@@ -157,3 +157,11 @@ Do not merge PRs without explicit user approval.
 - Exact PR-head GitHub Actions run [53139878769](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53139878769) passed on `620065d9ca74bbce2d1895e94cf1cf39e4226fdc`; the Python scene/preview test job completed successfully.
 - PR [#35](https://github.com/clawahmed-web/Vagabond-Studio/pull/35) is open and unmerged.
 - Resume: integrate the policy only in a separately reviewed loopback host, with an independently generated session token and explicit lifecycle/port-binding rules. Do not expose arbitrary code execution or claim browser integration without browser tests.
+
+
+## M040 — URL-safe preview session token alphabet (2027-01-01)
+- Tightened the pure request-metadata policy so both configured and presented session tokens must be 32–256 characters from the URL-safe ASCII alphabet `A-Z a-z 0-9 _ -`.
+- Token comparison remains constant-time after shape validation. Whitespace, punctuation, non-ASCII and out-of-range tokens are rejected.
+- Policy commit: `088a70f8ed40cc21d2b4418b3fc4b34f8c4eed78`; tests: `ba767e76a6d36994b696e8f02c97e9b42ebf8c63`.
+- Handoff: `docs/handoff-m040-session-token-alphabet-20270101.md`.
+- Exact-head Python CI pending. No sockets, HTTP server, browser bridge, live transport or browser visual QA is claimed.
