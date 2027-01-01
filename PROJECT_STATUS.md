@@ -187,3 +187,4 @@ Do not merge PRs without explicit user approval.
 - Requires a prompt HTTP 400 response rather than partial dispatch or a hang.
 - Test commit: `571081470191bbe0b66b7f5da77725f6d3b21846`; handoff: `docs/handoff-m043-incomplete-preview-body-20270101.md`.
 - Exact-head Python CI pending; no browser or public-network integration claimed.
+- Verification: first run [53146731180](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146731180) exposed a malformed raw-HTTP test fixture (literal backslash sequences instead of CRLF), not a server defect. Fixed in `5cb29a5d1bfba1b1910a5a35d2c62b34ad48594e`. Retry [53146770584](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146770584) passed; all 53 tests passed.
