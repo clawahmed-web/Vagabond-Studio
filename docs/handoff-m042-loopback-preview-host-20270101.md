@@ -14,7 +14,7 @@ Added loopback integration coverage for valid frame dispatch, wrong Origin/sessi
 ## Verification
 - Host implementation commit: `6ed8682427cb88c2c3c49dd1ef1e98e1c56d549a`.
 - Integration test commit: `c95fde5e588a4eb9cf54be27a5dbce669a8221fb`.
-- Exact-head Python scene/preview CI pending.
+- Exact-head Python scene/preview CI [run 53146362655](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53146362655) passed on final docs-updated HEAD `0ca911c33fdbce3324601066a0315c845f979ec9`. The `python-tests` job succeeded, including the new loopback integration tests.
 - No browser bridge, browser visual QA, video playback, or public-network access is claimed.
 
 ## Resume
