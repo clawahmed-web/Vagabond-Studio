@@ -23,4 +23,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run declarative scene and SVG preview tests
-        run: python -m unittest tests.test_svg_preview tests.test_render_scene_file tests.test_render_timeline_frame tests.test_timeline_ui_contract tests.test_preview_transport
+        run: python -m unittest tests.test_svg_preview tests.test_render_scene_file tests.test_render_timeline_frame tests.test_timeline_ui_contract tests.test_preview_transport tests.test_preview_request_codec
