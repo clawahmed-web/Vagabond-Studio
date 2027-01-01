@@ -147,3 +147,13 @@ Do not merge PRs without explicit user approval.
 - This is parser/validator coverage only. No local host transport, origin/session enforcement, browser visual QA, live Python bridge, playback integration or export is claimed.
 - PR [#34](https://github.com/clawahmed-web/Vagabond-Studio/pull/34) is open as a draft and unmerged.
 - Resume: design and implement a separately bounded local host transport only after its origin/session model is explicit; keep sockets and browser integration out of the pure decoder.
+
+
+## M039 — loopback preview request metadata policy (2027-01-01)
+- Added `tools/preview_request_policy.py`, a pure policy function for a future local preview host. It requires POST, an exact configured loopback HTTP(S) Origin, an ASCII session token of at least 32 characters compared with `hmac.compare_digest`, and a bounded integer content length.
+- Rejects non-loopback/malformed origins, Origin mismatch, missing or incorrect session, unexpected metadata fields, invalid methods and invalid byte budgets.
+- Added `tests/test_preview_request_policy.py` with IPv4/IPv6 loopback, origin mismatch, token, method, metadata-shape and byte-budget regressions.
+- The policy opens no sockets and is not yet wired to an HTTP server or browser client. It is not a claim of live transport security until integrated and tested at the host boundary.
+- Exact PR-head GitHub Actions run [53139878769](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53139878769) passed on `620065d9ca74bbce2d1895e94cf1cf39e4226fdc`; the Python scene/preview test job completed successfully.
+- PR [#35](https://github.com/clawahmed-web/Vagabond-Studio/pull/35) is open and unmerged.
+- Resume: integrate the policy only in a separately reviewed loopback host, with an independently generated session token and explicit lifecycle/port-binding rules. Do not expose arbitrary code execution or claim browser integration without browser tests.
