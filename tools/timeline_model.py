@@ -61,6 +61,7 @@ def validate_timeline(timeline: Any, scene: dict[str, Any]) -> dict[str, Any]:
     return {"version": 1, "fps": fps, "duration": duration, "tracks": normalized}
 
 def sample_track(track: dict[str, Any], frame: float) -> float:
+    frame = _number(frame, "sample frame")
     keys = track["keys"]
     if frame <= keys[0]["frame"]:
         return keys[0]["value"]
