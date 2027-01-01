@@ -187,6 +187,48 @@ class LocalPreviewServerTests(unittest.TestCase):
                         response = connection.recv(4096).decode("iso-8859-1")
                     self.assertIn("HTTP/1.1 400", response)
 
+    def test_rejects_missing_or_malformed_http_metadata(self):
+        with LocalPreviewServer() as host:
+            parsed = urlsplit(host.origin)
+            cases = (
+                (
+                    f"Origin: {host.origin}\r\n"
+                    f"X-Preview-Session: {host.session_token}\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Connection: close\r\n\r\n",
+                    411,
+                ),
+                (
+                    f"Origin: {host.origin}\r\n"
+                    f"X-Preview-Session: {host.session_token}\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Content-Length: +2\r\n"
+                    "Connection: close\r\n\r\n",
+                    411,
+                ),
+                (
+                    f"Origin: {host.origin}\r\n"
+                    f"X-Preview-Session: {host.session_token}\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Content-Length: 2\r\n"
+                    "Connection: close\r\n\r\n{}",
+                    415,
+                ),
+            )
+            for framing_headers, expected_status in cases:
+                with self.subTest(expected_status=expected_status):
+                    with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as connection:
+                        connection.settimeout(5)
+                        request = (
+                            "POST /preview HTTP/1.1\r\n"
+                            f"Host: {parsed.netloc}\r\n"
+                            + framing_headers
+                        ).encode("ascii")
+                        connection.sendall(request)
+                        response = connection.recv(4096).decode("iso-8859-1")
+                    self.assertIn(f"HTTP/1.1 {expected_status}", response)
+
     def test_host_requires_loopback_ip_and_shutdown_is_deterministic(self):
         with self.assertRaises(PreviewTransportError):
             LocalPreviewServer("0.0.0.0")
