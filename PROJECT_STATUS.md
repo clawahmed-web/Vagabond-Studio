@@ -100,3 +100,12 @@ Do not merge PRs without explicit user approval.
 - Protocol source SHA: `f5bd44a38706ada5395541e58da36d307756a4ae`; regression test SHA: `422e61ebbedaf7700ffebbb7903d2a9d6f32c1f3`; handoff SHA: `1f7834a6fc3484d20e125840c0752651ae8d92bd`.
 - Exact-head push CI was not returned at the last lookup. No local Python execution, live transport, browser visual QA or export is claimed.
 - Resume: inspect Python scene-model and scene/preview CI on the final branch SHA; fix failures before adding transport.
+
+
+## M034 — deterministic preview dispatch (2027-01-01)
+- Added `tools/preview_dispatch.py`: validates a versioned preview request through the existing protocol, evaluates the selected frame with the deterministic Python evaluator, and returns a versioned scene snapshot envelope.
+- Added `tests/test_preview_dispatch.py` for interpolated frame output, rejection of unknown script fields, and request immutability.
+- Implementation commit: `23d14dd83a7134a9f12119528f9f96c2661adfe7`; regression commit: `72a2d107ae7ca96a8acd671f45e6ec413161656a`.
+- Handoff: `docs/handoff-m034-deterministic-preview-dispatch-20270101.md` (commit `1978616f7802c9eab8f70ff6edffadd77503d528`).
+- Exact-head Python scene-model/preview workflow passed on `1978616f7802c9eab8f70ff6edffadd77503d528` (run 53117190741). No browser visual QA or live Python transport is claimed.
+- Next: implement a bounded local host transport with origin/session/size checks; do not expose arbitrary code execution.
