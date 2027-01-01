@@ -63,3 +63,19 @@ class ShapeLibraryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_property_inspector_exposes_only_type_supported_controls(self):
+        editor = (Path(__file__).resolve().parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-property-for="rect line"', editor)
+        self.assertIn('data-property-for="circle"', editor)
+        self.assertIn('data-property-for="text"', editor)
+        self.assertIn('field.hidden=!field.dataset.propertyFor.split(" ").includes(o.type)', editor)
+        self.assertIn('if(k==="radius"&&o.type!=="circle")return', editor)
+        self.assertIn('if(o.type!=="rect"&&o.type!=="line")return', editor)
+
+    def test_text_inspector_updates_only_text_objects_with_bounded_content(self):
+        editor = (Path(__file__).resolve().parents[1] / "editor" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('$("objectText").addEventListener("change"', editor)
+        self.assertIn('o.type!=="text"', editor)
+        self.assertIn('length>2000', editor)
