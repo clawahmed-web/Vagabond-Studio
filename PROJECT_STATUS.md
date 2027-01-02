@@ -288,3 +288,13 @@ Do not merge PRs without explicit user approval.
 - Handoff commit: `d209f30a8a629b001b6111b20ad8a339e359bd66`.
 - PR #56 is open as Draft. Browser CI for the test SHA was in progress; documentation HEAD runs were queued. Do not mark M060 accepted until exact-head browser CI passes.
 - Python bridge, Blender, image/video export and Android build remain unverified.
+
+
+## M061 — preview bridge integration boundary audit (2027-01-02)
+- Rechecked the M060 branch head `ec3f3fdb0d20750073b1ab28de61b4d4b6215b66`.
+- Exact-head Python scene/preview run [53258147054](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53258147054) passed; exact-head browser editor smoke [53258152162](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53258152162) passed, including Chromium install, editor serving and browser interaction smoke.
+- The successful browser test proves shape creation, inspector edit, keyframe authoring, pause and stop. It does not prove a live Python/browser bridge.
+- Audit finding: `tools/preview_server.py` is POST-only and emits no CORS headers; the browser smoke serves `editor/index.html` on a separate origin. A browser client cannot read the preview response across those origins. The session token also has no trusted editor bootstrap yet.
+- No product code was changed in M061. A safe same-origin/bootstrap design and real browser-to-Python integration test are required before implementing the client. Do not enable broad CORS or weaken token/Origin validation.
+- Handoff: `docs/handoff-m061-preview-bridge-boundary-20270102.md`.
+- No Blender, image/video export, Android APK or physical-device validation is claimed.
