@@ -280,3 +280,14 @@ Do not merge PRs without explicit user approval.
 - Android remains a delivery target; Python remains an internal engine. This documentation change does not claim live integration.
 - Handoff: `docs/handoff-m058-product-roadmap-alignment-20270102.md`.
 - Roadmap commit: `1f587ba23b7e157d6f5fbf839293a3336ff3f143`.
+
+
+## M059 — project persistence browser round-trip smoke (2027-01-02)
+
+- Extended the real-browser Playwright smoke to export a complete project JSON, start a new scene, reopen the saved project, and verify that both the edited shape property and timeline keyframe survive the round-trip.
+- Added a malformed-project import regression requiring the last valid scene to remain intact.
+- Initial browser run [53265259153](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53265259153) exposed a test-only assertion mismatch: the UI reports `Open failed:`, while the assertion expected a period. Updated the assertion to match the actual status text.
+- Assertion correction commit: `81db6e0768a8685892e1ec4dd9e7916483695225`.
+- Exact-head Browser editor smoke run [53265389729](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53265389729) is in progress. Do not mark M059 verified until the Playwright step passes.
+- Python scene/preview tests passed separately on preceding commit `1db24102ffd4317161425ab88497605a5cda5b6e`; they do not substitute for the browser round-trip test.
+- No live Python bridge, Blender execution, video export, Android APK or device validation is claimed.
