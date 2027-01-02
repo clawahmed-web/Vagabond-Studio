@@ -291,8 +291,8 @@ Do not merge PRs without explicit user approval.
 
 
 ## M061 — preview bridge integration boundary audit (2027-01-02)
-- Rechecked the M060 branch head `ec3f3fdb0d20750073b1ab28de61b4d4b6215b66`.
-- Exact-head Python scene/preview run [53258147054](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53258147054) passed; exact-head browser editor smoke [53258152162](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53258152162) passed, including Chromium install, editor serving and browser interaction smoke.
+- Rechecked the M060 PR #56 head `45ed8714fd767b4b4a80a0f89de8f6cfcd9cf4c2` (the earlier `ec3f3fdb0d20750073b1ab28de61b4d4b6215b66` is its parent).
+- Exact PR-head Python scene/preview run [53264373313](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53264373313) passed; exact PR-head browser editor smoke [53264373259](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53264373259) passed, including Chromium install, editor serving and browser interaction smoke.
 - The successful browser test proves shape creation, inspector edit, keyframe authoring, pause and stop. It does not prove a live Python/browser bridge.
 - Audit finding: `tools/preview_server.py` is POST-only and emits no CORS headers; the browser smoke serves `editor/index.html` on a separate origin. A browser client cannot read the preview response across those origins. The session token also has no trusted editor bootstrap yet.
 - No product code was changed in M061. A safe same-origin/bootstrap design and real browser-to-Python integration test are required before implementing the client. Do not enable broad CORS or weaken token/Origin validation.
