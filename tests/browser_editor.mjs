@@ -1,4 +1,7 @@
 import { chromium } from "playwright";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -37,7 +40,42 @@ try {
     throw new Error("Timeline playback did not enter the paused state.");
   }
 
-  console.log("Browser editor smoke passed: add shape, edit property, add keyframe, scrub and pause.");
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), "vagabond-project-smoke-"));
+  const projectPath = path.join(tempDir, "roundtrip.json");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#save").click();
+  const projectDownload = await downloadPromise;
+  await projectDownload.saveAs(projectPath);
+  const exported = JSON.parse(await readFile(projectPath, "utf8"));
+  if (exported.format !== "vagabond-project" ||
+      exported.scene.objects[0]?.width !== 220 ||
+      exported.timeline.tracks[0]?.keys[0]?.frame !== 0) {
+    throw new Error("Project export did not preserve scene and timeline data.");
+  }
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#new").click();
+  await page.locator("#open").setInputFiles(projectPath);
+  await page.getByText(/Project opened\./).waitFor();
+  if (await page.locator("#canvas rect[data-id]").getAttribute("width") !== "220" ||
+      !(await page.locator("#keyframeList").innerText()).includes("shape-1 · x · 0:100")) {
+    throw new Error("Project round-trip did not restore the edited shape and keyframe.");
+  }
+
+  const malformedPath = path.join(tempDir, "malformed.json");
+  await writeFile(malformedPath, JSON.stringify({
+    format: "vagabond-project",
+    version: 1,
+    scene: { version: 1, objects: [{ id: "bad", type: "rect", x: 0, y: 0, width: -1, height: 10 }] },
+    timeline: { version: 1, fps: 30, duration: 5, tracks: [] }
+  }));
+  await page.locator("#open").setInputFiles(malformedPath);
+  await page.getByText(/Open failed\./).waitFor();
+  if (await page.locator("#canvas rect[data-id]").getAttribute("width") !== "220") {
+    throw new Error("Malformed project import replaced the last valid scene.");
+  }
+
+  console.log("Browser editor smoke passed: authoring, timeline, project export/open round-trip, and malformed-import preservation.");
 } finally {
   await browser.close();
 }
