@@ -14,7 +14,7 @@ Extend the existing browser smoke over the editor's current project JSON export/
 ## CI history
 - Initial browser run [53265259153](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53265259153) failed only at the final status-text assertion: the editor emits `Open failed:`, not `Open failed.`.
 - Corrected the assertion in commit `81db6e0768a8685892e1ec4dd9e7916483695225`.
-- Exact-head browser run [53265389729](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53265389729) is pending at handoff time. Do not mark the milestone green until it completes successfully.
+- Exact-head browser run [53265389729](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53265389729) completed successfully on `81db6e0768a8685892e1ec4dd9e7916483695225`. The Playwright step printed: `Browser editor smoke passed: authoring, timeline, project export/open round-trip, and malformed-import preservation.`
 - Python scene/preview tests passed on preceding commit `1db24102ffd4317161425ab88497605a5cda5b6e` in run [53265259173](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53265259173).
 
 ## Limits
