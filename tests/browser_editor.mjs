@@ -70,7 +70,7 @@ try {
     timeline: { version: 1, fps: 30, duration: 5, tracks: [] }
   }));
   await page.locator("#open").setInputFiles(malformedPath);
-  await page.getByText(/Open failed\./).waitFor();
+  await page.getByText(/Open failed:/).waitFor();
   if (await page.locator("#canvas rect[data-id]").getAttribute("width") !== "220") {
     throw new Error("Malformed project import replaced the last valid scene.");
   }
