@@ -159,3 +159,15 @@ Do not claim a feature accepted until its relevant evidence exists:
 4. Python engine integration.
 5. Export and recovery validation.
 6. Device/performance validation for the target delivery platform.
+
+
+## 13. Browser-to-Python bridge integration gate (M061 audit)
+The current loopback preview host is a POST-only HTTP server. It binds to an ephemeral `127.0.0.1` port, requires an exact Origin and an in-memory session token, and intentionally emits no CORS headers. The current editor smoke serves `editor/index.html` separately on its own local port. A browser page on that separate origin cannot read the preview host response under the same-origin policy.
+
+Do not work around this by enabling broad CORS, putting the token in a URL, persisting it in browser storage, or weakening Origin checks. The integration must first establish a trusted same-origin bootstrap:
+- Serve the editor and the fixed preview endpoint from one loopback origin, or use another reviewed local IPC design with an explicit browser integration contract.
+- Deliver a fresh session token only to the trusted editor instance through a non-URL, non-persistent bootstrap channel.
+- Keep the server IPv4-loopback-only, validate exact Origin/session before reading the body, and retain request/response byte, time and scene-operation budgets.
+- Keep preview requests declarative: version, validated scene, validated timeline and frame only. Never execute imported project code.
+- Add a real browser-to-Python integration test that starts the host, obtains the trusted bootstrap, requests a frame, and asserts the returned Python-evaluated snapshot. A mocked fetch or Python-only socket test is not sufficient.
+- Until that test passes on the exact commit, the editor must continue to report that the Python bridge is not connected; browser playback must not be described as Python-backed.
