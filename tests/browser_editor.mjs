@@ -37,7 +37,15 @@ try {
     throw new Error("Timeline playback did not enter the paused state.");
   }
 
-  console.log("Browser editor smoke passed: add shape, edit property, add keyframe, scrub and pause.");
+  await page.locator("#stopTimeline").click();
+  if (await page.locator("#timelineFrame").inputValue() !== "0") {
+    throw new Error("Timeline stop did not return the playhead to frame zero.");
+  }
+  if (!(await page.locator("#status").innerText()).includes("Playback stopped at frame 0")) {
+    throw new Error("Timeline stop did not expose its stopped state.");
+  }
+
+  console.log("Browser editor smoke passed: add shape, edit property, add keyframe, scrub, pause and stop.");
 } finally {
   await browser.close();
 }
