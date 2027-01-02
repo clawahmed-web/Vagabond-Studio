@@ -16,3 +16,10 @@ Date: 2027-01-02
 
 ## Resume
 Keep the browser smoke and Python tests as independent gates. Next reconcile the product direction addendum with the older Android-first product spec/README without implying that the Python engine is already integrated. Add further browser coverage only for a concrete user-visible workflow gap.
+
+## Product-direction audit — 2027-01-02
+- Re-read `README.md`, `PROJECT_STATUS.md`, `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` on the active branch.
+- README, Product Spec, and Architecture consistently define a visible no-code authoring surface with Python as an internal declarative engine; Android/native rendering is a delivery adapter, not the only creation path.
+- The roadmap still orders Android foundation/native graphics before its Stage 6 visual editor. This is a sequencing conflict with the approved product direction, not a code failure. No roadmap rewrite was made in this cycle because it would reorder milestones and acceptance gates; next step is a deliberate authoring-first roadmap revision while preserving Android as a delivery target.
+- The editor currently has canvas primitives, properties, bounded JSON/SVG export, timeline/keyframe controls, and browser playback. Playback explicitly reports browser interpolation; it does not call the Python engine. Unified project persistence and live Python bridge remain unfinished.
+- No product code changed in this audit cycle; no new CI run or visual QA is claimed.
