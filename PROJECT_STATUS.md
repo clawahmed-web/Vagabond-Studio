@@ -280,3 +280,11 @@ Do not merge PRs without explicit user approval.
 - Android remains a delivery target; Python remains an internal engine. This documentation change does not claim live integration.
 - Handoff: `docs/handoff-m058-product-roadmap-alignment-20270102.md`.
 - Roadmap commit: `1f587ba23b7e157d6f5fbf839293a3336ff3f143`.
+
+
+## M060 — browser timeline stop regression (2027-01-02)
+- Added a browser smoke assertion that Stop returns the timeline playhead to frame 0 and reports the stopped state.
+- Test implementation SHA: `0f93f6de39771bb5c23a9996df6d373729ad3e3f`.
+- Handoff commit: `d209f30a8a629b001b6111b20ad8a339e359bd66`.
+- PR #56 is open as Draft. Browser CI for the test SHA was in progress; documentation HEAD runs were queued. Do not mark M060 accepted until exact-head browser CI passes.
+- Python bridge, Blender, image/video export and Android build remain unverified.
