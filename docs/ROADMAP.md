@@ -1,58 +1,64 @@
 # Roadmap
 
-The roadmap is gated by evidence. Scope may be adjusted after source audits and device benchmarks.
+The roadmap is gated by evidence. The product is a visual-first, no-code creative studio. Python is the internal declarative scene, validation, frame-evaluation and export engine; it is not a user-facing coding requirement. Browser/desktop and Android are delivery surfaces for the same versioned project model.
 
-## Stage 0 — Source and rights audit
-- Inspect all five source repositories, dependency manifests and histories.
-- Record each repository's license and any asset-specific terms.
-- Separate reusable algorithms, ideas, code and third-party assets.
+## Stage 0 — Product contract and source/rights audit
+- Keep the visual authoring loop authoritative: create/open, add shapes/templates, edit properties, author keyframes, preview/play, save/reopen and export.
+- Audit the five source repositories, dependency manifests and histories.
+- Record repository licenses and asset-specific terms; separate reusable ideas, algorithms, code and third-party assets.
 - Build a provenance matrix and identify components requiring clean-room reimplementation.
 - Do not copy assets or source code until reuse rights are clear.
 
-## Stage 1 — Android foundation
-- Create Gradle project, Kotlin/Compose app and module structure.
-- Add app lifecycle, logging, error handling and navigation.
-- Add Room, DataStore and project file storage.
-- Produce first debug APK and install it on an emulator.
+## Stage 1 — Platform-neutral scene and timeline contract
+- Define versioned scene, timeline, asset and operation schemas shared by all UI targets.
+- Validate IDs, object types, finite transforms, property allowlists, keyframe ordering, file sizes and resource budgets.
+- Add deterministic Python scene validation, frame evaluation and structured error responses.
+- Keep imports data-only: no eval/exec, arbitrary scripts, dynamic libraries, remote code or user-supplied shader execution.
+- Add shared fixtures so browser and Python contract tests exercise the same documents.
 
-## Stage 2 — Native graphics foundation
-- Add NDK/CMake and JNI boundary.
-- Implement renderer interface, capability query and lifecycle handling.
+## Stage 2 — Browser visual authoring foundation
+- Complete canvas selection, shape palette, drag/edit, type-aware property inspector and timeline/keyframe workflows.
+- Add deterministic preview/playback using the canonical engine contract; do not fork animation semantics in browser-only code.
+- Add undo/redo, layers and accessible keyboard/touch interactions.
+- Keep browser interaction tests and Python unit/contract tests as separate evidence gates.
+- Do not claim a live Python bridge until an invocation/IPC integration test proves it.
+
+## Stage 3 — Project persistence and templates
+- Implement unified project save/open, version migration, autosave, recovery and last-valid-project preservation.
+- Add schema-validated declarative templates and asset metadata/provenance.
+- Test malformed, oversized and unsupported imports plus interrupted saves and recovery.
+- Keep core editing and recovery offline-first.
+
+## Stage 4 — Preview and export
+- Implement bounded SVG and PNG still export, then GIF and MP4 in separately testable milestones.
+- Validate dimensions, frame counts, file sizes, cancellation, cleanup and deterministic output.
+- Add an export queue/history only after the underlying exporters pass.
+- Do not claim Blender execution or a packaged export unless those exact jobs/artifacts exist.
+
+## Stage 5 — Android delivery foundation
+- Create/maintain the Gradle project, Kotlin/Compose app and module structure.
+- Add app lifecycle, navigation, logging and error handling.
+- Add Room, DataStore and recoverable project file storage.
+- Produce a debug APK and install it on an emulator only when the build environment is available; report artifact and device evidence separately.
+
+## Stage 6 — Native graphics and quality manager
+- Add NDK/CMake and a narrow JNI boundary only where profiling demonstrates a need.
+- Define a backend-neutral renderer interface, capability query and lifecycle handling.
 - Add Vulkan path and OpenGL ES fallback incrementally.
-- Establish deterministic scene graph and a minimal renderable scene.
+- Implement Auto, Low, Balanced, High and Ultra profiles from observed capability and performance signals.
+- Benchmark sustained performance, thermal behavior and memory pressure on named devices.
 
-## Stage 3 — Quality manager
-- Implement capability-based profiles and runtime telemetry.
-- Add Auto, Low, Balanced, High and Ultra controls.
-- Benchmark sustained performance and thermal behavior.
-
-## Stage 4 — Image and point-based scenes
+## Stage 7 — Creative engines and starter packs
 - Implement image import and safe downscaling.
 - Add ASCII/glyph, pixel-art and point-cloud transforms.
-- Build Vagabond-inspired and Higanbana-inspired scenes using original or properly licensed assets.
+- Implement particles, ice, flower geometry, lighting, water and procedural animation.
+- Build Vagabond, Higanbana, Ice Flower, Flame Lily and Koi Pond experiences using original or properly licensed assets.
+- Gate camera-based tracking behind explicit permission and graceful fallback.
 
-## Stage 5 — Procedural nature scenes
-- Implement particles, ice, flower geometry, lighting and animation.
-- Build Ice Flower and Flame Lily-inspired scenes.
-- Add Koi Pond water, fish movement, rain, ripples and touch interaction.
-
-## Stage 6 — Visual editor
-- Add layer/node management, property inspector, timeline, undo/redo and autosave.
-- Validate accessibility and small-screen workflows.
-
-## Stage 7 — Templates and packs
-- Implement schema validation, import/export, preview and signed official manifests.
-- Add user-created templates and optional online catalog.
-
-## Stage 8 — Import and export
-- Add robust image/font import.
-- Implement PNG, GIF and MP4 exports in staged milestones.
-- Validate output on real devices and handle storage/codec limitations.
-
-## Stage 9 — Release readiness
-- Complete device matrix, security review, sustained performance tests and recovery tests.
+## Stage 8 — Release readiness
+- Complete browser, Android, export, security, recovery and sustained-performance test matrices.
 - Sign APK, publish hashes and document manual update process.
+- Record supported device/API combinations; do not promise universal compatibility.
 
 ## Delivery rule
-
-Each stage must produce a commit, test evidence and an updated project status. Do not mark planned work as implemented. Do not claim an APK exists until the build artifact has actually been generated.
+Each stage must produce a commit, test evidence and an updated project status. Do not mark planned work as implemented. Keep browser interaction, Python engine, export and Android/device evidence distinct. Do not claim an APK exists until the build artifact has actually been generated.
