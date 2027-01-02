@@ -264,3 +264,19 @@ Do not merge PRs without explicit user approval.
 - Added a regression asserting exact parity between browser palette identities and the Python preset catalog.
 - Exact-head Python CI pending. No live Python/browser bridge or visual QA is claimed.
 - See `docs/handoff-m055-shape-palette-parity-20270101.md`. Resume with M056 selected-object/property-inspector parity.
+
+
+## M057 — browser editor interaction smoke (2027-01-02)
+- Added a Playwright browser smoke for the current visual editor: load editor, add a rectangle, edit a property, add a keyframe, scrub timeline, and start/stop playback.
+- Initial browser runs failed during Chromium installation because Playwright 1.50.1 did not support the hosted Ubuntu 26.04 image. The workflow was pinned to `ubuntu-24.04`.
+- Browser PR run [53212518705](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53212518705) passed, including Chromium installation, editor serving and the interaction smoke.
+- Python PR run [53212518660](https://github.com/clawahmed-web/Vagabond-Studio/actions/runs/53212518660) passed the declarative scene and SVG preview tests.
+- Browser and Python results are separate evidence. No live Python/browser bridge, Blender execution, export package, Android APK or physical-device validation is claimed.
+- Handoff: `docs/handoff-m057-playwright-runner-fix-20270102.md`.
+
+## M058 — product roadmap alignment (2027-01-02)
+- Reworked `docs/ROADMAP.md` to align implementation sequencing with the established visual-first, no-code product contract.
+- The roadmap now starts with the platform-neutral declarative scene/timeline contract, browser visual authoring, project persistence and templates, then Python-backed preview/export, Android delivery and optional native graphics.
+- Android remains a delivery target; Python remains an internal engine. This documentation change does not claim live integration.
+- Handoff: `docs/handoff-m058-product-roadmap-alignment-20270102.md`.
+- Roadmap commit: `1f587ba23b7e157d6f5fbf839293a3336ff3f143`.
